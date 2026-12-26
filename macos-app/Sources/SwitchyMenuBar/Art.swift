@@ -116,6 +116,13 @@ enum Art {
         return svg(shapes, box: 68, size: size, template: false)
     }
 
+    /// The logo's shape alone, without its tile or color.
+    static func plainLogo(_ app: CallApp, size: CGFloat) -> NSImage {
+        let (_, place, path) = logoArt(app)
+        let shape = "<g transform=\"translate(-7 -7)\"><g transform=\"\(place)\"><path fill=\"#000000\" fill-rule=\"evenodd\" d=\"\(path)\"/></g></g>"
+        return svg(shape, box: 54, size: size, template: true)
+    }
+
     private static func svg(_ shapes: String, box: Int, size: CGFloat, template: Bool) -> NSImage {
         let key = "\(size)|\(shapes)"
         if let image = cache[key] { return image }
