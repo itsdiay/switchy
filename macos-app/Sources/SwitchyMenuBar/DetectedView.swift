@@ -67,7 +67,7 @@ struct DetectedView: View {
             .buttonStyle(PressStyle())
             .accessibilityLabel("Back")
             .accessibilityIdentifier("detected-back")
-            Text("Detected apps & tabs").font(.system(size: 15, weight: .semibold))
+            Text("Apps").font(.system(size: 15, weight: .semibold))
             Spacer(minLength: 0)
         }
         .lineLimit(1)

@@ -1,34 +1,39 @@
 import SwiftUI
 
-/// One row that says whether Switchy is ready. It opens to the four parts it depends on.
+/// The first card in Settings: one row that says whether Switchy is ready. It opens to the four parts it depends on.
 struct StatusSection: View {
     var state: PopoverState
-    @Binding var isOpen: Bool
     var fix: (SetupItem) -> Void
 
+    /// What the person chose. Until then it opens only when something needs attention.
+    @State private var choice: Bool?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
 
     private var secondary: Color { Palette.label(contrast == .increased ? 1 : 0.7) }
+
+    private var isOpen: Bool { choice ?? (state.attention > 0) }
 
     var body: some View {
         VStack(spacing: 0) {
             summary
             if isOpen {
                 VStack(spacing: 0) {
-                    ForEach(state.health) { healthRow($0) }
+                    ForEach(state.health) { HealthRowView(row: $0, fix: fix) }
                 }
                 .padding(.horizontal, 8)
             }
         }
+        .padding(4)
+        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private var summary: some View {
         Button {
-            isOpen.toggle()
+            choice = !isOpen
         } label: {
             HStack(spacing: 10) {
-                Circle().fill(dotColor(state.summaryDot)).frame(width: 8, height: 8).frame(width: 18)
+                Circle().fill(state.summaryDot.color).frame(width: 8, height: 8).frame(width: 18)
                 Text(state.summary).fontWeight(.medium)
                 Spacer(minLength: 0)
                 GlyphView(glyph: .chevron, size: 16)
@@ -42,8 +47,18 @@ struct StatusSection: View {
         .accessibilityValue(isOpen ? "Expanded" : "Collapsed")
         .accessibilityIdentifier("status-toggle")
     }
+}
 
-    private func healthRow(_ row: PopoverState.HealthRow) -> some View {
+/// One part Switchy depends on, with a button when a permission is missing.
+struct HealthRowView: View {
+    var row: PopoverState.HealthRow
+    var fix: (SetupItem) -> Void
+
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private var secondary: Color { Palette.label(contrast == .increased ? 1 : 0.7) }
+
+    var body: some View {
         HStack(spacing: 10) {
             GlyphView(glyph: row.glyph, size: 18).foregroundStyle(Palette.label(0.75))
             Text(row.name)
@@ -66,15 +81,17 @@ struct StatusSection: View {
             } else {
                 Text(row.text).foregroundStyle(secondary)
             }
-            Circle().fill(dotColor(row.dot)).frame(width: 8, height: 8).accessibilityHidden(true)
+            Circle().fill(row.dot.color).frame(width: 8, height: 8).accessibilityHidden(true)
         }
         .lineLimit(1)
         .frame(height: 32)
         .accessibilityElement(children: row.fix == nil ? .combine : .contain)
     }
+}
 
-    private func dotColor(_ dot: PopoverState.Dot) -> Color {
-        switch dot {
+extension PopoverState.Dot {
+    var color: Color {
+        switch self {
         case .good: return Palette.good
         case .waiting: return Palette.systemMuted
         case .problem: return Palette.problem

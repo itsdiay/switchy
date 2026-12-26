@@ -30,6 +30,9 @@ enum BoardFixtures {
             snapshot.detected?.tabs = []
         case "none":
             snapshot.detected = DetectedState(apps: [], tabs: [])
+        case "four":
+            snapshot.detected?.apps = ["slack", "zoom", "whatsapp"].map { .init(app: $0, status: "idle") }
+            snapshot.detected?.tabs.append(.init(tabId: 2, app: "zoom", title: "Zoom", status: "idle"))
         case "many":
             snapshot.detected = DetectedState(
                 apps: ["facetime", "slack", "zoom", "discord", "telegram", "whatsapp", "teams"].map { .init(app: $0, status: "idle") },

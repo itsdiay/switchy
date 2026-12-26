@@ -27,7 +27,7 @@ Keep SVG as the source of truth. The plugin loads SVG at runtime through `setIma
 
 The popover follows [the menu bar app handoff](../.design/handoff/updates/2026-12-25-02-menu-bar-app/prompt.md). Colors are in `PopoverStyle.swift`, the drawn icons in `Art.swift`, and what each state says in `PopoverState.swift`.
 
-The status row and "Detected apps & tabs" are newer than that handoff. Their design is on the `Main` and `PopoverStates` boards of the design canvas.
+The Apps row and view, and the status card in Settings, are newer than that handoff. Their design is on the `Main` and `PopoverStates` boards of the design canvas.
 
 ### Checking it against the design
 

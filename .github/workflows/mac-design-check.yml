@@ -107,7 +107,7 @@ jobs:
                 const url = `https://github.com/${owner}/${repo}/blob/${process.env.SHA}/mac-design/pr-${pull_number}/${name}.png`;
                 const title = titles[name] ?? name;
                 return `<details${index === 0 ? " open" : ""}>\n<summary>${title}</summary>\n\n`
-                  + `${appOnly[name] ?? "Each pair shows the design on the left and the app on the right."}\n\n![${title}](${url}?raw=true)\n[GitHub](${url})\n\n</details>`;
+                  + `${appOnly[name] ?? "Each pair shows the design on the left and the app on the right. The status card is newer than this design."}\n\n![${title}](${url}?raw=true)\n[GitHub](${url})\n\n</details>`;
               });
             const section = `${START}\n## Design and app, side by side\n\n`
               + `Drawn on a Mac from ${context.payload.pull_request.head.sha.slice(0, 7)} with sample data.\n\n${pictures.join("\n\n")}\n${END}`;

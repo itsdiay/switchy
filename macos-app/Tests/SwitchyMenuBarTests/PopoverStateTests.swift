@@ -60,21 +60,26 @@ final class PopoverStateTests: XCTestCase {
         XCTAssertEqual(state("setup").summary, "4 items need attention")
         XCTAssertEqual(state("offline").summary, "Status unavailable")
         XCTAssertEqual(state("offline").attention, 0)
+        XCTAssertEqual(state("noext").problems.map(\.name), ["Browser extension"])
     }
 
     func testDetectedAppsAndTabs() {
         let ready = state("ready")
-        XCTAssertEqual(ready.detectedCount, "3 open")
+        XCTAssertEqual(ready.openApps, [.slack, .whatsapp, .meet])
+        XCTAssertNil(ready.openAppsText)
         XCTAssertEqual(ready.apps.map(\.title), ["Slack", "WhatsApp"])
         XCTAssertEqual(ready.tabs.map(\.status), [.lobby])
         XCTAssertNil(ready.detectedNote)
         XCTAssertEqual(state("incoming").apps.first?.status, .incoming)
-        XCTAssertEqual(state("none").detectedCount, "None open")
+        XCTAssertEqual(state("four").openApps, [.slack, .zoom, .whatsapp, .meet])
+        XCTAssertNil(state("four").openAppsText)
+        XCTAssertEqual(state("many").openAppsText, "8 apps open")
+        XCTAssertEqual(state("none").openAppsText, "None open")
         XCTAssertEqual(state("none").detectedNote, "No call apps or tabs detected")
         XCTAssertEqual(state("noext").detectedNote, "Connect the browser extension to see call tabs.")
-        XCTAssertEqual(state("offline").detectedCount, "Unknown")
+        XCTAssertEqual(state("offline").openAppsText, "Unknown")
         // An older background service sends no list.
-        XCTAssertEqual(state("free") { $0.detected = nil }.detectedCount, "None open")
+        XCTAssertEqual(state("free") { $0.detected = nil }.openAppsText, "None open")
     }
 
     func testTwoTabsOfOneAppStayApart() {
