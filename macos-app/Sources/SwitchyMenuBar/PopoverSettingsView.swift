@@ -76,15 +76,15 @@ struct PopoverSettingsView: View {
     ) -> some View {
         HStack(spacing: 10) {
             icon().frame(width: 20, height: 20)
-            Text(title)
+            Text(title).layoutPriority(1)
             if let note {
-                Text(note).font(.system(size: 11)).foregroundStyle(Palette.label(0.66))
+                Text(note).font(.system(size: 11)).foregroundStyle(Palette.label(0.66)).minimumScaleFactor(0.9)
             }
-            Spacer(minLength: 0)
             Toggle(title, isOn: isOn)
                 .labelsHidden()
                 .toggleStyle(CapsuleSwitchStyle())
                 .accessibilityIdentifier(id)
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .lineLimit(1)
         .frame(height: 33)

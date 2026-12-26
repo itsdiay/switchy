@@ -183,6 +183,8 @@ struct VibrantBackground: NSViewRepresentable {
         view.material = .hudWindow
         view.blendingMode = .behindWindow
         view.state = .active
+        // The design is dark on every Mac. preferredColorScheme does not reach this AppKit view.
+        view.appearance = NSAppearance(named: .darkAqua)
         return view
     }
 

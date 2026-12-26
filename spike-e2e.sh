@@ -9,34 +9,31 @@ osascript -e 'tell application "System Events" to tell process "SwitchyMenuBar" 
 sleep 1; screencapture -x $O/1-bar.png
 osascript -e 'tell application "System Events" to tell process "SwitchyMenuBar" to click menu bar item 1 of menu bar 2' 2>&1 | head -2
 sleep 2; screencapture -x $O/2-open.png
-cat > /tmp/ax.applescript <<'A'
-on run argv
-tell application "System Events" to tell process "SwitchyMenuBar"
-  set out to ""
-  repeat with w in windows
-    set out to out & "W " & (size of w as text) & linefeed
-    repeat with e in (entire contents of w)
-      try
-        set i to value of attribute "AXIdentifier" of e
-        set out to out & i & " | " & (role of e) & " | " & (description of e) & linefeed
-        if (count of argv) > 0 and i is item 1 of argv then
-          perform action "AXPress" of e
-          return "pressed " & i
-        end if
-      end try
-    end repeat
-  end repeat
-  return out
-end tell
-end run
+cat > /tmp/ax.swift <<'A'
+import ApplicationServices
+import AppKit
+let app = NSRunningApplication.runningApplications(withBundleIdentifier: "com.switchy.menubar")[0]
+func get(_ e: AXUIElement, _ k: String) -> CFTypeRef? { var v: CFTypeRef?; AXUIElementCopyAttributeValue(e, k as CFString, &v); return v }
+func walk(_ e: AXUIElement, _ d: Int) {
+  let s = [kAXRoleAttribute, "AXIdentifier", kAXDescriptionAttribute, kAXTitleAttribute, kAXValueAttribute].map { get(e, $0).map { "\($0)" } ?? "" }
+  print(String(repeating: " ", count: d) + s.joined(separator: " | "))
+  if d < 14 { for c in (get(e, kAXChildrenAttribute) as? [AXUIElement]) ?? [] { walk(c, d + 1) } }
+}
+for w in (get(AXUIElementCreateApplication(app.processIdentifier), kAXWindowsAttribute) as? [AXUIElement]) ?? [] { walk(w, 0) }
 A
-osascript /tmp/ax.applescript > $O/ax-main.txt 2>&1
-osascript /tmp/ax.applescript open-settings; sleep 2; screencapture -x $O/3-settings.png
-osascript /tmp/ax.applescript > $O/ax-settings.txt 2>&1
-osascript /tmp/ax.applescript test-incoming; sleep 1; cat "$S/settings.json" > $O/s-testing.json
-screencapture -x $O/4-incoming.png
+swiftc -o /tmp/ax /tmp/ax.swift
+cat > /tmp/click.swift <<'A'
+import CoreGraphics
+import Foundation
+let p = CGPoint(x: Double(CommandLine.arguments[1])!, y: Double(CommandLine.arguments[2])!)
+for t in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] { CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap); usleep(80000) }
+A
+swiftc -o /tmp/click /tmp/click.swift
+/tmp/ax > $O/ax-main.txt 2>&1
+/tmp/click 772 60; sleep 2; screencapture -x $O/3-settings.png; /tmp/ax > $O/ax-settings.txt 2>&1
+/tmp/click 656 602; sleep 1; cat "$S/settings.json" > $O/s-testing.json; screencapture -x $O/4-incoming.png
+/tmp/click 706 437; sleep 1; screencapture -x $O/5-menu.png
 osascript -e 'tell application "System Events" to key code 53'; sleep 1
-osascript -e 'tell application "Finder" to activate' ; sleep 2
-screencapture -x $O/5-closed.png; cat "$S/settings.json" > $O/s-closed.json
+/tmp/click 100 400; sleep 2; screencapture -x $O/6-closed.png; cat "$S/settings.json" > $O/s-closed.json
 tail -5 "$S/core.err.log" > $O/core.err.txt
 for f in $O/*.png; do sips -Z 1600 $f >/dev/null; done; sw_vers > $O/os.txt; rm -f $O/install.log
