@@ -1,0 +1,67 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "Name": "CallDeck",
+  "Version": "0.1.0.0",
+  "Author": "CallDeck",
+  "UUID": "com.calldeck.controls",
+  "Description": "Local call controls for Google Meet, Slack huddles, FaceTime, and the macOS system mic.",
+  "Icon": "imgs/plugin/marketplace",
+  "Category": "CallDeck",
+  "CategoryIcon": "imgs/plugin/category-icon",
+  "CodePath": "bin/plugin.js",
+  "SDKVersion": 2,
+  "Software": {
+    "MinimumVersion": "7.1"
+  },
+  "OS": [
+    {
+      "Platform": "mac",
+      "MinimumVersion": "13"
+    }
+  ],
+  "Nodejs": {
+    "Version": "24",
+    "Debug": "enabled"
+  },
+  "Actions": [
+    {
+      "Name": "Mute Mic",
+      "UUID": "com.calldeck.controls.mute-mic",
+      "Icon": "imgs/actions/mute-mic-icon",
+      "Tooltip": "Toggle the active call microphone, or the macOS system mic when idle.",
+      "Controllers": ["Keypad"],
+      "States": [
+        {
+          "Image": "imgs/actions/mic-unmuted",
+          "TitleAlignment": "bottom"
+        }
+      ]
+    },
+    {
+      "Name": "Smart Call",
+      "UUID": "com.calldeck.controls.smart-call",
+      "Icon": "imgs/actions/smart-call-icon",
+      "Tooltip": "Join a meeting, answer an incoming call, or leave the active call.",
+      "Controllers": ["Keypad"],
+      "States": [
+        {
+          "Image": "imgs/actions/call-join",
+          "TitleAlignment": "bottom"
+        }
+      ]
+    },
+    {
+      "Name": "Camera",
+      "UUID": "com.calldeck.controls.camera",
+      "Icon": "imgs/actions/camera-icon",
+      "Tooltip": "Toggle camera while a call is active.",
+      "Controllers": ["Keypad"],
+      "States": [
+        {
+          "Image": "imgs/actions/camera-idle",
+          "TitleAlignment": "bottom"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { DEFAULT_SETTINGS, PREVIEW_SCENES, type PreviewScene, type Settings } from "@calldeck/protocol";
+import { appSupportDir, settingsPath } from "./paths";
+
+function clampLookahead(value: unknown): number {
+  const numeric = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(numeric)) return DEFAULT_SETTINGS.calendarLookaheadMinutes;
+  return Math.min(120, Math.max(1, Math.round(numeric)));
+}
+
+function asBoolean(value: unknown, fallback: boolean): boolean {
+  return typeof value === "boolean" ? value : fallback;
+}
+
+export function normalizeSettings(input: Partial<Settings> | null | undefined): Settings {
+  const sources: Partial<Settings["sources"]> = input?.sources ?? {};
+  const previewScene = PREVIEW_SCENES.includes(input?.previewScene as PreviewScene)
+    ? (input?.previewScene as PreviewScene)
+    : DEFAULT_SETTINGS.previewScene;
+
+  return {
+    sources: {
+      meet: asBoolean(sources.meet, DEFAULT_SETTINGS.sources.meet),
+      slack: asBoolean(sources.slack, DEFAULT_SETTINGS.sources.slack),
+      facetime: asBoolean(sources.facetime, DEFAULT_SETTINGS.sources.facetime),
+      systemMic: asBoolean(sources.systemMic, DEFAULT_SETTINGS.sources.systemMic),
+      calendar: asBoolean(sources.calendar, DEFAULT_SETTINGS.sources.calendar),
+    },
+    calendarLookaheadMinutes: clampLookahead(input?.calendarLookaheadMinutes),
+    browserApp:
+      typeof input?.browserApp === "string" && input.browserApp.trim()
+        ? input.browserApp.trim()
+        : DEFAULT_SETTINGS.browserApp,
+    previewKeyStates: asBoolean(input?.previewKeyStates, DEFAULT_SETTINGS.previewKeyStates),
+    previewScene,
+  };
+}
+
+export function mergeSettings(current: Settings, patch: Partial<Settings> | undefined): Settings {
+  if (!patch) return current;
+  return normalizeSettings({
+    ...current,
+    ...patch,
+    sources: {
+      ...current.sources,
+      ...(patch.sources ?? {}),
+    },
+  });
+}
+
+export async function loadSettings(): Promise<Settings> {
+  try {
+    const raw = await readFile(settingsPath(), "utf8");
+    return normalizeSettings(JSON.parse(raw) as Partial<Settings>);
+  } catch {
+    return { ...DEFAULT_SETTINGS, sources: { ...DEFAULT_SETTINGS.sources } };
+  }
+}
+
+export async function saveSettings(settings: Settings): Promise<void> {
+  await mkdir(appSupportDir(), { recursive: true });
+  await writeFile(settingsPath(), `${JSON.stringify(settings, null, 2)}\n`, "utf8");
+}

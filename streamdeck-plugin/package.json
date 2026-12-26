@@ -1,0 +1,14 @@
+{
+  "name": "@calldeck/streamdeck-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node ../scripts/bundle-plugin.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@calldeck/protocol": "*",
+    "@elgato/streamdeck": "^3.0.9"
+  }
+}

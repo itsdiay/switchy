@@ -1,0 +1,13 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+.env
+coverage/
+macos-app/.build/
+macos-app/CallDeck.app/
+streamdeck-plugin/com.calldeck.controls.sdPlugin/bin/
+streamdeck-plugin/com.calldeck.controls.sdPlugin/logs/
+*.tsbuildinfo
+.vscode/
+.idea/

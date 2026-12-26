@@ -1,0 +1,436 @@
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { WebSocketServer, type WebSocket } from "ws";
+import {
+  DEFAULT_HOST,
+  DEFAULT_PORT,
+  encodeMessage,
+  parseMessage,
+  type AggregatedState,
+  type ClientRole,
+  type CommandMessage,
+  type MeetCallState,
+  type NativeCallState,
+  type ProtocolMessage,
+  type Settings,
+  type SystemMicState,
+} from "@calldeck/protocol";
+import { nextCallStartedAt, resolveState } from "./aggregator";
+import { joinMeeting } from "./calendar/join";
+import { readNextMeeting } from "./calendar/reader";
+import type { MicController } from "./mic/controller";
+import type { NativeWatcher } from "./native/watcher";
+import { mergeSettings, saveSettings } from "./settings";
+
+interface ClientSession {
+  socket: WebSocket;
+  role: ClientRole | null;
+  authenticated: boolean;
+}
+
+export interface BridgeOptions {
+  token: string;
+  port?: number;
+  host?: string;
+  settings: Settings;
+  mic: MicController;
+  watcher: NativeWatcher;
+  calendarDbPath?: string;
+  now?: () => number;
+}
+
+function isLocalAddress(address: string | undefined): boolean {
+  return address === "127.0.0.1" || address === "::1" || address === ":ffff:127.0.0.1";
+}
+
+function originAllowed(origin: string | undefined): boolean {
+  if (!origin) return true;
+  if (origin.startsWith("chrome-extension://")) return true;
+  if (origin.startsWith("http://127.0.0.1")) return true;
+  if (origin.startsWith("http://localhost")) return true;
+  return false;
+}
+
+export class CallDeckBridge {
+  private readonly host: string;
+  private readonly port: number;
+  private readonly token: string;
+  private readonly mic: MicController;
+  private readonly watcher: NativeWatcher;
+  private readonly calendarDbPath?: string;
+  private readonly now: () => number;
+  private settings: Settings;
+  private meet: MeetCallState | null = null;
+  private native: NativeCallState | null = null;
+  private pluginConnected = false;
+  private extensionConnected = false;
+  private callStartedAt: number | null = null;
+  private lastSnapshot: AggregatedState | null = null;
+  private calendarOk = false;
+  private nextMeeting = null as AggregatedState["nextMeeting"];
+  private httpServer = createServer((req, res) => this.handleHttp(req, res));
+  private wss = new WebSocketServer({ noServer: true });
+  private clients = new Set<ClientSession>();
+  private tickTimer: NodeJS.Timeout | null = null;
+  private calendarTimer: NodeJS.Timeout | null = null;
+  private micTimer: NodeJS.Timeout | null = null;
+  private systemMic: SystemMicState = { muted: false, method: "unavailable", available: false };
+
+  constructor(options: BridgeOptions) {
+    this.token = options.token;
+    this.port = options.port ?? DEFAULT_PORT;
+    this.host = options.host ?? DEFAULT_HOST;
+    this.settings = options.settings;
+    this.mic = options.mic;
+    this.watcher = options.watcher;
+    this.calendarDbPath = options.calendarDbPath;
+    this.now = options.now ?? (() => Date.now());
+  }
+
+  getSnapshot(): AggregatedState {
+    return this.buildSnapshot();
+  }
+
+  async start(): Promise<void> {
+    this.native = this.watcher.snapshot();
+    this.systemMic = await this.mic.read();
+    this.refreshCalendar();
+    this.watcher.start();
+
+    this.httpServer.on("upgrade", (req, socket, head) => {
+      if (!isLocalAddress(req.socket.remoteAddress) || !originAllowed(req.headers.origin)) {
+        socket.destroy();
+        return;
+      }
+      this.wss.handleUpgrade(req, socket, head, (ws) => {
+        this.wss.emit("connection", ws, req);
+      });
+    });
+
+    this.wss.on("connection", (socket) => this.handleSocket(socket));
+
+    await new Promise<void>((resolve, reject) => {
+      this.httpServer.listen(this.port, this.host, () => resolve());
+      this.httpServer.on("error", reject);
+    });
+
+    this.tickTimer = setInterval(() => this.broadcast(), 1000);
+    this.calendarTimer = setInterval(() => this.refreshCalendar(), 30_000);
+    this.micTimer = setInterval(() => {
+      void this.refreshMic();
+    }, 1500);
+    this.broadcast();
+  }
+
+  async stop(): Promise<void> {
+    if (this.tickTimer) clearInterval(this.tickTimer);
+    if (this.calendarTimer) clearInterval(this.calendarTimer);
+    if (this.micTimer) clearInterval(this.micTimer);
+    this.watcher.stop();
+    for (const client of this.clients) client.socket.close();
+    this.clients.clear();
+    await new Promise<void>((resolve) => this.wss.close(() => resolve()));
+    await new Promise<void>((resolve, reject) => {
+      this.httpServer.close((error) => (error ? reject(error) : resolve()));
+    });
+  }
+
+  applyMeetState(state: MeetCallState | null): void {
+    this.meet = state;
+    this.callStartedAt = nextCallStartedAt(this.lastSnapshot, this.meet, this.native, this.now());
+    this.broadcast();
+  }
+
+  applyNativeState(state: NativeCallState): void {
+    this.native = state;
+    this.callStartedAt = nextCallStartedAt(this.lastSnapshot, this.meet, this.native, this.now());
+    this.broadcast();
+  }
+
+  private handleHttp(req: IncomingMessage, res: ServerResponse): void {
+    if (!isLocalAddress(req.socket.remoteAddress)) {
+      res.writeHead(403).end("localhost only");
+      return;
+    }
+
+    const origin = req.headers.origin;
+    if (origin && originAllowed(origin)) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Vary", "Origin");
+    }
+
+    if (req.method === "OPTIONS") {
+      res.writeHead(204, {
+        "Access-Control-Allow-Methods": "GET, OPTIONS",
+        "Access-Control-Allow-Headers": "Content-Type",
+      }).end();
+      return;
+    }
+
+    if (req.url === "/health") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ ok: true, service: "calldeck", port: this.port }));
+      return;
+    }
+
+    if (req.url === "/v1/snapshot") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(this.buildSnapshot()));
+      return;
+    }
+
+    if (req.url === "/v1/local-session") {
+      if (origin && !origin.startsWith("chrome-extension://") && !origin.startsWith("http://127.0.0.1") && !origin.startsWith("http://localhost")) {
+        res.writeHead(403).end("forbidden");
+        return;
+      }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ token: this.token, port: this.port, host: this.host }));
+      return;
+    }
+
+    res.writeHead(404).end("not found");
+  }
+
+  private handleSocket(socket: WebSocket): void {
+    const session: ClientSession = { socket, role: null, authenticated: false };
+    this.clients.add(session);
+
+    socket.on("message", (data) => {
+      void this.onClientMessage(session, String(data));
+    });
+    socket.on("close", () => {
+      this.clients.delete(session);
+      this.recomputeConnections();
+      this.broadcast();
+    });
+  }
+
+  private async onClientMessage(session: ClientSession, raw: string): Promise<void> {
+    let message: ProtocolMessage;
+    try {
+      message = parseMessage(raw);
+    } catch (error) {
+      session.socket.send(
+        encodeMessage({
+          v: 1,
+          type: "error",
+          error: error instanceof Error ? error.message : String(error),
+        }),
+      );
+      return;
+    }
+
+    if (message.type === "hello") {
+      if (message.token !== this.token) {
+        session.socket.send(encodeMessage({ v: 1, type: "error", error: "invalid token" }));
+        session.socket.close();
+        return;
+      }
+      session.authenticated = true;
+      session.role = message.role;
+      this.recomputeConnections();
+      session.socket.send(encodeMessage({ v: 1, type: "ack", ok: true }));
+      session.socket.send(encodeMessage({ v: 1, type: "snapshot", snapshot: this.buildSnapshot() }));
+      this.broadcast();
+      return;
+    }
+
+    if (!session.authenticated) {
+      session.socket.send(encodeMessage({ v: 1, type: "error", error: "hello required" }));
+      return;
+    }
+
+    if (message.type === "meet.state" && session.role === "extension") {
+      this.extensionConnected = true;
+      this.applyMeetState(message.state);
+      return;
+    }
+
+    if (message.type === "native.state" && (session.role === "watcher" || session.role === "cli")) {
+      this.applyNativeState(message.state);
+      return;
+    }
+
+    if (message.type === "command") {
+      await this.handleCommand(message);
+      session.socket.send(encodeMessage({ v: 1, type: "ack", ok: true }));
+    }
+  }
+
+  private async handleCommand(message: CommandMessage): Promise<void> {
+    if (this.settings.previewKeyStates && message.command !== "updateSettings" && message.command !== "setPreview") {
+      return;
+    }
+
+    switch (message.command) {
+      case "toggleMic":
+        await this.toggleMic();
+        break;
+      case "toggleCamera":
+        this.toggleCamera();
+        break;
+      case "smartCall":
+        await this.smartCall();
+        break;
+      case "joinMeeting":
+        await joinMeeting({
+          settings: this.settings,
+          now: this.now(),
+          dbPath: this.calendarDbPath,
+        });
+        break;
+      case "leaveCall":
+        this.leaveCall();
+        break;
+      case "answerCall":
+        this.watcher.send("answerCall");
+        this.sendToRole("watcher", { v: 1, type: "native.command", command: "answerCall" });
+        break;
+      case "updateSettings":
+        this.settings = mergeSettings(this.settings, message.settings);
+        await saveSettings(this.settings);
+        this.refreshCalendar();
+        this.broadcast();
+        break;
+      case "setPreview":
+        this.settings = mergeSettings(this.settings, {
+          previewKeyStates: message.settings?.previewKeyStates ?? this.settings.previewKeyStates,
+          previewScene: message.previewScene ?? this.settings.previewScene,
+        });
+        await saveSettings(this.settings);
+        this.broadcast();
+        break;
+    }
+  }
+
+  private async toggleMic(): Promise<void> {
+    const snapshot = this.buildSnapshot();
+    if (snapshot.micMode === "call" && snapshot.source === "meet") {
+      this.sendToRole("extension", { v: 1, type: "meet.command", command: "toggleMic" });
+      return;
+    }
+    if (snapshot.micMode === "call" && (snapshot.source === "slack" || snapshot.source === "facetime")) {
+      this.watcher.send("toggleMic");
+      this.sendToRole("watcher", { v: 1, type: "native.command", command: "toggleMic" });
+      return;
+    }
+    if (this.settings.sources.systemMic) {
+      this.systemMic = await this.mic.toggle();
+      this.broadcast();
+    }
+  }
+
+  private toggleCamera(): void {
+    const snapshot = this.buildSnapshot();
+    if (!snapshot.cameraAvailable) return;
+    if (snapshot.source === "meet") {
+      this.sendToRole("extension", { v: 1, type: "meet.command", command: "toggleCamera" });
+      return;
+    }
+    if (snapshot.source === "slack" || snapshot.source === "facetime") {
+      this.watcher.send("toggleCamera");
+      this.sendToRole("watcher", { v: 1, type: "native.command", command: "toggleCamera" });
+    }
+  }
+
+  private async smartCall(): Promise<void> {
+    const snapshot = this.buildSnapshot();
+    if (snapshot.smartCall === "answer") {
+      this.watcher.send("answerCall");
+      this.sendToRole("watcher", { v: 1, type: "native.command", command: "answerCall" });
+      return;
+    }
+    if (snapshot.smartCall === "leave") {
+      this.leaveCall();
+      return;
+    }
+    await joinMeeting({
+      settings: this.settings,
+      now: this.now(),
+      dbPath: this.calendarDbPath,
+    });
+  }
+
+  private leaveCall(): void {
+    const snapshot = this.buildSnapshot();
+    if (snapshot.source === "meet" || this.meet?.inCall) {
+      this.sendToRole("extension", { v: 1, type: "meet.command", command: "leaveCall" });
+    }
+    if (snapshot.source === "slack" || snapshot.source === "facetime" || this.native?.active) {
+      this.watcher.send("leaveCall");
+      this.sendToRole("watcher", { v: 1, type: "native.command", command: "leaveCall" });
+    }
+  }
+
+  private sendToRole(role: ClientRole, message: ProtocolMessage): void {
+    const encoded = encodeMessage(message);
+    for (const client of this.clients) {
+      if (client.authenticated && client.role === role) {
+        client.socket.send(encoded);
+      }
+    }
+  }
+
+  private recomputeConnections(): void {
+    this.pluginConnected = [...this.clients].some((client) => client.authenticated && client.role === "plugin");
+    this.extensionConnected = [...this.clients].some(
+      (client) => client.authenticated && client.role === "extension",
+    );
+    if (!this.extensionConnected) {
+      this.meet = null;
+    }
+  }
+
+  private refreshCalendar(): void {
+    if (!this.settings.sources.calendar) {
+      this.calendarOk = false;
+      this.nextMeeting = null;
+      return;
+    }
+    const result = readNextMeeting(
+      this.now(),
+      this.settings.calendarLookaheadMinutes,
+      this.calendarDbPath,
+    );
+    this.calendarOk = result.ok;
+    this.nextMeeting = result.meeting;
+  }
+
+  private async refreshMic(): Promise<void> {
+    try {
+      this.systemMic = await this.mic.read();
+    } catch {
+      this.systemMic = { muted: false, method: "unavailable", available: false };
+    }
+  }
+
+  private buildSnapshot(): AggregatedState {
+    const snapshot = resolveState({
+      meet: this.meet,
+      native: this.native,
+      systemMic: this.systemMic,
+      settings: this.settings,
+      health: {
+        daemon: true,
+        plugin: this.pluginConnected,
+        extension: this.extensionConnected,
+        accessibility: Boolean(this.native?.accessibilityTrusted),
+        calendar: this.calendarOk,
+        watcher: Boolean(this.native && this.native.updatedAt > 0),
+      },
+      nextMeeting: this.nextMeeting,
+      now: this.now(),
+      callStartedAt: this.callStartedAt,
+    });
+    this.lastSnapshot = snapshot;
+    return snapshot;
+  }
+
+  private broadcast(): void {
+    const snapshot = this.buildSnapshot();
+    const encoded = encodeMessage({ v: 1, type: "snapshot", snapshot });
+    for (const client of this.clients) {
+      if (client.authenticated) client.socket.send(encoded);
+    }
+  }
+}

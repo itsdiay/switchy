@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "CallDeck Meet Bridge",
+  "version": "0.1.0",
+  "description": "Local Google Meet bridge for CallDeck. Talks only to 127.0.0.1. No analytics.",
+  "minimum_chrome_version": "116",
+  "permissions": ["tabs", "alarms"],
+  "host_permissions": [
+    "https://meet.google.com/*",
+    "http://127.0.0.1:17890/*"
+  ],
+  "background": {
+    "service_worker": "dist/background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://meet.google.com/*"],
+      "js": ["dist/content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "CallDeck Meet Bridge",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  }
+}
