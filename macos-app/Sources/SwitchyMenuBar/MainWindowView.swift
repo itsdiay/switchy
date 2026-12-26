@@ -6,8 +6,6 @@ struct MainWindowView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("Switchy")
-                    .font(.system(size: 15, weight: .semibold))
                 Spacer()
                 Button("Setup Checklist") {
                     model.showSetup()
@@ -39,6 +37,7 @@ struct MainWindowView: View {
                 .padding(.bottom, 8)
             }
             PopoverView(model: model, fillsWindow: true)
+            Spacer(minLength: 0)
         }
         .frame(minWidth: 360, idealWidth: 380, minHeight: 620, idealHeight: 700)
         .background(Color(red: 0.11, green: 0.11, blue: 0.12))

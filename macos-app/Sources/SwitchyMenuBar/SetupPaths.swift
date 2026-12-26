@@ -123,6 +123,17 @@ enum SetupPaths {
         }
     }
 
+    static func openSettings(for permission: PopoverState.Permission) {
+        switch permission {
+        case .accessibility:
+            openSystemSettings("Privacy_Accessibility")
+        case .calendar:
+            // The daemon still reads the calendar file itself. Change this to "Privacy_Calendars"
+            // when the app asks for Calendar access.
+            openSystemSettings("Privacy_AllFiles")
+        }
+    }
+
     static func reveal(_ url: URL) {
         NSWorkspace.shared.activateFileViewerSelecting([url])
     }
