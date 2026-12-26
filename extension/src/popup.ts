@@ -1,13 +1,16 @@
-import type { WebCallApp } from "@switchy/protocol";
-import { APP_ICONS, CONTROL_ICONS, FRONT_PATH, MARK_PATH } from "./popup-icons";
-import type { PopupRequest, PopupResponse, PopupState } from "./popup-protocol";
+import type { CallApp } from "@switchy/protocol";
+import {
+  APP_ICONS,
+  CALENDAR_PATH,
+  CONTROL_ICONS,
+  FRONT_PATH,
+  MARK_PATH,
+  PHONE_PATH,
+  PLUS_PATH,
+} from "./popup-icons";
+import type { PopupControl, PopupRequest, PopupResponse, PopupState, PopupTiles } from "./popup-protocol";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-const APP_NAMES: Record<WebCallApp, string> = {
-  meet: "Google Meet",
-  zoom: "Zoom Web",
-  teams: "Teams Web",
-};
 
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
@@ -80,10 +83,9 @@ let state: PopupState = {
   port: null,
   tokenRejected: false,
   call: null,
-  preferredStartMuted: false,
-  idle: true,
+  tiles: null,
 };
-let renderedApp: WebCallApp | null = null;
+let renderedApp: CallApp | null = null;
 let actionPending = false;
 let revision = 0;
 let onFront: (() => void) | undefined;
@@ -91,43 +93,100 @@ let onFront: (() => void) | undefined;
 const announcement = el("span", "sr-only");
 announcement.setAttribute("role", "status");
 
-function makeControl(kind: "mic" | "cam", name: string) {
-  const path = svg("path", { "fill-rule": "evenodd" });
-  const icon = svg("svg", { viewBox: "0 0 24 24" }, path);
-  const disc = el("span", "disc", icon);
-  disc.setAttribute("aria-hidden", "true");
-  const label = el("span", "control-state");
-  const node = button(
-    "control",
-    `ext-${kind}`,
-    disc,
-    el("span", "control-text", el("span", "control-name", name), label),
+function glyph(path: string, size: number, color: string): SVGSVGElement {
+  return svg(
+    "svg",
+    { viewBox: "0 0 24 24", width: size, height: size },
+    svg("path", { d: path, fill: color, "fill-rule": "evenodd" }),
   );
+}
+
+function appLogo(app: CallApp): SVGSVGElement {
+  const icon = APP_ICONS[app];
+  return svg(
+    "svg",
+    { viewBox: "0 0 68 68" },
+    svg("rect", { width: 68, height: 68, rx: 16, fill: "#F4F4F6" }),
+    svg("g", { transform: icon.place }, svg("path", { d: icon.glyph, fill: icon.color, "fill-rule": "evenodd" })),
+  );
+}
+
+function makeTile(control: PopupControl, testId: string, name: string) {
+  const icon = el("span", "tile-icon");
+  icon.setAttribute("aria-hidden", "true");
+  const title = el("span", "tile-name", name);
+  const detail = el("span", "tile-detail");
+  const node = button("tile", testId, icon, title, detail);
+  let drawn = "";
   node.addEventListener("click", () => {
-    if (!state.call) return;
+    if (!state.tiles) return;
     void act({
-      type: kind === "mic" ? "popup.toggleMic" : "popup.toggleCamera",
-      tabId: state.call.tabId,
+      type: "popup.press",
+      control,
+      kind: state.tiles.call.kind,
+      tabId: state.call?.tabId ?? null,
     });
   });
   return {
     node,
-    update(cut: boolean) {
-      const text = cut ? (kind === "mic" ? "Muted" : "Off") : "On";
-      node.setAttribute("aria-pressed", String(cut));
-      node.setAttribute("aria-label", `${name}, ${text}`);
-      disc.classList.toggle("off", cut);
-      icon.setAttribute("width", cut ? "17" : "21");
-      icon.setAttribute("height", cut ? "17" : "21");
-      path.setAttribute("d", CONTROL_ICONS[kind][cut ? "off" : "on"]);
-      path.setAttribute("fill", cut ? "#FF9497" : "#FFFFFF");
-      setText(label, text);
+    update(next: { name: string; detail: string; hint?: string; look: string; draw: () => Node }) {
+      setText(title, next.name);
+      setText(detail, next.detail);
+      const label = [next.name, next.detail, next.hint].filter(Boolean).join(", ");
+      if (node.getAttribute("aria-label") !== label) node.setAttribute("aria-label", label);
+      node.title = next.hint ?? "";
+      if (drawn === next.look) return;
+      drawn = next.look;
+      icon.replaceChildren(next.draw());
     },
   };
 }
 
-const mic = makeControl("mic", "Mic");
-const cam = makeControl("cam", "Camera");
+function disc(className: string, path: string, color: string): HTMLElement {
+  return el("span", `disc ${className}`, glyph(path, 17, color));
+}
+
+const callTile = makeTile("call", "ext-call", "Join");
+const mic = makeTile("mic", "ext-mic", "Mic");
+const cam = makeTile("camera", "ext-cam", "Camera");
+const tiles = el("div", "tiles", callTile.node, mic.node, cam.node);
+
+const CALL_TILES = { join: "Join", start: "Start", answer: "Answer", leave: "Leave" } as const;
+
+function drawCallIcon({ kind, app }: PopupTiles["call"]): Node {
+  if (kind === "join") return glyph(CALENDAR_PATH, 24, "#4DA8FF");
+  if (kind === "leave") return disc("leave", PHONE_PATH, "#FFFFFF");
+  const badge =
+    kind === "start"
+      ? el("span", "badge start", glyph(PLUS_PATH, 11, "#04182B"))
+      : el("span", "badge answer", glyph(PHONE_PATH, 11, "#06200F"));
+  return el("span", "tile-app", appLogo(app), badge);
+}
+
+function renderTiles(next: PopupTiles): void {
+  callTile.update({
+    name: CALL_TILES[next.call.kind],
+    detail: next.call.detail,
+    hint: next.call.hint,
+    look: `${next.call.kind} ${next.call.app}`,
+    draw: () => drawCallIcon(next.call),
+  });
+  const cuttable = (kind: "mic" | "cam", name: string, detail: string, cut: boolean, available = true) => ({
+    name,
+    detail,
+    look: `${cut} ${available}`,
+    draw: () =>
+      cut
+        ? disc("off", CONTROL_ICONS[kind].off, "#FF9497")
+        : glyph(CONTROL_ICONS[kind].on, 24, available ? "#FFFFFF" : "#77777F"),
+  });
+  mic.update(cuttable("mic", "Mic", next.mic.detail, next.mic.cut));
+  cam.update(cuttable("cam", "Camera", next.camera.detail, next.camera.cut, next.camera.available));
+  mic.node.setAttribute("aria-pressed", String(next.mic.cut));
+  cam.node.setAttribute("aria-pressed", String(next.camera.cut));
+  cam.node.disabled = !next.camera.available;
+}
+
 const frontIcon = svg(
   "svg",
   { "aria-hidden": "true", width: 16, height: 16, viewBox: "0 0 24 24", fill: "none" },
@@ -142,42 +201,44 @@ const frontIcon = svg(
 const frontLabel = document.createTextNode("Bring tab to front");
 const front = button("front", "ext-front", frontIcon, frontLabel);
 front.addEventListener("click", () => {
-  if (state.call && !state.call.inFront) {
+  if (state.call?.tabId != null && !state.call.inFront) {
     void act({ type: "popup.front", tabId: state.call.tabId });
   }
 });
 
-const callCard = el(
+const callInfo = el(
   "div",
-  "call",
-  el("div", "call-info", appIcon, el("span", "call-text", callTitle, appName), clock),
-  el("div", "controls", mic.node, cam.node),
-  front,
+  "call-info",
+  appIcon,
+  el("span", "call-text", callTitle, appName),
+  clock,
 );
 const emptyTitle = el("span", "empty-title");
 const emptyText = el("span", "empty-text");
-const startMute = button("start-mute", "ext-start-mute", "Next call starts unmuted");
-startMute.addEventListener("click", () => {
-  void act({ type: "popup.toggleStartMute" });
-});
-const empty = el("div", "empty", emptyTitle, emptyText, startMute);
+const empty = el("div", "empty", emptyTitle, emptyText);
 const footerText = el("span", "footer-text");
 const reconnect = button("reconnect", "ext-reconnect", "Reconnect");
 reconnect.addEventListener("click", () => {
   if (actionPending) return;
-  render({ ...state, connection: "connecting", call: null, tokenRejected: false });
+  render({ ...state, connection: "connecting", call: null, tiles: null, tokenRejected: false });
   void act({ type: "popup.reconnect" });
 });
 
 const content = [
   el("div", "header", el("span", "mark", mark), el("span", "name", "Switchy"), status),
-  callCard,
+  callInfo,
+  tiles,
+  front,
   empty,
   el("div", "footer", footerText, reconnect),
   announcement,
 ];
 
 function updateClock(): void {
+  if (state.call?.incoming) {
+    setText(clock, "Calling");
+    return;
+  }
   const startedAt = state.call?.startedAt;
   if (startedAt == null) {
     setText(clock, "");
@@ -191,60 +252,35 @@ function render(next: PopupState): void {
   state = next;
   const connected = next.connection === "connected";
   const connecting = next.connection === "connecting";
-  const call = connected ? next.call : null;
+  const { call } = next;
 
   statusDot.classList.toggle("connected", connected);
   setText(
     statusText,
     connected ? "Connected to Switchy" : connecting ? "Connecting" : "Switchy app not running",
   );
-  callCard.hidden = !call;
-  empty.hidden = Boolean(call);
+  callInfo.hidden = !call;
+  tiles.hidden = !next.tiles;
+  front.hidden = call?.tabId == null;
+  empty.hidden = Boolean(next.tiles);
 
+  if (next.tiles) renderTiles(next.tiles);
   if (call) {
     if (renderedApp !== call.app) {
-      const icon = APP_ICONS[call.app];
-      appIcon.replaceChildren(
-        svg(
-          "svg",
-          { viewBox: "0 0 68 68", role: "img", "aria-label": call.app === "zoom" ? "Zoom" : call.app === "teams" ? "Microsoft Teams" : "Google Meet" },
-          svg("rect", { width: 68, height: 68, rx: 16, fill: "#F4F4F6" }),
-          svg(
-            "g",
-            { transform: icon.place },
-            svg("path", { d: icon.glyph, fill: icon.color, "fill-rule": "evenodd" }),
-          ),
-        ),
-      );
+      appIcon.replaceChildren(appLogo(call.app));
       renderedApp = call.app;
     }
     setText(callTitle, call.title);
-    setText(appName, APP_NAMES[call.app]);
-    mic.update(call.micMuted);
-    cam.update(call.cameraOff);
+    setText(appName, call.label);
     front.disabled = call.inFront;
     const label = call.inFront ? "Call tab is in front" : "Bring tab to front";
     if (frontLabel.data !== label) frontLabel.data = label;
-    updateClock();
-  } else {
-    setText(
-      emptyTitle,
-      connected ? "No browser call active" : connecting ? "Looking for Switchy" : "Switchy isn’t open",
-    );
-    setText(
-      emptyText,
-      connected
-        ? "Open Meet, Zoom or Teams in a tab."
-        : connecting
-          ? "This takes a second."
-          : "Open it on this Mac, then reconnect.",
-    );
   }
-
-  startMute.hidden = !(connected && !call);
-  startMute.classList.toggle("muted", next.preferredStartMuted === true);
-  setText(startMute, next.preferredStartMuted ? "Next call starts muted" : "Next call starts unmuted");
-  startMute.setAttribute("aria-pressed", String(next.preferredStartMuted === true));
+  updateClock();
+  if (!next.tiles) {
+    setText(emptyTitle, connecting ? "Looking for Switchy" : "Switchy isn’t open");
+    setText(emptyText, connecting ? "This takes a second." : "Open it on this Mac, then reconnect.");
+  }
 
   const connectionText = connected
     ? "Token accepted"
@@ -264,7 +300,7 @@ async function send(request: PopupRequest): Promise<PopupResponse> {
 }
 
 function unavailable(): PopupState {
-  return { connection: "disconnected", port: state.port, tokenRejected: false, call: null, preferredStartMuted: state.preferredStartMuted, idle: true };
+  return { connection: "disconnected", port: state.port, tokenRejected: false, call: null, tiles: null };
 }
 
 async function act(request: PopupRequest): Promise<void> {

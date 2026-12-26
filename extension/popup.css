@@ -19,6 +19,10 @@
   --warning: #ffb224;
   --off: #ff9497;
   --off-disc: rgba(240, 110, 115, 0.24);
+  --leave: #c8454b;
+  --start: #4da8ff;
+  --answer: #3fa864;
+  --badge-ring: #2b3138;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif;
 }
 
@@ -38,7 +42,7 @@ body {
 }
 
 .popup {
-  width: 280px;
+  width: 340px;
   box-sizing: border-box;
   padding: 12px;
   color: var(--text);
@@ -112,20 +116,13 @@ body {
   background: var(--connected);
 }
 
-.call {
-  border-radius: 12px;
-  background: var(--surface-card);
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
 .call-info {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 2px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--surface-card);
 }
 
 .app-icon {
@@ -169,9 +166,10 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.controls {
+/* The same tiles as the Mac app's popover. */
+.tiles {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -193,23 +191,46 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
-.control {
-  height: 48px;
-  padding: 0 10px 0 8px;
-  border-radius: 10px;
+.tile {
+  height: 92px;
+  padding: 12px 4px 12px 12px;
+  border-radius: 14px;
   background: var(--surface-control);
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-start;
   text-align: left;
 }
 
+.tile:active:not(:disabled) {
+  opacity: 0.7;
+}
+
+.tile:disabled {
+  background: var(--surface-empty);
+  color: var(--text-disabled);
+  cursor: default;
+}
+
+.tile-icon {
+  height: 30px;
+}
+
+.tile-icon svg {
+  display: block;
+}
+
+.tile-app {
+  position: relative;
+  display: block;
+  width: 30px;
+  height: 30px;
+}
+
 .disc {
-  flex: none;
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -219,20 +240,54 @@ button:focus-visible {
   background: var(--off-disc);
 }
 
-.control-text {
+.disc.leave {
+  background: var(--leave);
+}
+
+.disc.leave svg {
+  transform: rotate(135deg);
+}
+
+.badge {
+  position: absolute;
+  right: -9px;
+  bottom: -2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2.5px var(--badge-ring);
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: center;
 }
 
-.control-name {
+.badge.start {
+  background: var(--start);
+}
+
+.badge.answer {
+  background: var(--answer);
+}
+
+.tile-name {
+  margin-top: auto;
   font-weight: 600;
-  line-height: 16px;
+  line-height: 17px;
 }
 
-.control-state {
+.tile-detail {
+  max-width: 100%;
+  margin-top: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 11px;
-  line-height: 14px;
+  line-height: 15px;
   color: var(--text-control);
+}
+
+.tile:disabled .tile-detail {
+  color: inherit;
 }
 
 .front {
@@ -321,22 +376,4 @@ button:focus-visible {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
-}
-
-.start-mute {
-  margin-top: 12px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.start-mute.muted {
-  background: rgba(255, 69, 58, 0.2);
-  border-color: rgba(255, 69, 58, 0.55);
-  color: #ff9497;
 }
