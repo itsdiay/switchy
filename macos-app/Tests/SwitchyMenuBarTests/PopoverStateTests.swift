@@ -28,6 +28,13 @@ final class PopoverStateTests: XCTestCase {
         XCTAssertEqual(state("call-iphone").camera, "idle")
     }
 
+    func testCameraOutsideACallSaysHowTheNextOneStarts() {
+        XCTAssertEqual(state("free") { $0.keys.camera = "on" }.cameraDetail, "Starts on")
+        XCTAssertEqual(state("incoming") { $0.keys.camera = "off" }.cameraDetail, "Starts off")
+        XCTAssertEqual(state("call").cameraDetail, "On")
+        XCTAssertEqual(state("call-iphone").cameraDetail, "Unavailable")
+    }
+
     func testExtensionRowNamesTheTabOnlyForWebCalls() {
         XCTAssertEqual(state("call").health[1].text, "Meet tab")
         XCTAssertEqual(state("call-zoom-web").health[1].text, "Zoom tab")

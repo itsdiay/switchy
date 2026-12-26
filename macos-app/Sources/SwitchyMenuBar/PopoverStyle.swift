@@ -184,7 +184,7 @@ struct GlassBackground: View {
     var body: some View {
         DesktopBlur()
             // Dark enough to keep text readable over a white window.
-            .overlay(Color(hex: 0x222428, opacity: 0.8))
+            .overlay(Color(hex: 0x222428, opacity: 0.72))
             .overlay(alignment: .bottom) {
                 GeometryReader { proxy in
                     ForEach(glow, id: \.color) { spot in
@@ -202,7 +202,7 @@ struct GlassBackground: View {
 
 private struct DesktopBlur: NSViewRepresentable {
     func makeNSView(context: Context) -> NSVisualEffectView {
-        let view = NSVisualEffectView()
+        let view = BlurView()
         view.material = .hudWindow
         view.blendingMode = .behindWindow
         view.state = .active
@@ -212,6 +212,15 @@ private struct DesktopBlur: NSViewRepresentable {
     }
 
     func updateNSView(_ view: NSVisualEffectView, context: Context) {}
+
+    /// An opaque window hides the desktop from the blur, and menu bar popovers start out opaque.
+    private final class BlurView: NSVisualEffectView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            window?.isOpaque = false
+            window?.backgroundColor = .clear
+        }
+    }
 }
 
 /// Reports when the window holding this view goes away. `onDisappear` is not sent when a

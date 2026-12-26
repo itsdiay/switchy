@@ -184,7 +184,7 @@ struct PopoverMainView: View {
         let available = !dead && state.camera != "idle"
         return tile(
             "control-cam", "Camera",
-            dead ? "Offline" : !available ? "Unavailable" : state.camera == "off" ? "Off" : "On",
+            state.cameraDetail,
             enabled: available, command: "toggleCamera"
         ) {
             if available && state.camera == "off" {
