@@ -2,25 +2,6 @@ import AppKit
 import Combine
 import SwiftUI
 
-enum CompanionWindow: String {
-    case setup
-    case main
-}
-
-struct SetupStatus {
-    var daemon = false
-    var appAccessibility = false
-    var watcherAccessibility = false
-    var calendar = false
-    var extensionConnected = false
-    var plugin = false
-
-    var accessibilityReady: Bool { watcherAccessibility }
-    var requiredComplete: Bool {
-        daemon && accessibilityReady && calendar && extensionConnected && plugin
-    }
-}
-
 @MainActor
 final class AppModel: ObservableObject {
     static let shared = AppModel()
@@ -29,108 +10,184 @@ final class AppModel: ObservableObject {
     /// Replaced in tests so countdowns and times stay the same.
     var clock: () -> Date = { Date() }
     var screenHeight: () -> CGFloat = { NSScreen.main?.visibleFrame.height ?? 900 }
-    @Published var setup = SetupStatus()
-    @Published var visibleWindow: CompanionWindow = .setup
 
+    private enum Content { case setup, main }
+
+    private var wizard: SetupWizard?
     private var window: NSWindow?
+    private var windowClosed: AnyCancellable?
     private var pollTimer: Timer?
     private var started = false
-    private var cancellables = Set<AnyCancellable>()
+    private var connectedSince: Date?
     private var lastWatcherCheck = Date.distantPast
-    private var cachedWatcherAccessibility: Bool?
+    private var restartedForAccess = false
+    private var lastConnected = Date()
     private var launchDecisionPending = false
 
     func start() {
         guard !started else { return }
         started = true
+        lastConnected = Date()
         client.start()
         CalendarSync.shared.start()
-        client.objectWillChange
-            .sink { [weak self] _ in
-                Task { @MainActor in self?.refreshSetup() }
-            }
-            .store(in: &cancellables)
-        refreshSetup()
         pollTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
-            Task { @MainActor in
-                self?.refreshSetup()
-            }
+            Task { @MainActor in self?.refresh() }
+        }
+        refresh()
+    }
+
+    func askForAccess() {
+        restartedForAccess = false
+        SetupPaths.promptWatcherAccessibility()
+    }
+
+    func askForCalendar() {
+        CalendarSync.shared.requestAccess { [weak self] _ in self?.refresh() }
+    }
+
+    private func refresh() {
+        let running = client.connected && client.snapshot != nil
+        if running {
+            lastConnected = Date()
+            connectedSince = connectedSince ?? Date()
+        } else {
+            connectedSince = nil
+        }
+        let stopped = Date().timeIntervalSince(lastConnected) > 3
+        // A service that just started needs a moment before it knows about Accessibility.
+        let settled = client.snapshot?.health.accessibility == true
+            || connectedSince.map { Date().timeIntervalSince($0) > 2 } ?? false
+        if launchDecisionPending, running && settled || stopped {
+            launchDecisionPending = false
+            showLaunchWindow()
+        }
+        if let wizard, running || stopped {
+            wizard.refresh(facts(), running: running)
+            if running, wizard.flow.item == .access, wizard.flow.phase == .waiting { checkWatcher() }
         }
     }
 
-    func refreshSetup() {
-        var next = SetupStatus()
-        next.daemon = client.connected
-        next.appAccessibility = SetupPaths.appAccessibilityTrusted(prompt: false)
-        if Date().timeIntervalSince(lastWatcherCheck) > 1.5 {
-            cachedWatcherAccessibility = SetupPaths.watcherAccessibilityTrusted()
-            lastWatcherCheck = Date()
+    /// The service's running helper can miss that SwitchyWatcher was just given permission. Starting it again picks it up.
+    private func checkWatcher() {
+        guard !restartedForAccess, Date().timeIntervalSince(lastWatcherCheck) > 3 else { return }
+        lastWatcherCheck = Date()
+        Task {
+            let trusted = await Task.detached { SetupPaths.watcherAccessibilityTrusted() }.value
+            guard trusted == true, client.snapshot?.health.accessibility != true, !restartedForAccess else { return }
+            restartedForAccess = true
+            SetupPaths.restartDaemon()
         }
-        if let liveWatcher = cachedWatcherAccessibility {
-            next.watcherAccessibility = liveWatcher
-        } else {
-            next.watcherAccessibility = client.snapshot?.health.accessibility == true
-        }
-        next.calendar = CalendarSync.shared.authorized
-        next.extensionConnected = client.snapshot?.health.extensionConnected == true
-        next.plugin = client.snapshot?.health.plugin == true
-        setup = next
-        if launchDecisionPending && client.connected {
-            launchDecisionPending = false
-            show(setup.requiredComplete ? .main : .setup)
-        }
+    }
+
+    // MARK: Setup
+
+    private func facts() -> SetupFlow.Facts {
+        let health = client.snapshot?.health
+        var facts = SetupFlow.Facts()
+        if health?.accessibility == true { facts.working.insert(.access) }
+        if CalendarSync.shared.authorized { facts.working.insert(.calendar) }
+        if health?.extensionConnected == true { facts.working.insert(.browser) }
+        if health?.plugin == true { facts.working.insert(.deck) }
+        facts.calendarDenied = CalendarSync.shared.denied
+        facts.streamDeckInstalled = SetupPaths.streamDeckApp != nil
+        return facts
+    }
+
+    /// Permissions that worked when setup was last finished. Losing one brings setup back.
+    private var finishedWith: [String]? {
+        get { UserDefaults.standard.stringArray(forKey: "setupFinishedWith") }
+        set { UserDefaults.standard.set(newValue, forKey: "setupFinishedWith") }
+    }
+
+    func finishSetup() {
+        finishedWith = facts().working.map(\.rawValue)
+        window?.close()
     }
 
     func presentLaunchWindow() {
         start()
-        refreshSetup()
-        if !client.connected {
-            launchDecisionPending = true
-            show(.setup)
-            return
+        // Give the background service a moment to answer before deciding what to show.
+        launchDecisionPending = true
+        refresh()
+    }
+
+    private func showLaunchWindow() {
+        let facts = facts()
+        if let finishedWith {
+            let lost = finishedWith.compactMap(SetupItem.init).filter { $0.isPermission && !facts.working.contains($0) }
+            if lost.isEmpty, client.connected { show(.main) } else { showSetup(SetupFlow(at: .review, facts: facts)) }
+        } else if facts.working.count == SetupItem.allCases.count {
+            finishedWith = facts.working.map(\.rawValue)
+            show(.main)
+        } else {
+            showSetup(SetupFlow(facts: facts))
         }
-        launchDecisionPending = false
-        show(setup.requiredComplete ? .main : .setup)
     }
 
     func showSetup() {
+        showSetup(SetupFlow(at: .review, facts: facts()))
+    }
+
+    func showSetup(for item: SetupItem) {
+        var flow = SetupFlow(at: .review, facts: facts())
+        flow.open(item, from: .review)
+        showSetup(flow)
+    }
+
+    private func showSetup(_ start: SetupFlow) {
+        var flow = start
+        flow.browser = .suggested(for: client.snapshot?.settings.browserApp)
+        wizard = SetupWizard(model: self, flow: flow)
         show(.setup)
+        refresh()
     }
 
-    func showMain() {
-        show(.main)
-    }
+    // MARK: Window
 
-    private func show(_ kind: CompanionWindow) {
-        visibleWindow = kind
-        let window = self.window ?? NSWindow(contentRect: .zero, styleMask: .titled, backing: .buffered, defer: false)
-        let isNew = self.window == nil
+    private func show(_ content: Content) {
+        let isNew = window == nil
+        let window = self.window ?? makeWindow()
         self.window = window
-        window.isReleasedWhenClosed = false
-        switch kind {
-        case .main:
-            window.title = "Switchy"
-            window.styleMask = [.titled, .closable, .miniaturizable, .fullSizeContentView]
-            window.titleVisibility = .hidden
-            window.titlebarAppearsTransparent = true
-            window.contentMinSize = .zero
-            let hosting = NSHostingController(rootView: MainWindowView(model: self))
-            // The view leaves room for the title bar itself, so the window can be exactly its size.
-            hosting.safeAreaRegions = []
-            hosting.sizingOptions = .preferredContentSize
-            window.contentViewController = hosting
-        case .setup:
+        if let wizard, content == .setup {
             window.title = "Set up Switchy"
-            window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
-            window.titleVisibility = .visible
-            window.titlebarAppearsTransparent = false
-            window.contentViewController = NSHostingController(rootView: SetupView(model: self))
-            window.contentMinSize = NSSize(width: 540, height: 640)
-            window.setContentSize(NSSize(width: 560, height: 720))
+            host(SetupView(wizard: wizard), in: window)
+        } else {
+            wizard?.close()
+            wizard = nil
+            window.title = "Switchy"
+            host(MainWindowView(model: self), in: window)
         }
         if isNew { window.center() }
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
+    }
+
+    private func makeWindow() -> NSWindow {
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: SetupView.size),
+            styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView], backing: .buffered, defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        windowClosed = NotificationCenter.default.publisher(for: NSWindow.willCloseNotification, object: window)
+            .sink { [weak self] _ in
+                Task { @MainActor in
+                    self?.wizard?.close()
+                    self?.wizard = nil
+                }
+            }
+        return window
+    }
+
+    private func host(_ view: some View, in window: NSWindow) {
+        let hosting = NSHostingController(rootView: view)
+        // The views leave room for the title bar themselves, so the window can be exactly their size.
+        hosting.safeAreaRegions = []
+        hosting.sizingOptions = .preferredContentSize
+        window.contentViewController = hosting
+        // The window only takes the view's size later, which would leave a new window off center.
+        window.setContentSize(hosting.view.fittingSize)
     }
 }

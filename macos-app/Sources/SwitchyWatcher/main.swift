@@ -432,6 +432,26 @@ func handleCommand(_ command: String) {
     }
 }
 
+/// macOS judges a helper by the program that started it, which is node for the background service.
+/// This starts the helper again in the same process as its own program, so the permission given to
+/// SwitchyWatcher is the one that counts. It only returns if macOS no longer offers this.
+func standForItself() {
+    let mark = "SWITCHY_WATCHER_STANDS_ALONE"
+    guard getenv(mark) == nil, let path = Bundle.main.executablePath,
+          let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility_spawnattrs_setdisclaim")
+    else { return }
+    typealias Disclaim = @convention(c) (UnsafeMutablePointer<posix_spawnattr_t?>, Int32) -> Int32
+    var attributes: posix_spawnattr_t?
+    posix_spawnattr_init(&attributes)
+    defer { posix_spawnattr_destroy(&attributes) }
+    posix_spawnattr_setflags(&attributes, Int16(POSIX_SPAWN_SETEXEC))
+    guard unsafeBitCast(symbol, to: Disclaim.self)(&attributes, 1) == 0 else { return }
+    let surroundings = ProcessInfo.processInfo.environment.merging([mark: "1"]) { _, new in new }
+    posix_spawn(nil, path, nil, &attributes, CommandLine.unsafeArgv, surroundings.map { strdup("\($0)=\($1)") } + [nil])
+}
+
+standForItself()
+
 if CommandLine.arguments.contains("--check-accessibility") {
     print(AX.trusted(prompt: false) ? "true" : "false")
     exit(0)
@@ -443,14 +463,14 @@ if CommandLine.arguments.contains("--prompt-accessibility") {
     exit(0)
 }
 
-let trusted = AX.trusted(prompt: false)
 var lastJSON = ""
 
 func publish() {
+    let trusted = AX.trusted(prompt: false)
     let incoming = trusted ? detectIncoming() : nil
     let active = trusted ? detectActive() : nil
     let state = NativeState(
-        accessibilityTrusted: AX.trusted(prompt: false),
+        accessibilityTrusted: trusted,
         incoming: incoming,
         active: active,
         updatedAt: nowMs()
@@ -473,6 +493,8 @@ DispatchQueue.global(qos: .userInitiated).async {
             publish()
         }
     }
+    // Whoever started this helper is gone.
+    exit(0)
 }
 
 Timer.scheduledTimer(withTimeInterval: 0.45, repeats: true) { _ in

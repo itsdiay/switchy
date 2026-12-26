@@ -17,7 +17,7 @@ Menu bar app ───────┘                      │
 - `core/` localhost bridge, priority resolver, calendar join, default-call launch, system mic fallback
 - `extension/` Manifest V3 observer for Google Meet, Zoom Web, and Teams Web
 - `streamdeck-plugin/` three Stream Deck+ keys
-- `macos-app/` SwiftUI menu bar companion, Setup Checklist window, plus native helpers
+- `macos-app/` SwiftUI menu bar companion, setup wizard, calendar reader, plus native helpers
 - `assets/icons/` placeholder SVG/PNG art, ready to replace
 
 ## Call sources

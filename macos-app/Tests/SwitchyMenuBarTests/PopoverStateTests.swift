@@ -48,7 +48,7 @@ final class PopoverStateTests: XCTestCase {
 
     func testMissingPermissionsOfferAFix() {
         let result = state("setup")
-        XCTAssertEqual(result.health.compactMap(\.fix), [.calendar, .accessibility])
+        XCTAssertEqual(result.health.compactMap(\.fix), [.calendar, .access])
         XCTAssertEqual(result.context, "Allow Calendar to see your meetings")
     }
 

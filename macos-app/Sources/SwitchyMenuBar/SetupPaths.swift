@@ -1,5 +1,4 @@
 import AppKit
-import ApplicationServices
 import Foundation
 
 enum SetupPaths {
@@ -40,44 +39,6 @@ enum SetupPaths {
                 .appendingPathComponent("extension"),
         ]
         return candidates.first { FileManager.default.fileExists(atPath: $0.appendingPathComponent("manifest.json").path) }
-    }
-
-    static func nodeBinary() -> URL? {
-        if let runtime = runtimeConfig(), let path = runtime["nodePath"] as? String, FileManager.default.isExecutableFile(atPath: path) {
-            return URL(fileURLWithPath: path)
-        }
-        let which = Process()
-        which.executableURL = URL(fileURLWithPath: "/usr/bin/which")
-        which.arguments = ["node"]
-        let pipe = Pipe()
-        which.standardOutput = pipe
-        which.standardError = Pipe()
-        do {
-            try which.run()
-            which.waitUntilExit()
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
-            let path = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            if !path.isEmpty, FileManager.default.isExecutableFile(atPath: path) {
-                return URL(fileURLWithPath: path)
-            }
-        } catch {
-            return nil
-        }
-        return nil
-    }
-
-    static func runtimeConfig() -> [String: Any]? {
-        let url = supportDir.appendingPathComponent("runtime.json")
-        guard let data = try? Data(contentsOf: url),
-              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            return nil
-        }
-        return object
-    }
-
-    static func appAccessibilityTrusted(prompt: Bool) -> Bool {
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: prompt] as CFDictionary
-        return AXIsProcessTrustedWithOptions(options)
     }
 
     /// Runs the installed SwitchyWatcher through launchd so macOS judges the
@@ -146,17 +107,6 @@ enum SetupPaths {
         }
     }
 
-    static func openSettings(for permission: PopoverState.Permission) {
-        switch permission {
-        case .accessibility:
-            // The daemon reports SwitchyWatcher's trust, so register the watcher, not Switchy.app.
-            promptWatcherAccessibility()
-        case .calendar:
-            // Switchy.app asks for Calendar access through EventKit.
-            openSystemSettings("Privacy_Calendars")
-        }
-    }
-
     static func reveal(_ url: URL) {
         NSWorkspace.shared.activateFileViewerSelecting([url])
         // An accessory (menu bar) app cannot always bring Finder forward, so activate it directly.
@@ -166,49 +116,29 @@ enum SetupPaths {
         }
     }
 
-    static func copy(_ text: String) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
+    /// A menu bar app cannot always bring a browser forward by opening a page in it, so activate it directly.
+    static func openExtensionsPage(in browser: SetupBrowser) {
+        guard let app = browser.installedURL else { return }
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = true
+        NSWorkspace.shared.open([browser.extensionsPage], withApplicationAt: app, configuration: configuration) { app, _ in
+            DispatchQueue.main.async { app?.activate(options: [.activateAllWindows]) }
+        }
     }
 
-    static func diaAppURL() -> URL? {
-        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "company.thebrowser.dia") {
-            return url
-        }
-        let fallback = URL(fileURLWithPath: "/Applications/Dia.app")
-        return FileManager.default.fileExists(atPath: fallback.path) ? fallback : nil
-    }
-
-    /// dia:// is not registered with Launch Services, so plain open fails.
-    /// Handing the URL to Dia.app directly opens its Extensions page.
-    static func openDiaExtensions() -> Bool {
-        guard let url = URL(string: "dia://extensions"), let dia = diaAppURL() else { return false }
-        let config = NSWorkspace.OpenConfiguration()
-        config.activates = true
-        NSWorkspace.shared.open([url], withApplicationAt: dia, configuration: config) { app, _ in
-            DispatchQueue.main.async {
-                if let app {
-                    app.activate(options: [.activateAllWindows])
-                } else {
-                    NSRunningApplication.runningApplications(withBundleIdentifier: "company.thebrowser.dia")
-                        .first?.activate(options: [.activateAllWindows])
-                }
-            }
-        }
-        NSRunningApplication.runningApplications(withBundleIdentifier: "company.thebrowser.dia")
-            .first?.activate(options: [.activateAllWindows])
-        return true
+    static var streamDeckApp: URL? {
+        ["com.elgato.StreamDeck", "com.elgato.StreamDeckXL"].lazy
+            .compactMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) }
+            .first
     }
 
     static func openStreamDeck() {
-        let ids = ["com.elgato.StreamDeck", "com.elgato.StreamDeckXL"]
-        for id in ids {
-            if let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
-                NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration())
-                return
-            }
-        }
-        NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications/Elgato Stream Deck.app"))
+        guard let app = streamDeckApp else { return }
+        NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration())
+    }
+
+    static func openStreamDeckDownload() {
+        NSWorkspace.shared.open(URL(string: "https://www.elgato.com/downloads")!)
     }
 
     static func restartDaemon() {
