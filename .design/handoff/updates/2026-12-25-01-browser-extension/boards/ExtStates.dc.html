@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Extension popup states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 2060px; height: 420px; box-sizing: border-box; padding: 56px 60px; background: #24405C; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, sans-serif; color: #FFFFFF; display: grid; grid-template-columns: repeat(6, 280px); justify-content: space-between; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 14px"><span style="font-size: 15px; font-weight: 600; padding-left: 10px">Google Meet</span><dc-import name="ExtPopup" scenario="meet" hint-size="280px,262px"></dc-import></div>
+<div style="display: flex; flex-direction: column; gap: 14px"><span style="font-size: 15px; font-weight: 600; padding-left: 10px">Zoom, mic and camera off</span><dc-import name="ExtPopup" scenario="zoom" hint-size="280px,262px"></dc-import></div>
+<div style="display: flex; flex-direction: column; gap: 14px"><span style="font-size: 15px; font-weight: 600; padding-left: 10px">Teams, already in front</span><dc-import name="ExtPopup" scenario="teams" hint-size="280px,262px"></dc-import></div>
+<div style="display: flex; flex-direction: column; gap: 14px"><span style="font-size: 15px; font-weight: 600; padding-left: 10px">No call open</span><dc-import name="ExtPopup" scenario="empty" hint-size="280px,262px"></dc-import></div>
+<div style="display: flex; flex-direction: column; gap: 14px"><span style="font-size: 15px; font-weight: 600; padding-left: 10px">App not running</span><dc-import name="ExtPopup" scenario="offline" hint-size="280px,262px"></dc-import></div>
+<div style="display: flex; flex-direction: column; gap: 14px"><span style="font-size: 15px; font-weight: 600; padding-left: 10px">Reconnecting</span><dc-import name="ExtPopup" scenario="connecting" hint-size="280px,262px"></dc-import></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 2060, "height": 420}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

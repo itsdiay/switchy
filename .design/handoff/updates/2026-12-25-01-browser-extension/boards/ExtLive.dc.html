@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Switchy extension in the browser</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 1240px; height: 760px; box-sizing: border-box; overflow: hidden; background: #24405C; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, sans-serif; font-size: 13px; line-height: 18px; color: #FFFFFF">
+<div aria-hidden="true" style="position: absolute; left: 500px; top: 300px; width: 1100px; height: 1100px; border-radius: 50%; background: #17293D"></div>
+<div style="position: absolute; left: 60px; top: 48px; width: 1120px; height: 588px; border-radius: 14px; background: #2A2B2F; box-shadow: 0 0 0 1px rgba(0,0,0,0.5), 0 24px 60px rgba(0,0,0,0.4)">
+<div style="height: 44px; padding: 0 14px; display: flex; align-items: center; gap: 6px">
+<span aria-hidden="true" style="display: flex; gap: 8px; margin-right: 12px"><span style="width: 12px; height: 12px; border-radius: 50%; background: #55565C"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #55565C"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #55565C"></span></span>
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="2"><button onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="appearance: none; border: 0; margin: 0; font: inherit; color: #FFFFFF; cursor: pointer; width: 210px; height: 32px; padding: 0 10px; border-radius: 9px; background: {{t.bg}}; display: flex; align-items: center; gap: 8px; text-align: left"><sc-if value="{{t.app}}" hint-placeholder-val="{{ true }}"><span style="flex: none; width: 16px; height: 16px"><dc-import name="AppIcon" app="{{t.app}}" hint-size="16px,16px"></dc-import></span></sc-if><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{t.label}}</span></button></sc-for>
+</div>
+<div style="height: 44px; padding: 0 14px; background: #35363B; display: flex; align-items: center; gap: 10px">
+<span style="flex: 1 1 auto; height: 30px; padding: 0 14px; border-radius: 999px; background: #26272B; color: #C9C9D0; display: flex; align-items: center">{{address}}</span>
+<button data-testid="ext-toolbar-icon" onClick="{{toggle}}" aria-expanded="{{open}}" aria-label="Switchy extension" style="appearance: none; border: 0; margin: 0; font: inherit; color: #FFFFFF; cursor: pointer; width: 32px; height: 32px; padding: 0; border-radius: 8px; background: {{iconBg}}; display: flex; align-items: center; justify-content: center"><span style="width: 18px; height: 18px"><dc-import name="Mark" state="{{mark}}" small="{{ true }}" hint-size="18px,18px"></dc-import></span></button>
+</div>
+<div style="height: 500px; box-sizing: border-box; padding: 28px; border-radius: 0 0 14px 14px; background: #17181A">
+<sc-if value="{{onCall}}" hint-placeholder-val="{{ true }}"><div style="height: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px"><sc-for list="{{people}}" as="p" hint-placeholder-count="4"><div style="border-radius: 14px; background: #26282C; display: flex; align-items: center; justify-content: center"><span style="width: 72px; height: 72px; border-radius: 50%; background: #3C4047; color: #E4E4EA; font-size: 24px; font-weight: 600; line-height: 72px; text-align: center">{{p}}</span></div></sc-for></div></sc-if>
+<sc-if value="{{onDoc}}" hint-placeholder-val="{{ false }}"><div style="padding: 20px 60px; max-width: 520px; color: #D4D4DA; font-size: 15px; line-height: 24px"><h2 style="margin: 0 0 12px; font-size: 26px; line-height: 32px; color: #FFFFFF">Launch notes</h2><p style="margin: 0">Your call keeps going in the other tab. The popup still controls it from here, and Bring tab to front takes you back.</p></div></sc-if>
+</div>
+<sc-if value="{{open}}" hint-placeholder-val="{{ true }}"><div style="position: absolute; right: 12px; top: 92px; width: 280px"><dc-import name="ExtPopup" s="{{s}}" on-act="{{act}}" hint-size="280px,262px"></dc-import></div></sc-if>
+</div>
+<div style="position: absolute; left: 60px; right: 60px; bottom: 40px; display: flex; align-items: center; gap: 12px">
+<span style="font-weight: 600">Call open in</span><div role="group" aria-label="Call open in" style="display: flex; padding: 3px; border-radius: 999px; background: rgba(0,0,0,0.34)"><sc-for list="{{calls}}" as="o" hint-placeholder-count="4"><button onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="appearance: none; border: 0; margin: 0; font: inherit; color: #FFFFFF; cursor: pointer; height: 30px; padding: 0 14px; border-radius: 999px; background: {{o.bg}}; font-weight: 500; white-space: nowrap">{{o.label}}</button></sc-for></div>
+<span style="font-weight: 600; margin-left: auto">Switchy app</span><div role="group" aria-label="Switchy app" style="display: flex; padding: 3px; border-radius: 999px; background: rgba(0,0,0,0.34)"><sc-for list="{{links}}" as="o" hint-placeholder-count="2"><button onClick="{{o.pick}}" aria-pressed="{{o.on}}" style="appearance: none; border: 0; margin: 0; font: inherit; color: #FFFFFF; cursor: pointer; height: 30px; padding: 0 14px; border-radius: 999px; background: {{o.bg}}; font-weight: 500; white-space: nowrap">{{o.label}}</button></sc-for></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1240, "height": 760}}'>
+class Component extends DCLogic {
+state = { app: 'meet', link: 'on', tab: 'doc', open: true, secs: 1453, muted: false, camOff: false };
+componentDidMount() { this.timer = setInterval(() => { if (this.state.app) this.setState((s) => ({ secs: s.secs + 1 })); }, 1000); }
+componentWillUnmount() { clearInterval(this.timer); clearTimeout(this.wait); }
+act(kind) {
+if (kind === 'mic') this.setState((s) => ({ muted: !s.muted }));
+if (kind === 'cam') this.setState((s) => ({ camOff: !s.camOff }));
+if (kind === 'front') this.setState({ tab: 'call' });
+if (kind === 'reconnect') { clearTimeout(this.wait); this.setState({ link: 'wait' }); this.wait = setTimeout(() => this.setState({ link: 'on' }), 1200); }
+}
+renderVals() {
+const st = this.state, onCall = !!st.app && st.tab === 'call';
+const name = { meet: 'Weekly sync', zoom: 'Design review', teams: 'Quarterly planning' }[st.app];
+const seg = (on, label, pick) => ({ on, label, pick, bg: on ? 'rgba(235,235,245,0.26)' : 'transparent' });
+const tab = (id, label, app) => { const on = onCall ? id === 'call' : id === 'doc'; return { on, label, app, bg: on ? '#46474D' : 'transparent', pick: () => this.setState({ tab: id }) }; };
+return {
+tabs: [...(st.app ? [tab('call', name, st.app)] : []), tab('doc', 'Launch notes', '')],
+address: onCall ? { meet: 'meet.google.com', zoom: 'app.zoom.us', teams: 'teams.microsoft.com' }[st.app] : 'docs.example.com/launch-notes',
+onCall, onDoc: !onCall, people: ['MC', 'JR', 'AL', 'You'],
+open: st.open, toggle: () => this.setState({ open: !st.open }), iconBg: st.open ? 'rgba(255,255,255,0.16)' : 'transparent',
+mark: st.link !== 'on' ? 'off' : st.app ? 'call' : 'idle',
+s: { app: st.app, link: st.link, secs: st.secs, muted: st.muted, camOff: st.camOff, front: onCall }, act: (k) => this.act(k),
+calls: [['meet', 'Google Meet'], ['zoom', 'Zoom'], ['teams', 'Teams'], ['', 'No call']].map(([id, l]) => seg(st.app === id, l, () => this.setState({ app: id, secs: 0, muted: false, camOff: false }))),
+links: [['on', 'Running'], ['off', 'Not running']].map(([id, l]) => seg(st.link === id, l, () => { clearTimeout(this.wait); this.setState({ link: id }); }))
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+[
+  {
+    "board": "Keys.dc.html",
+    "title": "All key states, 144 px",
+    "preview": "previews/Keys.webp",
+    "route": "Stream Deck keys",
+    "role": "user",
+    "theme": "dark",
+    "viewport": "920x1408",
+    "flags": [],
+    "fixture": "fixtures.json",
+    "forcedBy": "fixture",
+    "steps": [],
+    "states": [],
+    "capture": "page"
+  },
+  {
+    "board": "CommsPage.dc.html",
+    "title": "Comms page",
+    "preview": "previews/CommsPage.webp",
+    "route": "Stream Deck+ page",
+    "role": "user",
+    "theme": "dark",
+    "viewport": "2500x600",
+    "flags": [],
+    "fixture": "fixtures.json",
+    "forcedBy": "fixture",
+    "steps": [],
+    "states": [
+      {
+        "label": "Meeting coming up",
+        "component": "Deck",
+        "props": {
+          "scenario": "sysmuted"
+        }
+      },
+      {
+        "label": "Nothing on, Zoom is the default",
+        "component": "Deck",
+        "props": {
+          "scenario": "free-zoom"
+        }
+      },
+      {
+        "label": "Incoming Teams call",
+        "component": "Deck",
+        "props": {
+          "scenario": "incoming-teams"
+        }
+      },
+      {
+        "label": "In call, mic and camera off",
+        "component": "Deck",
+        "props": {
+          "scenario": "call-muted"
+        }
+      }
+    ],
+    "capture": "page"
+  }
+]

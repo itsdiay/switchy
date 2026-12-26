@@ -1,0 +1,112 @@
+[
+  {
+    "board": "ExtLive.dc.html",
+    "title": "Extension in the browser, clickable",
+    "preview": "previews/ExtLive.webp",
+    "route": "extension popup",
+    "role": "user",
+    "theme": "dark",
+    "viewport": "1240x760",
+    "flags": [],
+    "fixture": "fixtures.json",
+    "forcedBy": "fixture",
+    "steps": [],
+    "states": [],
+    "capture": "page"
+  },
+  {
+    "board": "ExtStates.dc.html",
+    "title": "Popup states",
+    "preview": "previews/ExtStates.webp",
+    "route": "extension popup",
+    "role": "user",
+    "theme": "dark",
+    "viewport": "2060x420",
+    "flags": [],
+    "fixture": "fixtures.json",
+    "forcedBy": "fixture",
+    "steps": [],
+    "states": [
+      {
+        "label": "Google Meet",
+        "component": "ExtPopup",
+        "props": {
+          "scenario": "meet"
+        }
+      },
+      {
+        "label": "Zoom, mic and camera off",
+        "component": "ExtPopup",
+        "props": {
+          "scenario": "zoom"
+        }
+      },
+      {
+        "label": "Teams, already in front",
+        "component": "ExtPopup",
+        "props": {
+          "scenario": "teams"
+        }
+      },
+      {
+        "label": "No call open",
+        "component": "ExtPopup",
+        "props": {
+          "scenario": "empty"
+        }
+      },
+      {
+        "label": "App not running",
+        "component": "ExtPopup",
+        "props": {
+          "scenario": "offline"
+        }
+      },
+      {
+        "label": "Reconnecting",
+        "component": "ExtPopup",
+        "props": {
+          "scenario": "connecting"
+        }
+      }
+    ],
+    "capture": "page"
+  },
+  {
+    "board": "SwitchyIcon.dc.html",
+    "title": "Switchy icon and toolbar states",
+    "preview": "previews/SwitchyIcon.webp",
+    "route": "extension toolbar",
+    "role": "user",
+    "theme": "dark",
+    "viewport": "920x560",
+    "flags": [],
+    "fixture": "fixtures.json",
+    "forcedBy": "fixture",
+    "steps": [],
+    "states": [
+      {
+        "label": "Connected",
+        "component": "Mark",
+        "props": {
+          "state": "idle"
+        }
+      },
+      {
+        "label": "In a call",
+        "component": "Mark",
+        "props": {
+          "state": "call"
+        }
+      },
+      {
+        "label": "Disconnected",
+        "component": "Mark",
+        "props": {
+          "state": "off"
+        }
+      }
+    ],
+    "capture": "page"
+  }
+]

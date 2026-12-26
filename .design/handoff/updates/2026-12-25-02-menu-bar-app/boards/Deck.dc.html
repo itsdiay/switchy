@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stream Deck+ Comms page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 560px; box-sizing: border-box; padding: 30px; border-radius: 34px; background: #17171A; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.09), 0 24px 60px rgba(0,0,0,0.45); display: flex; flex-direction: column; gap: 24px">
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px">
+<sc-for list="{{keys}}" as="key" hint-placeholder-count="8">
+<button data-testid="{{key.id}}" onClick="{{key.press}}" aria-label="{{key.name}}" style="appearance: none; border: 0; padding: 0; background: #000000; border-radius: 17px; width: 110px; height: 110px; cursor: {{key.cursor}}; box-shadow: 0 0 0 3px #000000, 0 0 0 4px rgba(255,255,255,0.08)">
+<dc-import name="Key" k="{{key.k}}" look="{{look}}" hint-size="110px,110px"></dc-import>
+</button>
+</sc-for>
+</div>
+<div aria-hidden="true" style="height: 50px; border-radius: 10px; background: #000000; box-shadow: 0 0 0 1px rgba(255,255,255,0.07)"></div>
+<div aria-hidden="true" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; justify-items: center">
+<sc-for list="{{dials}}" as="d" hint-placeholder-count="4">
+<div style="width: 54px; height: 54px; border-radius: 50%; background: #242428; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1), inset 0 0 0 7px #1B1B1E, 0 4px 10px rgba(0,0,0,0.5)"></div>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"scenario":{"editor":"enum","options":["idle","free","free-zoom","sysmuted","incoming","incoming-iphone","incoming-meet","incoming-zoom","incoming-teams","incoming-slack","incoming-discord","incoming-telegram","incoming-whatsapp","call","call-zoom-web","call-iphone","call-muted","setup","offline"],"default":"idle"},"look":{"editor":"enum","options":["current","soft","icon","button","label"],"default":"button"},"s":{"editor":null},"onAct":{"editor":null},"$preview":{"width":560,"height":452}}'>
+class Component extends DCLogic {
+state = { s: null };
+start(n) {
+if (/^incoming-/.test(n)) return n === 'incoming-iphone' ? { call: 'incoming', app: 'facetime', via: 'iphone' } : { call: 'incoming', app: n.slice(9) };
+return {
+idle: { call: 'idle' },
+free: { call: 'idle', free: true },
+'free-zoom': { call: 'idle', free: true, def: 'zoom' },
+setup: { call: 'idle', free: true, broken: true },
+offline: { call: 'idle', offline: true },
+sysmuted: { call: 'idle', sys: true },
+incoming: { call: 'incoming', app: 'facetime' },
+call: { call: 'active', app: 'meet', secs: 1453 },
+'call-zoom-web': { call: 'active', app: 'zoom', via: 'web', secs: 754 },
+'call-iphone': { call: 'active', app: 'facetime', via: 'iphone', answered: true, secs: 96 },
+'call-muted': { call: 'active', app: 'slack', muted: true, camOff: true, secs: 312 }
+}[n] || { call: 'idle' };
+}
+step(prev, kind) {
+const s = { ...prev }, live = s.call === 'active', ring = s.call === 'incoming';
+if (kind === 'mic') { if (live) s.muted = !s.muted; else s.sys = !s.sys; }
+if (kind === 'cam' && live && s.via !== 'iphone') s.camOff = !s.camOff;
+if (kind === 'call') {
+if (live) { s.call = 'idle'; s.via = ''; }
+else {
+s.answered = ring; s.started = !ring && !!s.free; s.joined = !ring && !s.free;
+if (!ring) { s.app = s.free ? s.def || 'meet' : 'meet'; s.via = ''; }
+s.call = 'active'; s.muted = false; s.camOff = false; s.secs = 0;
+}
+}
+if (kind === 'test-start') { s.call = 'idle'; s.free = true; }
+if (kind === 'test-idle') { s.call = 'idle'; s.free = false; }
+if (kind === 'test-incoming') {
+const q = ['facetime', 'iphone', 'meet', 'zoom', 'teams', 'slack', 'discord', 'telegram', 'whatsapp'];
+const next = ring ? q[(q.indexOf(s.via === 'iphone' ? 'iphone' : s.app) + 1) % q.length] : q[0];
+s.app = next === 'iphone' ? 'facetime' : next; s.via = next === 'iphone' ? 'iphone' : ''; s.call = 'incoming';
+}
+if (kind === 'test-active' && !live) { s.answered = ring; s.started = s.joined = false; if (!ring) { s.app = 'meet'; s.via = ''; } s.call = 'active'; s.secs = 0; }
+if (kind.startsWith('def:')) s.def = kind.slice(4);
+return s;
+}
+act(kind) {
+if (this.props.onAct) return this.props.onAct(kind);
+this.setState({ s: this.step(this.state.s || this.start(this.props.scenario ?? 'idle'), kind) });
+}
+renderVals() {
+const s = this.props.s || this.state.s || this.start(this.props.scenario ?? 'idle');
+const on = s.call === 'active';
+const call = on ? 'call-leave' : s.call === 'incoming' ? 'call-' + s.app : s.free ? 'start-' + (s.def || 'meet') : 'call-join';
+const mic = on ? (s.muted ? 'mic-muted' : 'mic-on') : s.sys ? 'mic-sys' : 'mic-on';
+const cam = on && s.via !== 'iphone' ? (s.camOff ? 'cam-off' : 'cam-on') : 'cam-idle';
+const dead = !!s.offline;
+const row = [['messages', 'Messages'], ['slack', 'Slack'], ['mail', 'Mail'], ['contacts', 'Contacts'], [dead ? 'call-offline' : call, 'Call action', 'call'], [dead ? 'mic-offline' : mic, 'Mute mic', 'mic'], [dead ? 'cam-offline' : cam, 'Camera', 'cam'], ['empty', 'Unassigned']];
+return {
+keys: row.map(([k, name, kind]) => ({ k, name, id: 'deck-' + (kind || k), cursor: kind ? 'pointer' : 'default', press: () => kind && !dead && this.act(kind) })),
+dials: [1, 2, 3, 4], look: this.props.look ?? 'button'
+};
+}
+}
+</script>
+</body>
+</html>

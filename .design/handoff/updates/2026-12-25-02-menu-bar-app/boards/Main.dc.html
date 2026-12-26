@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Switchy popover and Stream Deck+ in sync</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1240px; height: 760px; box-sizing: border-box; background: #0A0A0C; display: flex; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, sans-serif; color: #FFFFFF">
+<div style="position: relative; width: 560px; height: 760px; flex: none; overflow: hidden; background: #24405C">
+<div aria-hidden="true" style="position: absolute; left: -160px; top: 330px; width: 760px; height: 760px; border-radius: 50%; background: #2F5E7E"></div>
+<div aria-hidden="true" style="position: absolute; left: 130px; top: 470px; width: 760px; height: 760px; border-radius: 50%; background: #17293D"></div>
+<div style="position: absolute; left: 0; top: 0; right: 0; height: 30px; padding: 0 16px; background: rgba(10,14,20,0.42); display: flex; align-items: center; justify-content: flex-end; gap: 14px; font-size: 13px; font-weight: 500">
+<sc-if value="{{cut}}" hint-placeholder-val="{{ true }}"><svg role="img" aria-label="Mic muted" width="17" height="17" viewBox="0 0 24 24" style="margin-right: -4px"><path d="{{barGlyph}}" fill="{{barColor}}" fill-rule="evenodd"></path></svg></sc-if>
+<span style="width: 36px; height: 22px; border-radius: 6px; background: rgba(255,255,255,0.22); display: flex; align-items: center; justify-content: center"><svg role="img" aria-label="Switchy" width="22" height="22" viewBox="0 0 24 24"><path d="M7.5 5.5H16.5A6.5 6.5 0 0 1 16.5 18.5H7.5A6.5 6.5 0 0 1 7.5 5.5ZM12.6 12a3.9 3.9 0 1 0 7.8 0a3.9 3.9 0 1 0 -7.8 0Z" fill="#FFFFFF" fill-rule="evenodd"></path></svg></span>
+<span style="font-variant-numeric: tabular-nums">Fri Jan 8&nbsp; 2:22 PM</span>
+</div>
+<div style="position: absolute; right: 96px; top: 38px; width: 340px">
+<dc-import name="Popover" s="{{s}}" on-act="{{act}}" view="{{view}}" look="{{look}}" hint-size="340px,340px"></dc-import>
+</div>
+</div>
+<div style="flex: 1 1 auto; display: flex; align-items: center; justify-content: center">
+<div style="width: 560px"><dc-import name="Deck" look="{{look}}" s="{{s}}" on-act="{{act}}" hint-size="560px,440px"></dc-import></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":"enum","options":["idle","free","incoming","active"],"default":"active"},"view":{"editor":"enum","options":["main","settings"],"default":"main"},"look":{"editor":"enum","options":["current","soft","icon","button","label"],"default":"button"},"$preview":{"width":1240,"height":760}}'>
+class Component extends DCLogic {
+state = { s: null };
+now() {
+const at = this.props.start ?? 'active';
+return this.state.s || { call: at === 'free' ? 'idle' : at, free: at === 'free', app: (this.props.start === 'incoming') ? 'facetime' : 'meet', secs: 1453, muted: true };
+}
+componentDidMount() {
+this.timer = setInterval(() => { const s = this.now(); if (s.call === 'active') this.setState({ s: { ...s, secs: (s.secs || 0) + 1 } }); }, 1000);
+}
+componentWillUnmount() { clearInterval(this.timer); }
+step(prev, kind) {
+const s = { ...prev }, live = s.call === 'active', ring = s.call === 'incoming';
+if (kind === 'mic') { if (live) s.muted = !s.muted; else s.sys = !s.sys; }
+if (kind === 'cam' && live && s.via !== 'iphone') s.camOff = !s.camOff;
+if (kind === 'call') {
+if (live) { s.call = 'idle'; s.via = ''; }
+else {
+s.answered = ring; s.started = !ring && !!s.free; s.joined = !ring && !s.free;
+if (!ring) { s.app = s.free ? s.def || 'meet' : 'meet'; s.via = ''; }
+s.call = 'active'; s.muted = false; s.camOff = false; s.secs = 0;
+}
+}
+if (kind === 'test-start') { s.call = 'idle'; s.free = true; }
+if (kind === 'test-idle') { s.call = 'idle'; s.free = false; }
+if (kind === 'test-incoming') {
+const q = ['facetime', 'iphone', 'meet', 'zoom', 'teams', 'slack', 'discord', 'telegram', 'whatsapp'];
+const next = ring ? q[(q.indexOf(s.via === 'iphone' ? 'iphone' : s.app) + 1) % q.length] : q[0];
+s.app = next === 'iphone' ? 'facetime' : next; s.via = next === 'iphone' ? 'iphone' : ''; s.call = 'incoming';
+}
+if (kind === 'test-active' && !live) { s.answered = ring; s.started = s.joined = false; if (!ring) { s.app = 'meet'; s.via = ''; } s.call = 'active'; s.secs = 0; }
+if (kind.startsWith('def:')) s.def = kind.slice(4);
+return s;
+}
+act(kind) { this.setState({ s: this.step(this.now(), kind) }); }
+renderVals() {
+const s = this.now(), on = s.call === 'active', cut = on ? s.muted : s.sys;
+return {
+s, look: this.props.look ?? 'button', view: this.props.view ?? 'main', act: (k) => this.act(k),
+cut: !!cut,
+barColor: cut ? (on ? (this.props.look !== 'current' ? '#F0878B' : '#FF6B70') : '#FFB224') : '#FFFFFF',
+barGlyph: 'M17 11c0 .53-.083 1.04-.236 1.52L8.106 3.86A5.001 5.001 0 0 1 17 7zM2.293 2.29a1 1 0 0 1 1.414 0l18 18c.391.39.391 1.03 0 1.42a1 1 0 0 1-1.414 0l-3.249-3.25A8.7 8.7 0 0 1 13 19.95V21c0 .55-.448 1-1 1s-1-.45-1-1v-1.05c-3.554-.37-5.701-2.67-6.825-4.41a.998.998 0 1 1 1.678-1.08C6.893 16.06 8.8 18 12 18c1.464 0 2.646-.4 3.599-.99l-1.482-1.48A5 5 0 0 1 7 11V8.41l-4.707-4.7a1.006 1.006 0 0 1 0-1.42'
+};
+}
+}
+</script>
+</body>
+</html>
