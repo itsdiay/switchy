@@ -1,4 +1,0 @@
-start {'daemon': True, 'plugin': False, 'extension': False, 'accessibility': False, 'calendar': True, 'watcher': True} {'apps': [], 'tabs': []}
-facetime {'daemon': True, 'plugin': False, 'extension': False, 'accessibility': False, 'calendar': True, 'watcher': True} {'apps': [{'app': 'facetime', 'status': 'idle'}], 'tabs': []}
-tabs {'daemon': True, 'plugin': False, 'extension': True, 'accessibility': False, 'calendar': True, 'watcher': True} {'apps': [{'app': 'facetime', 'status': 'idle'}], 'tabs': [{'tabId': 1, 'app': 'meet', 'title': 'Design review', 'status': 'lobby'}, {'tabId': 2, 'app': 'zoom', 'title': 'Zoom', 'status': 'idle'}]}
-quit {'daemon': True, 'plugin': False, 'extension': True, 'accessibility': False, 'calendar': True, 'watcher': True} {'apps': [{'app': 'facetime', 'status': 'idle'}], 'tabs': [{'tabId': 1, 'app': 'meet', 'title': 'Design review', 'status': 'lobby'}, {'tabId': 2, 'app': 'zoom', 'title': 'Zoom', 'status': 'idle'}]}

@@ -64,6 +64,6 @@ defaults write com.switchy.menubar setupFinishedWith -array; killall SwitchyMenu
 (cd core && node fake-extension.mjs > $O/ext.txt 2>&1) & 
 sleep 3; snap tabs; press status-toggle; shot d2-closed; press status-toggle; shot d3-open
 press open-detected; shot d4-detected; /tmp/ax > $O/ax-detected.txt 2>&1; front; press tab-front-meet; sleep 3; front; shot d5-after-front
-press detected-back; shot d6-back; osascript -e 'quit app "FaceTime"'; sleep 2; snap quit; kill %1
+press detected-back; shot d6-back; killall FaceTime; sleep 3; pgrep -x FaceTime >> $O/health.txt; snap quit; open -a FaceTime; sleep 4; snap reopened; kill %1
 tail -5 "$S/core.err.log" > $O/core.err.txt
 for f in $O/*.png; do sips -Z 1600 $f >/dev/null; done; sw_vers > $O/os.txt
