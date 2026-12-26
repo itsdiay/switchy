@@ -1,0 +1,15 @@
+AXWindow |  |  |  | 
+ AXGroup |  |  |  | 
+  AXStaticText |  |  |  | Switchy
+  AXButton | open-settings | Settings |  | 
+  AXStaticText | call-status |  |  | No active call
+  AXButton | control-call | Start |  | Google Meet
+  AXButton | control-mic | Mic |  | Unmuted
+  AXButton | control-cam | Camera |  | Starts on
+  AXStaticText |  |  |  | No meeting in the next 15 min
+  AXStaticText |  |  |  | Stream Deck plugin, Disconnected
+  AXStaticText |  |  |  | Browser extension, Waiting for call
+  AXStaticText |  |  |  | Calendar, Granted
+  AXGroup |  |  |  | 
+   AXStaticText |  |  |  | Accessibility
+   AXButton | fix-accessibility | Accessibility needs permission |  | 
