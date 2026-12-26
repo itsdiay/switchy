@@ -37,10 +37,7 @@ struct PopoverView: View {
         .font(.system(size: 13))
         .foregroundStyle(.white)
         .background {
-            if !fillsWindow {
-                // The tint keeps text readable over a bright desktop.
-                VibrantBackground().overlay(Color(hex: 0x1C1C1F, opacity: 0.45)).ignoresSafeArea()
-            }
+            if !fillsWindow { GlassBackground().ignoresSafeArea() }
         }
         .background(WindowHiddenReader {
             endKeyTest()

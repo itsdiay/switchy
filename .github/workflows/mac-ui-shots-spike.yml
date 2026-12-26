@@ -6,7 +6,7 @@ permissions:
   contents: write
 jobs:
   shots:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -23,7 +23,11 @@ jobs:
           git add -f out; git commit -m "Spike: pictures"
           git push
   app:
-    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7

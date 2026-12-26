@@ -54,8 +54,8 @@ export type CommandName =
   | "updateSettings"
   | "setPreview";
 
-export type MeetCommandName = "toggleMic" | "toggleCamera" | "leaveCall";
-export type NativeCommandName = "toggleMic" | "toggleCamera" | "leaveCall" | "answerCall";
+export type MeetCommandName = "toggleMic" | "toggleCamera" | "turnCameraOff" | "leaveCall";
+export type NativeCommandName = "toggleMic" | "toggleCamera" | "turnCameraOff" | "leaveCall" | "answerCall";
 
 export type MeetingProvider =
   | "meet"
@@ -162,6 +162,8 @@ export interface Settings {
   defaultCallApp: DefaultCallApp;
   previewKeyStates: boolean;
   previewScene: PreviewScene;
+  /** Camera key choice between calls: whether to turn the camera off when the next call starts. */
+  preferredStartCameraOff: boolean;
 }
 
 export interface HealthState {
@@ -219,6 +221,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultCallApp: "meet",
   previewKeyStates: false,
   previewScene: "idle",
+  preferredStartCameraOff: false,
 };
 
 export const PREVIEW_SCENES: PreviewScene[] = [

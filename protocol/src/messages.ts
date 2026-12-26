@@ -100,8 +100,14 @@ const COMMANDS: CommandName[] = [
   "updateSettings",
   "setPreview",
 ];
-const MEET_COMMANDS: MeetCommandName[] = ["toggleMic", "toggleCamera", "leaveCall"];
-const NATIVE_COMMANDS: NativeCommandName[] = ["toggleMic", "toggleCamera", "leaveCall", "answerCall"];
+const MEET_COMMANDS: MeetCommandName[] = ["toggleMic", "toggleCamera", "turnCameraOff", "leaveCall"];
+const NATIVE_COMMANDS: NativeCommandName[] = [
+  "toggleMic",
+  "toggleCamera",
+  "turnCameraOff",
+  "leaveCall",
+  "answerCall",
+];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

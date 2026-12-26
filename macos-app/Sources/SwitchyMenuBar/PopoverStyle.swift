@@ -177,7 +177,30 @@ struct SegmentRow<Value: Hashable>: View {
     }
 }
 
-struct VibrantBackground: NSViewRepresentable {
+/// Dark glass: the blurred desktop under a cool tint, with a faint warm-to-blue glow along the bottom.
+struct GlassBackground: View {
+    private let glow: [(color: UInt32, x: CGFloat)] = [(0xFFD24A, 0.24), (0xFF5A8C, 0.52), (0x4DA8FF, 0.82)]
+
+    var body: some View {
+        DesktopBlur()
+            // Dark enough to keep text readable over a white window.
+            .overlay(Color(hex: 0x222428, opacity: 0.8))
+            .overlay(alignment: .bottom) {
+                GeometryReader { proxy in
+                    ForEach(glow, id: \.color) { spot in
+                        EllipticalGradient(colors: [Color(hex: spot.color, opacity: 0.08), .clear])
+                            .frame(width: proxy.size.width * 0.9, height: 170)
+                            .position(x: proxy.size.width * spot.x, y: proxy.size.height - 38)
+                    }
+                }
+            }
+            .clipped()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+private struct DesktopBlur: NSViewRepresentable {
     func makeNSView(context: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()
         view.material = .hudWindow
