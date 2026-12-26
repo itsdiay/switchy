@@ -52,6 +52,37 @@ final class PopoverStateTests: XCTestCase {
         XCTAssertEqual(result.context, "Allow Calendar to see your meetings")
     }
 
+    func testTheStatusRowSumsUpTheFourParts() {
+        XCTAssertEqual(state("free").summary, "All systems ready")
+        XCTAssertEqual(state("free").summaryDot, .good)
+        XCTAssertEqual(state("noext").summary, "1 item needs attention")
+        XCTAssertEqual(state("noext").summaryDot, .waiting)
+        XCTAssertEqual(state("setup").summary, "4 items need attention")
+        XCTAssertEqual(state("offline").summary, "Status unavailable")
+        XCTAssertEqual(state("offline").attention, 0)
+    }
+
+    func testDetectedAppsAndTabs() {
+        let ready = state("ready")
+        XCTAssertEqual(ready.detectedCount, "3 open")
+        XCTAssertEqual(ready.apps.map(\.title), ["Slack", "WhatsApp"])
+        XCTAssertEqual(ready.tabs.map(\.status), [.lobby])
+        XCTAssertNil(ready.detectedNote)
+        XCTAssertEqual(state("incoming").apps.first?.status, .incoming)
+        XCTAssertEqual(state("none").detectedCount, "None open")
+        XCTAssertEqual(state("none").detectedNote, "No call apps or tabs detected")
+        XCTAssertEqual(state("noext").detectedNote, "Connect the browser extension to see call tabs.")
+        XCTAssertEqual(state("offline").detectedCount, "Unknown")
+        // An older background service sends no list.
+        XCTAssertEqual(state("free") { $0.detected = nil }.detectedCount, "None open")
+    }
+
+    func testTwoTabsOfOneAppStayApart() {
+        let ids = state("many").tabs.map(\.id)
+        XCTAssertEqual(ids.prefix(2), ["tab-meet", "tab-meet-2"])
+        XCTAssertEqual(Set(ids).count, ids.count)
+    }
+
     func testLosingTheDaemonHidesTheLastSnapshot() {
         let result = PopoverState(snapshot: BoardFixtures.snapshot("call"), connected: false, now: BoardFixtures.now)
         XCTAssertEqual(result.phase, .notRunning)

@@ -14,7 +14,7 @@ final class BridgeClient: ObservableObject {
         connect()
     }
 
-    func send(command: String, settings: [String: Any]? = nil, previewScene: String? = nil) {
+    func send(command: String, settings: [String: Any]? = nil, previewScene: String? = nil, tabId: Int? = nil) {
         var payload: [String: Any] = [
             "v": 1,
             "type": "command",
@@ -22,6 +22,7 @@ final class BridgeClient: ObservableObject {
         ]
         if let settings { payload["settings"] = settings }
         if let previewScene { payload["previewScene"] = previewScene }
+        if let tabId { payload["tabId"] = tabId }
         guard let data = try? JSONSerialization.data(withJSONObject: payload),
               let text = String(data: data, encoding: .utf8) else { return }
         socket?.send(.string(text)) { [weak self] error in

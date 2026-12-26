@@ -8,6 +8,7 @@ import {
   type AggregatedState,
   type ClientRole,
   type CommandMessage,
+  type DetectedTab,
   type MeetCallState,
   type MeetCommandName,
   type NativeCallState,
@@ -65,6 +66,7 @@ export class SwitchyBridge {
   private readonly cameraStartDelayMs: number;
   private settings: Settings;
   private meet: MeetCallState | null = null;
+  private tabs: DetectedTab[] = [];
   private native: NativeCallState | null = null;
   private pluginConnected = false;
   private extensionConnected = false;
@@ -275,6 +277,7 @@ export class SwitchyBridge {
 
     if (message.type === "meet.state" && session.role === "extension") {
       this.extensionConnected = true;
+      this.tabs = message.tabs ?? [];
       this.applyMeetState(message.state);
       return;
     }
@@ -319,6 +322,13 @@ export class SwitchyBridge {
         this.watcher.send("answerCall");
         this.sendToRole("watcher", { v: 1, type: "native.command", command: "answerCall" });
         break;
+      case "focusTab": {
+        const tab = this.tabs.find((item) => item.tabId === message.tabId);
+        if (tab) {
+          this.sendToRole("extension", { v: 1, type: "meet.command", command: "focusTab", app: tab.app, tabId: tab.tabId });
+        }
+        break;
+      }
       case "updateSettings":
         this.settings = mergeSettings(this.settings, message.settings);
         await saveSettings(this.settings);
@@ -341,7 +351,7 @@ export class SwitchyBridge {
     if (owner === "web" || owner === "native") {
       // In a call, Mute only toggles that call. Never the macOS system mic.
       this.userToggledThisCall = true;
-      this.sendCallMicToggle(owner);
+      this.sendCallMicCommand(owner, "toggleMic");
       return;
     }
     // Idle (or ringing): Mute chooses how the next call should start.
@@ -352,19 +362,28 @@ export class SwitchyBridge {
     this.broadcast();
   }
 
-  private sendCallMicToggle(owner: "web" | "native"): void {
+  private sendCallMicCommand(owner: "web" | "native", command: "toggleMic" | "muteMic"): void {
     if (owner === "web") {
-      this.sendWebCommand("toggleMic");
+      this.sendWebCommand(command);
       return;
     }
-    this.watcher.send("toggleMic");
-    this.sendToRole("watcher", { v: 1, type: "native.command", command: "toggleMic" });
+    this.watcher.send(command);
+    this.sendToRole("watcher", { v: 1, type: "native.command", command });
+  }
+
+  /** The extension reconnected during this web call, so it is not a new call. */
+  private isReturningWebCall(): boolean {
+    return (
+      this.droppedWebCall !== null &&
+      this.droppedWebCall.tabId === this.meet?.tabId &&
+      this.droppedWebCall.url === this.meet?.url
+    );
   }
 
   /**
-   * When a call starts, make its mic match preferredStartMuted.
-   * Runs once per call session, after a short settle delay so the call's
-   * initial mic state is reported before we decide whether to toggle.
+   * Mutes a call's mic once when it starts, if the key was set to Muted.
+   * It never unmutes. Runs after a short settle delay so the call's initial
+   * mic state is reported first.
    */
   private trackCallStart(): void {
     const snapshot = this.buildSnapshot();
@@ -384,6 +403,12 @@ export class SwitchyBridge {
     this.userToggledThisCall = false;
     this.startMuteApplied = false;
     if (this.startMuteTimer) clearTimeout(this.startMuteTimer);
+    if (
+      activeCallOwner(this.meet, this.native, this.settings) === "web" &&
+      this.isReturningWebCall()
+    ) {
+      return;
+    }
     this.startMuteTimer = setTimeout(() => {
       this.startMuteTimer = null;
       this.applyStartMute();
@@ -398,8 +423,9 @@ export class SwitchyBridge {
     if (snapshot.status !== "in-call" || snapshot.preview) return;
     const owner = activeCallOwner(this.meet, this.native, this.settings);
     if (owner !== "web" && owner !== "native") return;
-    if (snapshot.micMuted === this.settings.preferredStartMuted) return;
-    this.sendCallMicToggle(owner);
+    // Only ever mute. An explicit "mute" leaves a call that is already muted, or unreadable, alone.
+    if (!this.settings.preferredStartMuted || snapshot.micMuted) return;
+    this.sendCallMicCommand(owner, "muteMic");
   }
 
   private async toggleCamera(): Promise<void> {
@@ -439,13 +465,7 @@ export class SwitchyBridge {
     this.cameraCallOwner = owner;
     this.cancelCameraStart();
     if (!owner || !this.settings.preferredStartCameraOff || this.settings.previewKeyStates) return;
-    if (
-      owner === "web" &&
-      this.droppedWebCall?.tabId === this.meet?.tabId &&
-      this.droppedWebCall?.url === this.meet?.url
-    ) {
-      return;
-    }
+    if (owner === "web" && this.isReturningWebCall()) return;
     this.cameraStartTimer = setTimeout(() => {
       this.cameraStartTimer = null;
       if (owner === "web") {
@@ -518,6 +538,7 @@ export class SwitchyBridge {
     if (!this.extensionConnected) {
       if (this.meet?.inCall) this.droppedWebCall = { tabId: this.meet.tabId, url: this.meet.url };
       this.meet = null;
+      this.tabs = [];
     }
   }
 
@@ -556,6 +577,7 @@ export class SwitchyBridge {
       nextMeeting: this.nextMeeting,
       now: this.now(),
       callStartedAt: this.callStartedAt,
+      tabs: this.tabs,
     });
     this.lastSnapshot = snapshot;
     return snapshot;

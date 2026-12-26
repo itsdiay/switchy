@@ -79,6 +79,16 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// The extension picks the tab and its window. macOS lets only the app in use raise another one, so the browser is raised here.
+    func bringToFront(_ row: PopoverState.DetectedRow) {
+        guard let tabId = row.tabId else { return }
+        client.send(command: "focusTab", tabId: tabId)
+        let name = client.snapshot?.settings.browserApp
+        let browser = NSWorkspace.shared.runningApplications.first { $0.localizedName == name && $0.activationPolicy == .regular }
+        guard let url = browser?.bundleURL else { return }
+        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+    }
+
     // MARK: Setup
 
     private func facts() -> SetupFlow.Facts {

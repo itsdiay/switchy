@@ -1,6 +1,7 @@
 import ApplicationServices
 import AppKit
 import Foundation
+import SwitchyWatcherCore
 
 struct Incoming: Codable {
     var app: String
@@ -23,10 +24,11 @@ struct NativeState: Codable {
     var accessibilityTrusted: Bool
     var incoming: Incoming?
     var active: ActiveCall?
+    var running: [String]
     var updatedAt: Double
 
     enum CodingKeys: String, CodingKey {
-        case accessibilityTrusted, incoming, active, updatedAt
+        case accessibilityTrusted, incoming, active, running, updatedAt
     }
 
     func encode(to encoder: Encoder) throws {
@@ -34,131 +36,10 @@ struct NativeState: Codable {
         try container.encode(accessibilityTrusted, forKey: .accessibilityTrusted)
         try container.encode(incoming, forKey: .incoming)
         try container.encode(active, forKey: .active)
+        try container.encode(running, forKey: .running)
         try container.encode(updatedAt, forKey: .updatedAt)
     }
 }
-
-struct AppProfile {
-    let id: String
-    let label: String
-    let bundles: [String]
-    let bannerNeedles: [String]
-    let answerButtons: [String]
-    let incomingNeedles: [String]
-    let activeNeedles: [String]
-    let activeButtons: [String]
-    let muteButtons: [String]
-    let cameraButtons: [String]
-    let leaveButtons: [String]
-}
-
-let notificationBundles = [
-    "com.apple.UserNotificationCenter",
-    "com.apple.notificationcenterui",
-]
-
-let continuityBundles = [
-    "com.apple.FaceTime",
-    "com.apple.TelephonyUtilities",
-    "com.apple.CallKit",
-    "com.apple.calls.CallNotifications",
-]
-
-let turnCameraOffButtons = ["turn off camera", "turn camera off", "turn off video", "stop video"]
-
-let profiles: [AppProfile] = [
-    AppProfile(
-        id: "facetime",
-        label: "FaceTime",
-        bundles: continuityBundles,
-        bannerNeedles: ["facetime", "iphone", "continuity", "cellular"],
-        answerButtons: ["accept", "answer"],
-        incomingNeedles: ["facetime", "iphone", "cellular", "continuity"],
-        activeNeedles: ["facetime", "mute", "end", "iphone", "call"],
-        activeButtons: ["end", "leave", "mute", "unmute"],
-        muteButtons: ["unmute", "mute", "microphone"],
-        cameraButtons: ["turn on camera", "turn off camera", "camera", "video"],
-        leaveButtons: ["end", "end call", "leave", "decline"]
-    ),
-    AppProfile(
-        id: "slack",
-        label: "Slack huddle",
-        bundles: ["com.tinyspeck.slackmacgap"],
-        bannerNeedles: ["huddle", "slack"],
-        answerButtons: ["join huddle", "join"],
-        incomingNeedles: ["huddle"],
-        activeNeedles: ["huddle"],
-        activeButtons: ["leave", "leave huddle", "mute", "unmute"],
-        muteButtons: ["unmute", "mute", "microphone"],
-        cameraButtons: ["turn on camera", "turn off camera", "camera", "video"],
-        leaveButtons: ["leave huddle", "leave", "end"]
-    ),
-    AppProfile(
-        id: "zoom",
-        label: "Zoom",
-        bundles: ["us.zoom.xos"],
-        bannerNeedles: ["zoom"],
-        answerButtons: ["accept", "answer", "admit"],
-        incomingNeedles: ["incoming", "is calling", "inviting you", "zoom"],
-        activeNeedles: ["zoom", "mute", "leave", "meeting", "participants"],
-        activeButtons: ["mute", "unmute", "leave", "end", "stop video", "start video"],
-        muteButtons: ["unmute", "mute", "mute audio", "unmute audio"],
-        cameraButtons: ["start video", "stop video", "camera"],
-        leaveButtons: ["leave meeting", "leave", "end meeting", "end"]
-    ),
-    AppProfile(
-        id: "discord",
-        label: "Discord",
-        bundles: ["com.hnc.Discord"],
-        bannerNeedles: ["discord"],
-        answerButtons: ["accept", "answer", "join call"],
-        incomingNeedles: ["incoming", "ringing", "voice call", "discord"],
-        activeNeedles: ["voice connected", "disconnect", "mute", "call"],
-        activeButtons: ["disconnect", "leave", "mute", "unmute", "video"],
-        muteButtons: ["unmute", "mute", "microphone"],
-        cameraButtons: ["turn on camera", "turn off camera", "camera", "video"],
-        leaveButtons: ["disconnect", "leave call", "leave", "hang up"]
-    ),
-    AppProfile(
-        id: "telegram",
-        label: "Telegram",
-        bundles: ["ru.keepcoder.Telegram", "com.tdesktop.Telegram", "org.telegram.desktop"],
-        bannerNeedles: ["telegram"],
-        answerButtons: ["accept", "answer"],
-        incomingNeedles: ["incoming", "telegram", "voice call", "video call"],
-        activeNeedles: ["telegram", "mute", "end call", "call"],
-        activeButtons: ["end call", "end", "mute", "unmute", "camera"],
-        muteButtons: ["unmute", "mute", "microphone"],
-        cameraButtons: ["turn on camera", "turn off camera", "camera", "video"],
-        leaveButtons: ["end call", "end", "hang up", "leave"]
-    ),
-    AppProfile(
-        id: "whatsapp",
-        label: "WhatsApp",
-        bundles: ["net.whatsapp.WhatsApp", "WhatsApp"],
-        bannerNeedles: ["whatsapp"],
-        answerButtons: ["accept", "answer"],
-        incomingNeedles: ["incoming", "whatsapp", "voice call", "video call"],
-        activeNeedles: ["whatsapp", "mute", "end", "call"],
-        activeButtons: ["end", "end call", "mute", "unmute", "video"],
-        muteButtons: ["unmute", "mute", "microphone"],
-        cameraButtons: ["turn on camera", "turn off camera", "camera", "video"],
-        leaveButtons: ["end call", "end", "hang up", "leave"]
-    ),
-    AppProfile(
-        id: "teams",
-        label: "Microsoft Teams",
-        bundles: ["com.microsoft.teams2", "com.microsoft.teams"],
-        bannerNeedles: ["teams", "microsoft teams"],
-        answerButtons: ["accept", "answer"],
-        incomingNeedles: ["incoming", "teams", "is calling"],
-        activeNeedles: ["teams", "mute", "leave", "meeting", "call"],
-        activeButtons: ["mute", "unmute", "leave", "hang up", "camera"],
-        muteButtons: ["unmute", "mute", "microphone"],
-        cameraButtons: ["turn camera on", "turn camera off", "camera", "video"],
-        leaveButtons: ["leave", "hang up", "end call", "end"]
-    ),
-]
 
 var activeStartedAt: [String: Double] = [:]
 var lastIncomingApp: String?
@@ -174,6 +55,13 @@ func notificationRoots() -> [AXUIElement] {
 
 func appRoots(_ profile: AppProfile) -> [AXUIElement] {
     profile.bundles.compactMap { AX.appElement(bundleId: $0) }
+}
+
+/// The supported apps that are open. Needs no permission.
+func runningApps() -> [String] {
+    profiles.filter { profile in
+        profile.ownBundles.contains { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty }
+    }.map(\.id)
 }
 
 func continuityLabel(in root: AXUIElement) -> String {
@@ -286,22 +174,15 @@ func detectIncoming() -> Incoming? {
     return nil
 }
 
-func buttonLooksMuted(_ root: AXUIElement) -> Bool {
-    AX.findButton(in: root, matching: ["unmute", "turn on microphone", "unmute microphone", "unmute audio"]) != nil
-}
-
-func buttonLooksCameraOff(_ root: AXUIElement) -> Bool {
-    AX.findButton(in: root, matching: ["turn on camera", "start video", "camera off", "turn camera on"]) != nil
-}
-
 func detectActive() -> ActiveCall? {
     for profile in profiles {
         for root in appRoots(profile) {
             let ringing = AX.findButton(in: root, matching: profile.answerButtons) != nil
                 && (profile.id == "facetime" || AX.treeContains(root, needles: profile.incomingNeedles))
             if ringing { continue }
-            let inCall = AX.findButton(in: root, matching: profile.activeButtons) != nil
-                && AX.treeContains(root, needles: profile.activeNeedles)
+            let buttons = AX.buttonLabels(in: root)
+            let tree = AX.treeLabels(in: root)
+            let inCall = CallMatching.looksInCall(buttonLabels: buttons, treeLabels: tree, profile: profile)
             if inCall {
                 let started = activeStartedAt[profile.id] ?? nowMs()
                 activeStartedAt[profile.id] = started
@@ -311,8 +192,8 @@ func detectActive() -> ActiveCall? {
                 if let caller { rememberedCallers[profile.id] = caller }
                 return ActiveCall(
                     app: profile.id,
-                    micMuted: buttonLooksMuted(root),
-                    cameraOff: buttonLooksCameraOff(root),
+                    micMuted: CallMatching.looksMuted(buttons),
+                    cameraOff: CallMatching.looksCameraOff(buttons),
                     startedAt: started,
                     label: label,
                     via: profile.id == "facetime" && label == "iPhone Call" ? "iphone" : nil,
@@ -385,12 +266,32 @@ func turnActiveCameraOff() {
     }
 }
 
+/// Presses only a button that mutes the mic, and only in the app that has the
+/// call, so it can never unmute.
+func muteActiveMic() {
+    guard let item = profile(for: lastActiveApp) else { return }
+    for root in appRoots(item) {
+        var button: AXUIElement?
+        AX.walk(root) { element in
+            guard AX.role(element) == "AXButton", AX.labels(element).contains(where: CallMatching.isMuteMicLabel) else { return false }
+            button = element
+            return true
+        }
+        if let button {
+            _ = AX.press(button)
+            return
+        }
+    }
+}
+
 func handleCommand(_ command: String) {
     switch command {
     case "answerCall":
         pressIncoming()
     case "toggleMic":
         pressActive { $0.muteButtons }
+    case "muteMic":
+        muteActiveMic()
     case "toggleCamera":
         pressActive { $0.cameraButtons }
     case "turnCameraOff":
@@ -443,6 +344,7 @@ func publish() {
         accessibilityTrusted: trusted,
         incoming: incoming,
         active: active,
+        running: runningApps(),
         updatedAt: nowMs()
     )
     let encoder = JSONEncoder()

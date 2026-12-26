@@ -4,7 +4,7 @@ import XCTest
 @testable import SwitchyMenuBar
 
 /// Draws the real popover in every state on the design boards. Fails if one is not the designed size.
-/// With SWITCHY_SHOTS_DIR set, also saves a sheet per board with the design beside the app.
+/// With SWITCHY_SHOTS_DIR set, also saves a sheet per board, with the design beside the app where the repo has it.
 @MainActor
 final class BoardPicturesTests: XCTestCase {
     private struct Shot: Decodable {
@@ -13,6 +13,7 @@ final class BoardPicturesTests: XCTestCase {
             var props: [String: String]
         }
 
+        var board: String
         var preview: String
         var states: [State]
     }
@@ -27,22 +28,22 @@ final class BoardPicturesTests: XCTestCase {
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent(".design/handoff/updates/2026-12-25-02-menu-bar-app")
 
-    func testEveryBoardState() throws {
+    func testEverySettingsState() throws {
         CallAppIcon.usesInstalledIcons = false
         defer { CallAppIcon.usesInstalledIcons = true }
         let shots = try JSONDecoder().decode([Shot].self, from: Data(contentsOf: handoff.appendingPathComponent("shots.json")))
         var drawn = 0
-        for shot in shots where !shot.states.isEmpty {
+        // The main view has changed since these boards. Its newer design is only on the canvas.
+        for shot in shots where shot.board == "SettingsStates.dc.html" {
             var pictures: [Picture] = []
             for (index, state) in shot.states.enumerated() {
-                let settings = state.props["view"] == "settings"
-                let size = NSSize(width: 340, height: settings ? 710 : 389)
+                let size = NSSize(width: 340, height: 710)
                 // Boards place four popovers in a row, 477 points apart.
                 let origin = NSPoint(x: 64 + 477 * (index % 4), y: 89 + 474 * (index / 4))
                 var picture = Picture(label: state.label, design: NSRect(origin: origin, size: size))
                 // An open menu is a separate system window, so it cannot be drawn here.
                 if state.props["menu"] != "open" {
-                    let app = draw(state.props["scenario"] ?? "free", settings: settings)
+                    let app = draw(state.props["scenario"] ?? "free", page: .settings)
                     XCTAssertEqual(app.size.width, size.width, accuracy: 1, state.label)
                     XCTAssertEqual(app.size.height, size.height, accuracy: 3, state.label)
                     picture.app = app
@@ -54,7 +55,47 @@ final class BoardPicturesTests: XCTestCase {
                 try save(pictures, preview: shot.preview, in: URL(fileURLWithPath: folder))
             }
         }
-        XCTAssertEqual(drawn, 19)
+        XCTAssertEqual(drawn, 3)
+    }
+
+    func testEveryPopoverState() throws {
+        CallAppIcon.usesInstalledIcons = false
+        defer { CallAppIcon.usesInstalledIcons = true }
+        let closed: CGFloat = 287, open: CGFloat = 456
+        let states: [(label: String, scenario: String, page: PopoverView.Page, statusOpen: Bool?, height: CGFloat)] = [
+            ("Everything ready, a meeting coming up", "ready", .main, nil, closed),
+            ("Nothing on, starts the default app", "free", .main, nil, closed),
+            ("Incoming, iPhone call", "incoming-iphone", .main, nil, closed),
+            ("In an iPhone call", "call-iphone", .main, nil, closed),
+            ("In a Meet call", "call", .main, nil, closed),
+            ("In call, Zoom in the browser", "call-zoom-web", .main, nil, closed),
+            ("In call, mic and camera off", "call-muted", .main, nil, closed),
+            ("Status opened", "ready", .main, true, open),
+            ("One item, opens by itself", "noext", .main, nil, open),
+            ("One item, closed", "noext", .main, false, closed),
+            ("Several items need setup", "setup", .main, nil, open),
+            ("Not running", "offline", .main, nil, closed),
+            ("Not running, opened", "offline", .main, true, open),
+            ("Detected: a tab in the lobby", "ready", .detected, nil, 262),
+            ("Detected: in a Meet call", "call", .detected, nil, 262),
+            ("Detected: FaceTime ringing", "incoming", .detected, nil, 302),
+            ("Detected: extension not connected", "noext", .detected, nil, 206),
+            ("Detected: nothing open", "none", .detected, nil, 118),
+            ("Detected: more than fits, on a 700 point screen", "many", .detected, nil, 684),
+        ]
+        try save(sheet(states.map { state in
+            let app = draw(state.scenario, page: state.page, statusOpen: state.statusOpen, screenHeight: state.scenario == "many" ? 700 : 900)
+            XCTAssertEqual(app.size.width, 340, accuracy: 1, state.label)
+            XCTAssertEqual(app.size.height, state.height, accuracy: 1, state.label)
+            return (state.label, app)
+        }, columns: 5, cell: NSSize(width: 380, height: 520)), as: "PopoverStates")
+
+        let apps = ["facetime", "meet", "zoom", "teams", "slack", "discord", "telegram", "whatsapp"]
+        try save(sheet(apps.map { app in
+            let picture = draw("incoming-\(app)", page: .main)
+            XCTAssertEqual(picture.size.height, closed, accuracy: 1, app)
+            return (app, picture)
+        }, columns: 4, cell: NSSize(width: 380, height: 340)), as: "IncomingByApp")
     }
 
     /// The window has no board. It shows the popover's content and nothing else, so it must hug it.
@@ -67,7 +108,7 @@ final class BoardPicturesTests: XCTestCase {
         model.client.connected = true
         let app = draw(MainWindowView(model: model).background(Color(hex: 0x24425F)))
         XCTAssertEqual(app.size.width, 340, accuracy: 1)
-        XCTAssertEqual(app.size.height, 389 + MainWindowView.titleBarHeight, accuracy: 3)
+        XCTAssertEqual(app.size.height, 287 + MainWindowView.titleBarHeight, accuracy: 3)
         try save(app, as: "MainWindow")
     }
 
@@ -107,21 +148,30 @@ final class BoardPicturesTests: XCTestCase {
             ("Opened later, all working", SetupFlow(at: .review, facts: .init(working: all))),
         ]
         let model = AppModel()
-        let cell = NSSize(width: 560, height: 628)
-        let rows = CGFloat((states.count + 2) / 3)
-        let sheet = Self.bitmap(NSSize(width: cell.width * 3 + 40, height: cell.height * rows + 20))
-        for (index, state) in states.enumerated() {
+        try save(sheet(states.map { state in
             let wizard = SetupWizard(model: model, flow: state.1)
             let app = draw(SetupView(wizard: wizard).background(Color(hex: 0x24425F)))
             XCTAssertEqual(app.size, SetupView.size, state.0)
-            let left = 40 + cell.width * CGFloat(index % 3), top = sheet.size.height - 20 - cell.height * CGFloat(index / 3)
-            NSGraphicsContext.saveGraphicsState()
-            NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: sheet)
-            write(state.0, at: NSPoint(x: left, y: top - 20))
+            return (state.0, app)
+        }, columns: 3, cell: NSSize(width: 560, height: 628)), as: "Setup")
+    }
+
+    /// Labelled pictures of the app in rows.
+    private func sheet(_ pictures: [(String, NSBitmapImageRep)], columns: Int, cell: NSSize) -> NSBitmapImageRep {
+        let rows = (pictures.count + columns - 1) / columns
+        let sheet = Self.bitmap(NSSize(width: cell.width * CGFloat(columns) + 40, height: cell.height * CGFloat(rows) + 20))
+        NSGraphicsContext.saveGraphicsState()
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: sheet)
+        NSColor(srgbRed: 0.08, green: 0.09, blue: 0.12, alpha: 1).setFill()
+        NSRect(origin: .zero, size: sheet.size).fill()
+        for (index, picture) in pictures.enumerated() {
+            let left = 40 + cell.width * CGFloat(index % columns), top = sheet.size.height - 20 - cell.height * CGFloat(index / columns)
+            let app = picture.1
+            write(picture.0, at: NSPoint(x: left, y: top - 20))
             app.draw(in: NSRect(x: left, y: top - 28 - app.size.height, width: app.size.width, height: app.size.height))
-            NSGraphicsContext.restoreGraphicsState()
         }
-        try save(sheet, as: "Setup")
+        return sheet
     }
 
     private func save(_ picture: NSBitmapImageRep, as name: String) throws {
@@ -131,14 +181,16 @@ final class BoardPicturesTests: XCTestCase {
         try XCTUnwrap(picture.representation(using: .png, properties: [:])).write(to: url.appendingPathComponent("\(name).png"))
     }
 
-    private func draw(_ scenario: String, settings: Bool) -> NSBitmapImageRep {
+    private func draw(
+        _ scenario: String, page: PopoverView.Page, statusOpen: Bool? = nil, screenHeight: CGFloat = 900
+    ) -> NSBitmapImageRep {
         let model = AppModel()
         model.clock = { BoardFixtures.now }
-        model.screenHeight = { 900 }
+        model.screenHeight = { screenHeight }
         model.client.snapshot = BoardFixtures.snapshot(scenario)
         model.client.connected = model.client.snapshot != nil
         // Stand-in for the desktop behind the translucent popover.
-        return draw(PopoverView(model: model, showsSettings: settings).background(Color(hex: 0x24425F)))
+        return draw(PopoverView(model: model, page: page, statusOpen: statusOpen).background(Color(hex: 0x24425F)))
     }
 
     private func draw(_ view: some View) -> NSBitmapImageRep {

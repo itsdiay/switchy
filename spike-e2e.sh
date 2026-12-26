@@ -3,7 +3,7 @@ defaults write com.apple.universalaccess reduceTransparency -bool false > /tmp/r
 # runs on the mac runner
 O=$PWD/e2e/w$(sw_vers -productVersion | cut -d. -f1); mkdir -p $O
 S="$HOME/Library/Application Support/Switchy"; mkdir -p "$S"
-echo '{"previewKeyStates":true,"previewScene":"meet-muted"}' > "$S/settings.json"
+echo '{"previewKeyStates":false,"browserApp":"TextEdit"}' > "$S/settings.json"
 bash scripts/install-macos.sh > $O/install.log 2>&1 || tail -30 $O/install.log
 cat > /tmp/wall.swift <<'A'
 import AppKit
@@ -47,24 +47,23 @@ swiftc -o /tmp/click /tmp/click.swift
 sleep 7
 shot() { sleep ${2:-2}; screencapture -x $O/$1.png; }
 press() { /tmp/ax "$1" >> $O/press.txt 2>&1; }
-snap() { curl -s http://127.0.0.1:17890/v1/snapshot | python3 -c 'import json,sys; print("'$1'", json.load(sys.stdin)["health"])' >> $O/health.txt 2>&1; }
-cp /tmp/rt.txt $O/; shot w1-welcome 0; /tmp/ax > $O/ax-welcome.txt 2>&1; snap welcome
-ps -axo pid,ppid,command | grep -i -E "switchy|node " | grep -v grep > $O/ps.txt
-sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "select service,client,auth_value from access where service like '%Accessib%' or service like '%Calen%'" > $O/tcc.txt 2>&1
-press setup-primary; shot w2-access; press setup-primary; shot w3-access-wait 4; snap access
-sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "select service,client,auth_value from access where service like '%Accessib%'" >> $O/tcc.txt 2>&1
-W="$S/runtime/SwitchyWatcher"
-sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "insert or replace into access(service,client,client_type,auth_value,auth_reason,auth_version) values('kTCCServiceAccessibility','$W',1,2,4,1)" >> $O/tcc.txt 2>&1
-sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "select service,client,auth_value from access where service like '%Accessib%'" >> $O/tcc.txt 2>&1
-shot w3b-granted 14; snap granted; cat "$S"/com.switchy.ax*.txt >> $O/health.txt 2>&1; launchctl list | grep -i switchy >> $O/health.txt
-press setup-skip; shot w4-calendar; press setup-primary; shot w5-calendar-ask 4
-log show --last 90s --predicate 'subsystem == "com.apple.TCC"' --style compact 2>/dev/null | grep -i -E "switchy|AttributionChain|node" | tail -80 > $O/tcclog.txt
-osascript -e 'tell application "System Events" to get name of every process whose visible is true' > $O/procs.txt 2>&1
-for p in UserNotificationCenter "Notification Center"; do osascript -e "tell application \"System Events\" to tell process \"$p\" to get name of every button of every window" >> $O/procs.txt 2>&1; osascript -e "tell application \"System Events\" to tell process \"$p\" to click button \"Allow Full Access\" of window 1" >> $O/procs.txt 2>&1; done
-shot w6-calendar-after 5; snap calendar; press setup-skip; press setup-primary; shot w7-browser; press setup-primary; shot w8-browser-wait 6
-osascript -e 'tell application "Google Chrome" to quit' >/dev/null 2>&1
-osascript -e 'tell application "SwitchyMenuBar" to activate' >/dev/null 2>&1; press setup-skip; shot w9-deck; press setup-skip; shot w10-done; press setup-primary; sleep 1; shot w11-closed
-open "$HOME/Applications/Switchy.app"; shot m1-main 4; /tmp/ax > $O/ax-main.txt 2>&1; press open-settings; shot m2-main-settings; press settings-back; sleep 1
-/tmp/wall /tmp/white.png; shot m3-white 8
+cp /tmp/rt.txt $O/
+cat > core/fake-extension.mjs <<'A'
+import WebSocket from "ws"; import { readFileSync } from "node:fs";
+const token = readFileSync(process.env.HOME + "/Library/Application Support/Switchy/bridge.token", "utf8").trim();
+const ws = new WebSocket("ws://127.0.0.1:17890");
+ws.on("open", () => { ws.send(JSON.stringify({ v: 1, type: "hello", role: "extension", token }));
+ ws.send(JSON.stringify({ v: 1, type: "meet.state", state: null, tabs: [
+  { tabId: 1, app: "meet", title: "Meet - Design review", status: "lobby" }, { tabId: 2, app: "zoom", title: "Zoom", status: "idle" } ] })); });
+ws.on("message", (d) => { const m = JSON.parse(d); if (m.type === "meet.command") console.log(JSON.stringify(m)); });
+A
+snap() { curl -s http://127.0.0.1:17890/v1/snapshot | python3 -c 'import json,sys; s=json.load(sys.stdin); print("'$1'", s["health"], s["detected"])' >> $O/health.txt 2>&1; }
+front() { osascript -e 'tell application "System Events" to get name of first process whose frontmost is true' >> $O/front.txt 2>&1; }
+snap start; open -a FaceTime; open -a TextEdit; sleep 5; snap facetime
+defaults write com.switchy.menubar setupFinishedWith -array; killall SwitchyMenuBar; sleep 1; open "$HOME/Applications/Switchy.app"; shot d1-problems 6
+(cd core && node fake-extension.mjs > $O/ext.txt 2>&1) & 
+sleep 3; snap tabs; press status-toggle; shot d2-closed; press status-toggle; shot d3-open
+press open-detected; shot d4-detected; /tmp/ax > $O/ax-detected.txt 2>&1; front; press tab-front-meet; sleep 3; front; shot d5-after-front
+press detected-back; shot d6-back; osascript -e 'quit app "FaceTime"'; sleep 2; snap quit; kill %1
 tail -5 "$S/core.err.log" > $O/core.err.txt
 for f in $O/*.png; do sips -Z 1600 $f >/dev/null; done; sw_vers > $O/os.txt

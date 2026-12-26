@@ -3,7 +3,9 @@ import {
   CAMERA_SELECTORS as MEET_CAMERA_SELECTORS,
   LEAVE_SELECTORS as MEET_LEAVE_SELECTORS,
   MIC_SELECTORS as MEET_MIC_SELECTORS,
+  hasJoinButton,
   isInCall as meetIsInCall,
+  isMeetPrejoin,
   queryFirst,
   readMuted,
 } from "./selectors";
@@ -109,9 +111,18 @@ export function adapterInCall(app: WebCallApp, root: ParentNode = document): boo
   if (app === "meet") return meetIsInCall(root);
   const selectors = selectorsFor(app);
   if (queryFirst(selectors.leave, root)) return true;
+  if (hasJoinButton(root)) return false;
   const mic = queryFirst(selectors.mic, root);
   const camera = queryFirst(selectors.camera, root);
   return Boolean(mic && camera);
+}
+
+/** The screen before joining, or waiting to be let in. */
+export function adapterInLobby(app: WebCallApp, root: ParentNode = document): boolean {
+  if (app === "meet") return isMeetPrejoin(root);
+  if (adapterInCall(app, root) || !hasJoinButton(root)) return false;
+  const selectors = selectorsFor(app);
+  return Boolean(queryFirst(selectors.mic, root) || queryFirst(selectors.camera, root));
 }
 
 export function adapterTitle(app: WebCallApp, documentTitle: string): string {

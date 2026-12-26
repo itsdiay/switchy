@@ -5,6 +5,7 @@ import {
   type AggregatedState,
   type ClientRole,
   type CommandName,
+  type DetectedTab,
   type MeetCallState,
   type MeetCommandName,
   type NativeCallState,
@@ -26,6 +27,7 @@ export interface MeetStateMessage {
   v: typeof PROTOCOL_VERSION;
   type: "meet.state";
   state: MeetCallState | null;
+  tabs?: DetectedTab[];
 }
 
 export interface NativeStateMessage {
@@ -40,6 +42,7 @@ export interface CommandMessage {
   command: CommandName;
   settings?: Partial<Settings>;
   previewScene?: PreviewScene;
+  tabId?: number;
 }
 
 export interface MeetCommandMessage {
@@ -47,6 +50,7 @@ export interface MeetCommandMessage {
   type: "meet.command";
   command: MeetCommandName;
   app?: WebCallApp;
+  tabId?: number;
 }
 
 export interface NativeCommandMessage {
@@ -99,10 +103,12 @@ const COMMANDS: CommandName[] = [
   "answerCall",
   "updateSettings",
   "setPreview",
+  "focusTab",
 ];
-const MEET_COMMANDS: MeetCommandName[] = ["toggleMic", "toggleCamera", "turnCameraOff", "leaveCall"];
+const MEET_COMMANDS: MeetCommandName[] = ["toggleMic", "muteMic", "toggleCamera", "turnCameraOff", "leaveCall", "focusTab"];
 const NATIVE_COMMANDS: NativeCommandName[] = [
   "toggleMic",
+  "muteMic",
   "toggleCamera",
   "turnCameraOff",
   "leaveCall",
@@ -131,10 +137,21 @@ export function isMeetCallState(value: unknown): value is MeetCallState {
   );
 }
 
+export function isDetectedTab(value: unknown): value is DetectedTab {
+  return (
+    isRecord(value) &&
+    isFiniteNumber(value.tabId) &&
+    isWebCallApp(value.app) &&
+    typeof value.title === "string" &&
+    (value.status === "idle" || value.status === "lobby" || value.status === "in-call")
+  );
+}
+
 export function isNativeCallState(value: unknown): value is NativeCallState {
   if (!isRecord(value)) return false;
   if (typeof value.accessibilityTrusted !== "boolean") return false;
   if (!isFiniteNumber(value.updatedAt)) return false;
+  if (value.running !== undefined && !(Array.isArray(value.running) && value.running.every(isNativeCallApp))) return false;
   if (value.incoming !== null) {
     if (!isRecord(value.incoming)) return false;
     if (!isNativeCallApp(value.incoming.app)) return false;
@@ -197,6 +214,7 @@ export function parseMessage(raw: string): ProtocolMessage {
         v: PROTOCOL_VERSION,
         type: "meet.state",
         state: parsed.state as MeetCallState | null,
+        tabs: Array.isArray(parsed.tabs) ? parsed.tabs.filter(isDetectedTab) : undefined,
       };
     }
     case "native.state": {
@@ -219,6 +237,7 @@ export function parseMessage(raw: string): ProtocolMessage {
         command: parsed.command as CommandName,
         settings: isRecord(parsed.settings) ? (parsed.settings as Partial<Settings>) : undefined,
         previewScene: typeof parsed.previewScene === "string" ? (parsed.previewScene as PreviewScene) : undefined,
+        tabId: isFiniteNumber(parsed.tabId) ? parsed.tabId : undefined,
       };
     }
     case "meet.command":
@@ -234,6 +253,7 @@ export function parseMessage(raw: string): ProtocolMessage {
         type: "meet.command",
         command: parsed.command as MeetCommandName,
         app: isWebCallApp(parsed.app) ? parsed.app : undefined,
+        tabId: isFiniteNumber(parsed.tabId) ? parsed.tabId : undefined,
       };
     }
     case "native.command": {
@@ -290,13 +310,13 @@ export function helloMessage(role: ClientRole, token: string, clientId?: string)
   return { v: PROTOCOL_VERSION, type: "hello", role, token, clientId };
 }
 
-export function meetStateMessage(state: MeetCallState | null): MeetStateMessage {
-  return { v: PROTOCOL_VERSION, type: "meet.state", state };
+export function meetStateMessage(state: MeetCallState | null, tabs?: DetectedTab[]): MeetStateMessage {
+  return { v: PROTOCOL_VERSION, type: "meet.state", state, tabs };
 }
 
 export function commandMessage(
   command: CommandName,
-  extras?: { settings?: Partial<Settings>; previewScene?: PreviewScene },
+  extras?: { settings?: Partial<Settings>; previewScene?: PreviewScene; tabId?: number },
 ): CommandMessage {
   return { v: PROTOCOL_VERSION, type: "command", command, ...extras };
 }

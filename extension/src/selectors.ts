@@ -95,6 +95,17 @@ export function isMeetPrejoin(root: ParentNode = document): boolean {
   return MEET_WAITING_ROOM_PHRASES.some((phrase) => text.includes(phrase));
 }
 
+const PREJOIN_BUTTONS = ["join", "join now", "ask to join", "join meeting"];
+
+/** The Zoom and Teams screens before a call also show microphone and camera buttons. */
+export function hasJoinButton(root: ParentNode = document): boolean {
+  return Array.from(root.querySelectorAll("button, [role='button']")).some((control) =>
+    [control.getAttribute("aria-label"), control.textContent].some((label) =>
+      PREJOIN_BUTTONS.includes((label ?? "").trim().toLowerCase()),
+    ),
+  );
+}
+
 export function isInCall(root: ParentNode = document): boolean {
   if (isMeetPrejoin(root)) return false;
   // The lobby has microphone and camera buttons but no Leave call button.

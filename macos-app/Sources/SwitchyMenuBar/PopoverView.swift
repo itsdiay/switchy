@@ -3,30 +3,47 @@ import SwiftUI
 struct PopoverView: View {
     @ObservedObject var model: AppModel
     @ObservedObject private var client: BridgeClient
-    @State private var showsSettings: Bool
+    @State private var page: Page
+    /// What the person chose for the status section. Until then it opens only when something needs attention.
+    @State private var statusChoice: Bool?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    enum Page { case main, settings, detected }
 
     private let inWindow: Bool
 
-    init(model: AppModel, inWindow: Bool = false, showsSettings: Bool = false) {
+    init(model: AppModel, inWindow: Bool = false, page: Page = .main, statusOpen: Bool? = nil) {
         self.model = model
         client = model.client
         self.inWindow = inWindow
-        _showsSettings = State(initialValue: showsSettings)
+        _page = State(initialValue: page)
+        _statusChoice = State(initialValue: statusOpen)
     }
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
             let state = PopoverState(snapshot: client.snapshot, connected: client.connected, now: model.clock())
             ZStack(alignment: .top) {
-                if showsSettings {
+                switch page {
+                case .settings:
                     PopoverSettingsView(client: client, state: state, screenHeight: model.screenHeight(),
-                                        openSetup: inWindow ? { model.showSetup() } : nil) { show(settings: false) }
+                                        openSetup: inWindow ? { model.showSetup() } : nil) { show(.main) }
                         .transition(slide(from: .trailing))
-                } else {
-                    PopoverMainView(client: client, state: state, fix: { model.showSetup(for: $0) }) { show(settings: true) }
-                        .transition(slide(from: .leading))
+                case .detected:
+                    DetectedView(state: state, screenHeight: model.screenHeight(), bringToFront: model.bringToFront) { show(.main) }
+                        .transition(slide(from: .trailing))
+                case .main:
+                    PopoverMainView(
+                        client: client, state: state,
+                        statusOpen: Binding(get: { statusChoice ?? (state.attention > 0) }, set: { statusChoice = $0 }),
+                        fix: { model.showSetup(for: $0) }, open: show
+                    )
+                    .transition(slide(from: .leading))
                 }
+            }
+            .onChange(of: state.attention) { before, now in
+                // A new problem opens the section even if it was closed by hand.
+                if now > before { statusChoice = nil }
             }
         }
         .padding(12)
@@ -41,7 +58,8 @@ struct PopoverView: View {
         }
         .background(WindowHiddenReader {
             endKeyTest()
-            showsSettings = false
+            page = .main
+            statusChoice = nil
         })
         .preferredColorScheme(.dark)
         .onAppear {
@@ -49,9 +67,9 @@ struct PopoverView: View {
         }
     }
 
-    private func show(settings: Bool) {
-        if !settings { endKeyTest() }
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { showsSettings = settings }
+    private func show(_ next: Page) {
+        if next != .settings { endKeyTest() }
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { page = next }
     }
 
     private func slide(from edge: Edge) -> AnyTransition {
@@ -68,8 +86,9 @@ struct PopoverView: View {
 struct PopoverMainView: View {
     var client: BridgeClient
     var state: PopoverState
+    @Binding var statusOpen: Bool
     var fix: (SetupItem) -> Void
-    var openSettings: () -> Void
+    var open: (PopoverView.Page) -> Void
 
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -98,11 +117,8 @@ struct PopoverMainView: View {
                 .fill(Palette.label(contrast == .increased ? 0.4 : 0.13))
                 .frame(height: 1)
                 .padding(.horizontal, 8)
-            VStack(spacing: 0) {
-                ForEach(state.health) { healthRow($0) }
-            }
-            .padding(.horizontal, 8)
-            .padding(.bottom, 2)
+                .padding(.bottom, -4)
+            StatusSection(state: state, isOpen: $statusOpen, fix: fix) { open(.detected) }
         }
     }
 
@@ -111,7 +127,7 @@ struct PopoverMainView: View {
             Image(nsImage: Art.mark(off: dead, size: 22)).accessibilityHidden(true)
             Text("Switchy").font(.system(size: 15, weight: .semibold))
             Spacer()
-            RoundButton(glyph: .sliders, glyphSize: 18, size: 32, label: "Settings", action: openSettings)
+            RoundButton(glyph: .sliders, glyphSize: 18, size: 32, label: "Settings") { open(.settings) }
                 .accessibilityIdentifier("open-settings")
         }
         .padding(.leading, 8)
@@ -260,47 +276,6 @@ struct PopoverMainView: View {
                     .background { Circle().fill(Color(hex: 0x2B3138)).padding(-2.5) }
                     .offset(x: 9, y: 2)
             }
-    }
-
-    // MARK: Health
-
-    private func healthRow(_ row: PopoverState.HealthRow) -> some View {
-        HStack(spacing: 10) {
-            GlyphView(glyph: row.glyph, size: 18).foregroundStyle(Palette.label(0.75))
-            Text(row.name)
-            Spacer(minLength: 0)
-            if let item = row.fix {
-                Button {
-                    fix(item)
-                } label: {
-                    Text(row.text)
-                        .font(.system(size: 12, weight: .medium))
-                        .padding(.horizontal, 10)
-                        .frame(height: 24)
-                        .background(Color.white.opacity(0.16), in: Capsule())
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(PressStyle())
-                .accessibilityLabel("\(row.name) needs permission")
-                .accessibilityHint("Opens setup")
-                .accessibilityIdentifier("fix-\(item == .access ? "accessibility" : item.rawValue)")
-            } else {
-                Text(row.text).foregroundStyle(secondary)
-            }
-            Circle().fill(dotColor(row.dot)).frame(width: 8, height: 8).accessibilityHidden(true)
-        }
-        .lineLimit(1)
-        .frame(height: 32)
-        .accessibilityElement(children: row.fix == nil ? .combine : .contain)
-    }
-
-    private func dotColor(_ dot: PopoverState.Dot) -> Color {
-        switch dot {
-        case .good: return Palette.good
-        case .waiting: return Palette.systemMuted
-        case .problem: return Palette.problem
-        case .unknown: return Palette.unknown
-        }
     }
 }
 

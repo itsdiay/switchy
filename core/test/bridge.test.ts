@@ -162,6 +162,29 @@ describe("local bridge integration", () => {
     expect(bridge?.getSnapshot().settings.preferredStartCameraOff).toBe(false);
   });
 
+  it("lists the extension's call tabs, brings one to front, and forgets them when it leaves", async () => {
+    const { connect } = await cameraHarness(false);
+    const extension = await connect("extension");
+    const received: unknown[] = [];
+    extension.on("message", (data) => {
+      const message = parseMessage(String(data));
+      if (message.type === "meet.command") received.push(message);
+    });
+    extension.send(encodeMessage(meetStateMessage(null, [{ tabId: 7, app: "meet", title: "Meet - Standup", status: "lobby" }])));
+    await waitFor(() => bridge?.getSnapshot().detected.tabs.length === 1);
+    expect(bridge?.getSnapshot().detected.tabs[0]).toEqual({ tabId: 7, app: "meet", title: "Standup", status: "lobby" });
+
+    const app = await connect("plugin");
+    app.send(encodeMessage(commandMessage("focusTab", { tabId: 8 })));
+    app.send(encodeMessage(commandMessage("focusTab", { tabId: 7 })));
+    await waitFor(() => received.length > 0);
+    await settle();
+    expect(received).toEqual([{ v: 1, type: "meet.command", command: "focusTab", app: "meet", tabId: 7 }]);
+
+    extension.close();
+    await waitFor(() => bridge?.getSnapshot().detected.tabs.length === 0);
+  });
+
   it("rejects a websocket hello with the wrong token", async () => {
     const port = 19000 + Math.floor(Math.random() * 1000);
     bridge = new SwitchyBridge({

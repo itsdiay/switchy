@@ -14,8 +14,13 @@ let package = Package(
             name: "SwitchyMenuBar",
             path: "Sources/SwitchyMenuBar"
         ),
+        .target(
+            name: "SwitchyWatcherCore",
+            path: "Sources/SwitchyWatcherCore"
+        ),
         .executableTarget(
             name: "SwitchyWatcher",
+            dependencies: ["SwitchyWatcherCore"],
             path: "Sources/SwitchyWatcher"
         ),
         .executableTarget(
@@ -26,6 +31,11 @@ let package = Package(
             name: "SwitchyMenuBarTests",
             dependencies: ["SwitchyMenuBar"],
             path: "Tests/SwitchyMenuBarTests"
+        ),
+        .testTarget(
+            name: "SwitchyWatcherTests",
+            dependencies: ["SwitchyWatcherCore"],
+            path: "Tests/SwitchyWatcherTests"
         ),
     ]
 )

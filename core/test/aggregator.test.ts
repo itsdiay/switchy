@@ -309,4 +309,34 @@ describe("state aggregator / priority resolver", () => {
     expect(snapshot.keys.smartCall).toBe("start");
     expect(snapshot.health.extension).toBe(false);
   });
+
+  it("lists open apps and tabs, busiest first, without switched-off sources", () => {
+    const { detected } = resolveState(
+      baseInput({
+        native: {
+          accessibilityTrusted: true,
+          incoming: { app: "facetime", label: "FaceTime" },
+          active: null,
+          running: ["slack", "discord", "whatsapp"],
+          updatedAt: 1,
+        },
+        tabs: [
+          { tabId: 1, app: "meet", title: "Meet - abc-defg-hij", status: "idle" },
+          { tabId: 2, app: "zoom", title: "Weekly sync - Zoom", status: "in-call" },
+        ],
+        settings: { sources: { discord: false } } as never,
+      }),
+    );
+    expect(detected).toEqual({
+      apps: [
+        { app: "facetime", status: "incoming" },
+        { app: "slack", status: "idle" },
+        { app: "whatsapp", status: "idle" },
+      ],
+      tabs: [
+        { tabId: 2, app: "zoom", title: "Weekly sync", status: "in-call" },
+        { tabId: 1, app: "meet", title: "Meet - abc-defg-hij", status: "idle" },
+      ],
+    });
+  });
 });
