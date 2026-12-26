@@ -15,6 +15,7 @@ final class AppModel: ObservableObject {
 
     private var wizard: SetupWizard?
     private var window: NSWindow?
+    private var windowResized: AnyCancellable?
     private var windowClosed: AnyCancellable?
     private var pollTimer: Timer?
     private var started = false
@@ -201,7 +202,21 @@ final class AppModel: ObservableObject {
                     self?.wizard = nil
                 }
             }
+        windowResized = NotificationCenter.default.publisher(for: NSWindow.didResizeNotification, object: window)
+            .sink { [weak window] _ in
+                Task { @MainActor in
+                    guard let window, let screen = window.screen else { return }
+                    let origin = Self.origin(of: window.frame, keptIn: screen.visibleFrame)
+                    if origin != window.frame.origin { window.setFrameOrigin(origin) }
+                }
+            }
         return window
+    }
+
+    /// A window grows downwards. This lifts it when its bottom would leave the screen.
+    static func origin(of frame: NSRect, keptIn visible: NSRect) -> NSPoint {
+        let highest = visible.maxY - frame.height
+        return NSPoint(x: frame.minX, y: max(frame.minY, min(visible.minY, highest)))
     }
 
     private func host(_ view: some View, in window: NSWindow) {
