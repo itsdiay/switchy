@@ -58,6 +58,12 @@ struct PopoverSettingsView: View {
                 }
                 Rectangle().fill(Palette.label(0.1)).frame(height: 1)
             }
+            sourceRow("System mic fallback", note: nil, id: "source-sys", isOn: Binding(
+                get: { sources.systemMic },
+                set: { on in update { $0.systemMic = on } }
+            )) {
+                GlyphView(glyph: .mic, size: 18).foregroundStyle(Color(hex: 0xD6D6DC))
+            }
         }
         .padding(.horizontal, 12)
         .padding(.top, 5)
