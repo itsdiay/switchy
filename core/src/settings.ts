@@ -48,6 +48,10 @@ export function normalizeSettings(input: Partial<Settings> | null | undefined): 
     previewKeyStates: asBoolean(input?.previewKeyStates, DEFAULT_SETTINGS.previewKeyStates),
     previewScene,
     preferredStartMuted: asBoolean(input?.preferredStartMuted, DEFAULT_SETTINGS.preferredStartMuted),
+    preferredStartCameraOff: asBoolean(
+      input?.preferredStartCameraOff,
+      DEFAULT_SETTINGS.preferredStartCameraOff,
+    ),
   };
 }
 

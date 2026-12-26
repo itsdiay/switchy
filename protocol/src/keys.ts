@@ -19,7 +19,7 @@ export const KEY_ASSET_FILES = {
   smartCall: {
     join: "call-join",
     start: "call-start-meet",
-    answer: "call-answer",
+    answer: "call-answer-meet",
     leave: "call-leave",
   },
 } as const;
@@ -40,33 +40,4 @@ export function smartCallAssetName(state: SmartCallKeyState, snapshot?: Aggregat
     return `call-start-${snapshot.settings.defaultCallApp ?? "meet"}`;
   }
   return KEY_ASSET_FILES.smartCall[state];
-}
-
-export function keyTitles(snapshot: AggregatedState): {
-  mic: string;
-  camera: string;
-  smartCall: string;
-} {
-  const startState = snapshot.micMode === "start";
-  const mic =
-    snapshot.keys.mic === "system-muted"
-      ? "SYS MUTED"
-      : startState
-        ? snapshot.keys.mic === "muted"
-          ? "START\nMUTED"
-          : "START\nUNMUTED"
-        : snapshot.keys.mic === "muted"
-          ? "MUTED"
-          : "MIC";
-  const camera =
-    snapshot.keys.camera === "idle" ? "CAM" : snapshot.keys.camera === "off" ? "CAM OFF" : "CAM ON";
-  const smartCall =
-    snapshot.keys.smartCall === "answer"
-      ? "ANSWER"
-      : snapshot.keys.smartCall === "leave"
-        ? "LEAVE"
-        : snapshot.keys.smartCall === "start"
-          ? "START"
-          : "JOIN";
-  return { mic, camera, smartCall };
 }

@@ -9,6 +9,7 @@ import {
   type ClientRole,
   type CommandMessage,
   type MeetCallState,
+  type MeetCommandName,
   type NativeCallState,
   type ProtocolMessage,
   type Settings,
@@ -37,6 +38,8 @@ export interface BridgeOptions {
   watcher: NativeWatcher;
   calendarDbPath?: string;
   now?: () => number;
+  /** Wait after a call starts before applying the camera choice, so its buttons exist. */
+  cameraStartDelayMs?: number;
 }
 
 function isLocalAddress(address: string | undefined): boolean {
@@ -59,6 +62,7 @@ export class SwitchyBridge {
   private readonly watcher: NativeWatcher;
   private readonly calendarDbPath?: string;
   private readonly now: () => number;
+  private readonly cameraStartDelayMs: number;
   private settings: Settings;
   private meet: MeetCallState | null = null;
   private native: NativeCallState | null = null;
@@ -80,6 +84,10 @@ export class SwitchyBridge {
   private userToggledThisCall = false;
   private startMuteTimer: NodeJS.Timeout | null = null;
   static readonly START_MUTE_SETTLE_MS = 1200;
+  private cameraCallOwner: "web" | "native" | null = null;
+  private cameraStartTimer: NodeJS.Timeout | null = null;
+  /** Web call that vanished with the extension connection; it is not a new call when it returns. */
+  private droppedWebCall: Pick<MeetCallState, "tabId" | "url"> | null = null;
 
   constructor(options: BridgeOptions) {
     this.token = options.token;
@@ -90,6 +98,7 @@ export class SwitchyBridge {
     this.watcher = options.watcher;
     this.calendarDbPath = options.calendarDbPath;
     this.now = options.now ?? (() => Date.now());
+    this.cameraStartDelayMs = options.cameraStartDelayMs ?? 1200;
   }
 
   getSnapshot(): AggregatedState {
@@ -132,6 +141,7 @@ export class SwitchyBridge {
     if (this.calendarTimer) clearInterval(this.calendarTimer);
     if (this.startMuteTimer) clearTimeout(this.startMuteTimer);
     if (this.micTimer) clearInterval(this.micTimer);
+    this.cancelCameraStart();
     this.watcher.stop();
     for (const client of this.clients) client.socket.close();
     this.clients.clear();
@@ -143,6 +153,7 @@ export class SwitchyBridge {
 
   applyMeetState(state: MeetCallState | null): void {
     this.meet = state;
+    if (!state?.inCall) this.droppedWebCall = null;
     this.callStartedAt = nextCallStartedAt(this.lastSnapshot, this.meet, this.native, this.now());
     this.broadcast();
   }
@@ -289,7 +300,7 @@ export class SwitchyBridge {
         await this.toggleMic();
         break;
       case "toggleCamera":
-        this.toggleCamera();
+        await this.toggleCamera();
         break;
       case "smartCall":
         await this.smartCall();
@@ -391,9 +402,20 @@ export class SwitchyBridge {
     this.sendCallMicToggle(owner);
   }
 
-  private toggleCamera(): void {
+  private async toggleCamera(): Promise<void> {
     const snapshot = this.buildSnapshot();
-    if (!snapshot.cameraAvailable) return;
+    if (!snapshot.cameraAvailable) {
+      // An iPhone call has no camera to choose for.
+      if (snapshot.keys.camera === "idle") return;
+      this.settings = mergeSettings(this.settings, {
+        preferredStartCameraOff: !this.settings.preferredStartCameraOff,
+      });
+      await saveSettings(this.settings);
+      this.broadcast();
+      return;
+    }
+    // A press during the call wins over the choice made before it.
+    this.cancelCameraStart();
     const owner = activeCallOwner(this.meet, this.native, this.settings);
     if (owner === "web") {
       this.sendWebCommand("toggleCamera");
@@ -405,7 +427,42 @@ export class SwitchyBridge {
     }
   }
 
-  private sendWebCommand(command: "toggleMic" | "toggleCamera" | "leaveCall"): void {
+  /**
+   * Turns the camera off once when a call starts, if the key was set to Off.
+   * It never turns a camera on, and sends an explicit "off" rather than a toggle,
+   * so a call whose camera is already off (or can't be read) is left alone.
+   */
+  private trackCameraStart(): void {
+    const active = activeCallOwner(this.meet, this.native, this.settings);
+    const owner = active === "system" ? null : active;
+    if (owner === this.cameraCallOwner) return;
+    this.cameraCallOwner = owner;
+    this.cancelCameraStart();
+    if (!owner || !this.settings.preferredStartCameraOff || this.settings.previewKeyStates) return;
+    if (
+      owner === "web" &&
+      this.droppedWebCall?.tabId === this.meet?.tabId &&
+      this.droppedWebCall?.url === this.meet?.url
+    ) {
+      return;
+    }
+    this.cameraStartTimer = setTimeout(() => {
+      this.cameraStartTimer = null;
+      if (owner === "web") {
+        this.sendWebCommand("turnCameraOff");
+        return;
+      }
+      this.watcher.send("turnCameraOff");
+      this.sendToRole("watcher", { v: 1, type: "native.command", command: "turnCameraOff" });
+    }, this.cameraStartDelayMs);
+  }
+
+  private cancelCameraStart(): void {
+    if (this.cameraStartTimer) clearTimeout(this.cameraStartTimer);
+    this.cameraStartTimer = null;
+  }
+
+  private sendWebCommand(command: MeetCommandName): void {
     this.sendToRole("extension", {
       v: 1,
       type: "meet.command",
@@ -459,6 +516,7 @@ export class SwitchyBridge {
       (client) => client.authenticated && client.role === "extension",
     );
     if (!this.extensionConnected) {
+      if (this.meet?.inCall) this.droppedWebCall = { tabId: this.meet.tabId, url: this.meet.url };
       this.meet = null;
     }
   }
@@ -505,6 +563,7 @@ export class SwitchyBridge {
 
   private broadcast(): void {
     this.trackCallStart();
+    this.trackCameraStart();
     const snapshot = this.buildSnapshot();
     const encoded = encodeMessage({ v: 1, type: "snapshot", snapshot });
     for (const client of this.clients) {

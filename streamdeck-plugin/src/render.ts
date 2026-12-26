@@ -3,7 +3,6 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   cameraAssetName,
-  keyTitles,
   micAssetName,
   smartCallAssetName,
   type AggregatedState,
@@ -21,11 +20,11 @@ export async function micImage(snapshot: AggregatedState | null, connected: bool
   title: string;
 }> {
   if (!connected || !snapshot) {
-    return { image: await svgDataUrl("mic-offline"), title: "OFFLINE" };
+    return { image: await svgDataUrl("mic-offline"), title: "" };
   }
   return {
     image: await svgDataUrl(micAssetName(snapshot.keys.mic)),
-    title: keyTitles(snapshot).mic,
+    title: "",
   };
 }
 
@@ -34,11 +33,11 @@ export async function cameraImage(snapshot: AggregatedState | null, connected: b
   title: string;
 }> {
   if (!connected || !snapshot) {
-    return { image: await svgDataUrl("camera-offline"), title: "OFFLINE" };
+    return { image: await svgDataUrl("camera-offline"), title: "" };
   }
   return {
     image: await svgDataUrl(cameraAssetName(snapshot.keys.camera)),
-    title: keyTitles(snapshot).camera,
+    title: "",
   };
 }
 
@@ -47,10 +46,10 @@ export async function smartCallImage(snapshot: AggregatedState | null, connected
   title: string;
 }> {
   if (!connected || !snapshot) {
-    return { image: await svgDataUrl("call-offline"), title: "OFFLINE" };
+    return { image: await svgDataUrl("call-offline"), title: "" };
   }
   return {
-    image: await svgDataUrl(smartCallAssetName(snapshot.keys.smartCall)),
-    title: keyTitles(snapshot).smartCall,
+    image: await svgDataUrl(smartCallAssetName(snapshot.keys.smartCall, snapshot)),
+    title: "",
   };
 }

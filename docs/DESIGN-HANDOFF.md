@@ -11,46 +11,33 @@ Drop final files into `assets/icons/svg/` and `assets/icons/png/` using these na
 | `mic-unmuted` | Mic live |
 | `mic-muted` | Call mic muted, red |
 | `mic-system-muted` | System mic muted, amber, SYS badge |
-| `camera-on` | Camera on |
-| `camera-off` | Camera off, red |
-| `camera-idle` | No active call, dimmed |
+| `camera-on` | Camera on, or the next call starts as the app has it |
+| `camera-off` | Camera off, or the next call starts with it off |
+| `camera-idle` | iPhone call, no camera to control, dimmed |
 | `call-join` | Join Meeting |
-| `call-answer` | Answer, green |
+| `call-start-<app>` | Start, with the default call app |
+| `call-answer-<app>` | Answer, with the calling app |
 | `call-leave` | Leave, red |
+
+The label is part of the art. The plugin sends an empty title and the manifest turns Stream Deck titles off, so the words never appear twice.
 
 Keep SVG as the source of truth. The plugin loads SVG at runtime through `setImage`.
 
 ## Menu bar
 
-The SwiftUI popover is intentionally plain: dark background, 340px width, status pill, app badges, three controls, health rows, settings. Swap colors in `macos-app/Sources/SwitchyMenuBar/PopoverView.swift` after the visual system is final.
+The popover follows [the menu bar app handoff](../.design/handoff/updates/2026-12-25-02-menu-bar-app/prompt.md). Colors are in `PopoverStyle.swift`, the drawn icons in `Art.swift`, and what each state says in `PopoverState.swift`.
 
-### App badges
+### Checking it against the design
 
-The popover shows a compact badge for every supported call app. An enabled source uses a brighter capsule; a disabled source is dimmed.
+`BoardPicturesTests` draws the real popover in every state on the boards, using sample data and no daemon. It fails if a state is not the designed size.
 
-| Badge | Setting | Surfaces |
-| --- | --- | --- |
-| Meet | `sources.meet` | Google Meet in Dia |
-| Zoom | `sources.zoom` | Zoom desktop and Zoom Web |
-| Slack | `sources.slack` | Slack huddles |
-| FaceTime | `sources.facetime` | FaceTime and iPhone Continuity calls |
-| Discord | `sources.discord` | Discord desktop |
-| Telegram | `sources.telegram` | Telegram desktop |
-| WhatsApp | `sources.whatsapp` | WhatsApp desktop |
-| Teams | `sources.teams` | Microsoft Teams desktop and Teams Web |
+- **On a pull request:** the "Mac design check" workflow runs it on a Mac and puts the design and the app side by side in the description.
+- **On a Mac:** `cd macos-app && SWITCHY_SHOTS_DIR=/tmp/switchy-shots swift test`, then open that folder.
 
-The status pill uses the same app names: Google Meet, Zoom, Slack, FaceTime, Discord, Telegram, WhatsApp, Microsoft Teams.
+Only the size is checked automatically. Someone still has to look at the pictures. They do not show the menu bar icon, the desktop blur or open menus.
 
-### Settings
-
-- Per-app enable/disable toggles for Meet, Zoom, Slack, FaceTime, Discord, Telegram, WhatsApp, and Teams
-- System mic fallback and Calendar join toggles
-- **Default call app** picker: Google Meet (default), Zoom, FaceTime, Slack, Discord, Microsoft Teams, WhatsApp, Telegram
-- Calendar lookahead stepper
-- Test Key States preview
-
-When Smart Call is idle and Calendar has no joinable meeting, Switchy launches the selected Default call app.
+When a design changes, update the sample states in `BoardFixtures.swift` and the folder in `BoardPicturesTests.swift`.
 
 ## Preview
 
-Enable **Test Key States preview** in the menu bar popover to cycle Stream Deck art without a live call. Preview scenes include idle, Meet, FaceTime, Slack, Zoom, Discord, and Teams.
+Use **Test key states** in Settings to show each state on the Stream Deck without a live call. Pressing Incoming or In call again steps through its versions. Testing ends when Settings or the popover closes.

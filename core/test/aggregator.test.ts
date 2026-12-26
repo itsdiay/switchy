@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_SETTINGS } from "@switchy/protocol";
 import { resolveState } from "../src/aggregator";
 import { baseInput } from "./helpers";
 
@@ -13,7 +14,10 @@ describe("state aggregator / priority resolver", () => {
     expect(snapshot.status).toBe("idle");
     expect(snapshot.micMode).toBe("start");
     expect(snapshot.keys.mic).toBe("muted");
-    expect(snapshot.keys.camera).toBe("idle");
+    expect(snapshot.keys.camera).toBe("on");
+    expect(snapshot.cameraAvailable).toBe(false);
+    const off = resolveState(baseInput({ settings: { ...DEFAULT_SETTINGS, preferredStartCameraOff: true } }));
+    expect(off.keys.camera).toBe("off");
     expect(snapshot.keys.smartCall).toBe("start");
   });
 

@@ -124,6 +124,16 @@ enum SetupPaths {
         }
     }
 
+    static func openSettings(for permission: PopoverState.Permission) {
+        switch permission {
+        case .accessibility:
+            openSystemSettings("Privacy_Accessibility")
+        case .calendar:
+            // Switchy.app asks for Calendar access through EventKit.
+            openSystemSettings("Privacy_Calendars")
+        }
+    }
+
     static func reveal(_ url: URL) {
         NSWorkspace.shared.activateFileViewerSelecting([url])
         // An accessory (menu bar) app cannot always bring Finder forward, so activate it directly.
