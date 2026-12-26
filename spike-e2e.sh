@@ -14,17 +14,6 @@ make("/tmp/color.png", [.systemOrange, .systemPink, .systemBlue, .systemTeal]); 
 try! NSWorkspace.shared.setDesktopImageURL(URL(fileURLWithPath: CommandLine.arguments[1]), for: NSScreen.main!, options: [:])
 A
 swiftc -o /tmp/wall /tmp/wall.swift; /tmp/wall /tmp/color.png
-sleep 5
-screencapture -x $O/0-window.png
-osascript -e 'tell application "System Events" to tell process "SwitchyMenuBar" to get {position, size} of window 1' > $O/window.txt 2>&1
-osascript -e 'tell application "System Events" to tell process "SwitchyMenuBar" to click (first button of window 1 whose description is "Settings")' >> $O/window.txt 2>&1
-sleep 2; screencapture -x $O/0-window-settings.png
-osascript -e 'tell application "System Events" to tell process "SwitchyMenuBar" to get {position, size} of window 1' >> $O/window.txt 2>&1
-osascript -e 'tell application "System Events" to tell process "SwitchyMenuBar" to click (first button of window 1 whose subrole is "AXCloseButton")' 2>&1 | head -2
-true || osascript -e 'tell application "System Events" to tell process "SwitchyMenuBar" to click button 1 of window 1' 2>&1 | head -2
-sleep 1; screencapture -x $O/1-bar.png
-osascript -e 'tell application "System Events" to tell process "SwitchyMenuBar" to click menu bar item 1 of menu bar 2' 2>&1 | head -2
-sleep 2; screencapture -x $O/2-open.png
 cat > /tmp/ax.swift <<'A'
 import ApplicationServices
 import AppKit
@@ -45,12 +34,23 @@ let p = CGPoint(x: Double(CommandLine.arguments[1])!, y: Double(CommandLine.argu
 for t in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] { CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap); usleep(80000) }
 A
 swiftc -o /tmp/click /tmp/click.swift
-/tmp/ax > $O/ax-main.txt 2>&1
-/tmp/click 772 60; sleep 2; screencapture -x $O/3-settings.png; /tmp/ax > $O/ax-settings.txt 2>&1
-/tmp/click 656 602; sleep 1; cat "$S/settings.json" > $O/s-testing.json; screencapture -x $O/4-incoming.png
-/tmp/click 706 437; sleep 1; screencapture -x $O/5-menu.png
-osascript -e 'tell application "System Events" to key code 53'; sleep 1
-/tmp/click 100 400; sleep 2; screencapture -x $O/6-closed.png; cat "$S/settings.json" > $O/s-closed.json
-/tmp/wall /tmp/white.png; sleep 8; osascript -e 'tell application "System Events" to tell process "SwitchyMenuBar" to click menu bar item 1 of menu bar 2' >/dev/null; sleep 2; screencapture -x $O/7-white.png
+sleep 7
+shot() { sleep ${2:-2}; screencapture -x $O/$1.png; }
+press() { osascript -e "tell application \"System Events\" to tell process \"SwitchyMenuBar\" to click (first button of window 1 whose value of attribute \"AXIdentifier\" is \"$1\")" >> $O/press.txt 2>&1 || osascript -e "tell application \"System Events\" to tell process \"SwitchyMenuBar\" to perform action \"AXPress\" of (first UI element of entire contents of window 1 whose value of attribute \"AXIdentifier\" is \"$1\")" >> $O/press.txt 2>&1; }
+snap() { curl -s http://127.0.0.1:17890/v1/snapshot | python3 -c 'import json,sys; print("'$1'", json.load(sys.stdin)["health"])' >> $O/health.txt 2>&1; }
+shot w1-welcome 0; /tmp/ax > $O/ax-welcome.txt 2>&1; snap welcome
+ps -axo pid,ppid,command | grep -i -E "switchy|node " | grep -v grep > $O/ps.txt
+sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "select service,client,auth_value from access where service like '%Accessib%' or service like '%Calen%'" > $O/tcc.txt 2>&1
+press setup-primary; shot w2-access; press setup-primary; shot w3-access-wait 4; snap access
+sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "select service,client,auth_value from access where service like '%Accessib%'" >> $O/tcc.txt 2>&1
+press setup-skip; shot w4-calendar; press setup-primary; shot w5-calendar-ask 4
+log show --last 90s --predicate 'subsystem == "com.apple.TCC"' --style compact 2>/dev/null | grep -i -E "switchy|AttributionChain|node" | tail -80 > $O/tcclog.txt
+osascript -e 'tell application "System Events" to get name of every process whose visible is true' > $O/procs.txt 2>&1
+for p in UserNotificationCenter "Notification Center"; do osascript -e "tell application \"System Events\" to tell process \"$p\" to get name of every button of every window" >> $O/procs.txt 2>&1; osascript -e "tell application \"System Events\" to tell process \"$p\" to click button \"Allow Full Access\" of window 1" >> $O/procs.txt 2>&1; done
+shot w6-calendar-after 5; snap calendar; press setup-skip; press setup-primary; shot w7-browser; press setup-primary; shot w8-browser-wait 6
+osascript -e 'tell application "Google Chrome" to quit' >/dev/null 2>&1
+osascript -e 'tell application "SwitchyMenuBar" to activate' >/dev/null 2>&1; press setup-skip; shot w9-deck; press setup-skip; shot w10-done; press setup-primary; sleep 1; shot w11-closed
+open "$HOME/Applications/Switchy.app"; shot m1-main 4; /tmp/ax > $O/ax-main.txt 2>&1; press open-settings; shot m2-main-settings; press settings-back; sleep 1
+/tmp/wall /tmp/white.png; shot m3-white 8
 tail -5 "$S/core.err.log" > $O/core.err.txt
-for f in $O/*.png; do sips -Z 1600 $f >/dev/null; done; sw_vers > $O/os.txt; rm -f $O/install.log
+for f in $O/*.png; do sips -Z 1600 $f >/dev/null; done; sw_vers > $O/os.txt

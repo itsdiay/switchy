@@ -20,10 +20,11 @@ struct PopoverView: View {
             let state = PopoverState(snapshot: client.snapshot, connected: client.connected, now: model.clock())
             ZStack(alignment: .top) {
                 if showsSettings {
-                    PopoverSettingsView(client: client, state: state, screenHeight: model.screenHeight()) { show(settings: false) }
+                    PopoverSettingsView(client: client, state: state, screenHeight: model.screenHeight(),
+                                        openSetup: inWindow ? { model.showSetup() } : nil) { show(settings: false) }
                         .transition(slide(from: .trailing))
                 } else {
-                    PopoverMainView(client: client, state: state) { show(settings: true) }
+                    PopoverMainView(client: client, state: state, fix: { model.showSetup(for: $0) }) { show(settings: true) }
                         .transition(slide(from: .leading))
                 }
             }
@@ -45,7 +46,6 @@ struct PopoverView: View {
         .preferredColorScheme(.dark)
         .onAppear {
             model.start()
-            model.refreshSetup()
         }
     }
 
@@ -68,6 +68,7 @@ struct PopoverView: View {
 struct PopoverMainView: View {
     var client: BridgeClient
     var state: PopoverState
+    var fix: (SetupItem) -> Void
     var openSettings: () -> Void
 
     @Environment(\.colorSchemeContrast) private var contrast
@@ -267,9 +268,9 @@ struct PopoverMainView: View {
             GlyphView(glyph: row.glyph, size: 18).foregroundStyle(Palette.label(0.75))
             Text(row.name)
             Spacer(minLength: 0)
-            if let fix = row.fix {
+            if let item = row.fix {
                 Button {
-                    SetupPaths.openSettings(for: fix)
+                    fix(item)
                 } label: {
                     Text(row.text)
                         .font(.system(size: 12, weight: .medium))
@@ -280,8 +281,8 @@ struct PopoverMainView: View {
                 }
                 .buttonStyle(PressStyle())
                 .accessibilityLabel("\(row.name) needs permission")
-                .accessibilityHint("Opens System Settings")
-                .accessibilityIdentifier("fix-\(fix.rawValue)")
+                .accessibilityHint("Opens setup")
+                .accessibilityIdentifier("fix-\(item == .access ? "accessibility" : item.rawValue)")
             } else {
                 Text(row.text).foregroundStyle(secondary)
             }

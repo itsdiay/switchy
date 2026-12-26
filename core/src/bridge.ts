@@ -6,11 +6,13 @@ import {
   encodeMessage,
   parseMessage,
   type AggregatedState,
+  type CalendarFeed,
   type ClientRole,
   type CommandMessage,
   type MeetCallState,
   type MeetCommandName,
   type NativeCallState,
+  type NativeCommandName,
   type ProtocolMessage,
   type Settings,
   type SystemMicState,
@@ -18,7 +20,7 @@ import {
 } from "@switchy/protocol";
 import { activeCallOwner, nextCallStartedAt, resolveState } from "./aggregator";
 import { joinMeeting } from "./calendar/join";
-import { readNextMeeting } from "./calendar/reader";
+import { readNextMeeting, selectJoinableMeeting } from "./calendar/reader";
 import type { MicController } from "./mic/controller";
 import type { NativeWatcher } from "./native/watcher";
 import { mergeSettings, saveSettings } from "./settings";
@@ -65,7 +67,12 @@ export class SwitchyBridge {
   private readonly cameraStartDelayMs: number;
   private settings: Settings;
   private meet: MeetCallState | null = null;
-  private native: NativeCallState | null = null;
+  /** From the watcher this daemon runs. macOS may ask for its permission under the name "node". */
+  private ownNative: NativeCallState | null = null;
+  /** From the watcher the Mac app runs, which uses the permission given to Switchy. */
+  private appNative: NativeCallState | null = null;
+  /** Kept after the app quits, so Join still works. Null until the app has read the calendar. */
+  private calendarFeed: CalendarFeed | null = null;
   private pluginConnected = false;
   private extensionConnected = false;
   private callStartedAt: number | null = null;
@@ -101,7 +108,7 @@ export class SwitchyBridge {
   }
 
   async start(): Promise<void> {
-    this.native = this.watcher.snapshot();
+    this.ownNative = this.watcher.snapshot();
     this.systemMic = await this.mic.read();
     this.refreshCalendar();
     this.watcher.start();
@@ -153,7 +160,21 @@ export class SwitchyBridge {
   }
 
   applyNativeState(state: NativeCallState): void {
-    this.native = state;
+    this.ownNative = state;
+    this.nativeChanged();
+  }
+
+  /** The app's watcher is used unless only this daemon's own watcher has permission. */
+  private get usesAppWatcher(): boolean {
+    if (!this.appNative) return false;
+    return this.appNative.accessibilityTrusted || !this.ownNative?.accessibilityTrusted;
+  }
+
+  private get native(): NativeCallState | null {
+    return this.usesAppWatcher ? this.appNative : this.ownNative;
+  }
+
+  private nativeChanged(): void {
     this.callStartedAt = nextCallStartedAt(this.lastSnapshot, this.meet, this.native, this.now());
     this.broadcast();
   }
@@ -274,7 +295,19 @@ export class SwitchyBridge {
     }
 
     if (message.type === "native.state" && (session.role === "watcher" || session.role === "cli")) {
-      this.applyNativeState(message.state);
+      if (session.role === "watcher") {
+        this.appNative = message.state;
+        this.nativeChanged();
+      } else {
+        this.applyNativeState(message.state);
+      }
+      return;
+    }
+
+    if (message.type === "calendar.state" && session.role === "menubar") {
+      this.calendarFeed = message.state;
+      this.refreshCalendar();
+      this.broadcast();
       return;
     }
 
@@ -302,16 +335,14 @@ export class SwitchyBridge {
       case "joinMeeting":
         await joinMeeting({
           settings: this.settings,
-          now: this.now(),
-          dbPath: this.calendarDbPath,
+          readMeeting: () => this.readMeeting().meeting,
         });
         break;
       case "leaveCall":
         this.leaveCall();
         break;
       case "answerCall":
-        this.watcher.send("answerCall");
-        this.sendToRole("watcher", { v: 1, type: "native.command", command: "answerCall" });
+        this.sendNativeCommand("answerCall");
         break;
       case "updateSettings":
         this.settings = mergeSettings(this.settings, message.settings);
@@ -337,8 +368,7 @@ export class SwitchyBridge {
       return;
     }
     if (owner === "native") {
-      this.watcher.send("toggleMic");
-      this.sendToRole("watcher", { v: 1, type: "native.command", command: "toggleMic" });
+      this.sendNativeCommand("toggleMic");
       return;
     }
     if (this.settings.sources.systemMic) {
@@ -367,8 +397,7 @@ export class SwitchyBridge {
       return;
     }
     if (owner === "native") {
-      this.watcher.send("toggleCamera");
-      this.sendToRole("watcher", { v: 1, type: "native.command", command: "toggleCamera" });
+      this.sendNativeCommand("toggleCamera");
     }
   }
 
@@ -397,14 +426,19 @@ export class SwitchyBridge {
         this.sendWebCommand("turnCameraOff");
         return;
       }
-      this.watcher.send("turnCameraOff");
-      this.sendToRole("watcher", { v: 1, type: "native.command", command: "turnCameraOff" });
+      this.sendNativeCommand("turnCameraOff");
     }, this.cameraStartDelayMs);
   }
 
   private cancelCameraStart(): void {
     if (this.cameraStartTimer) clearTimeout(this.cameraStartTimer);
     this.cameraStartTimer = null;
+  }
+
+  /** Only one watcher may press, or a toggle would undo itself. */
+  private sendNativeCommand(command: NativeCommandName): void {
+    if (this.usesAppWatcher) this.sendToRole("watcher", { v: 1, type: "native.command", command });
+    else this.watcher.send(command);
   }
 
   private sendWebCommand(command: MeetCommandName): void {
@@ -419,8 +453,7 @@ export class SwitchyBridge {
   private async smartCall(): Promise<void> {
     const snapshot = this.buildSnapshot();
     if (snapshot.smartCall === "answer") {
-      this.watcher.send("answerCall");
-      this.sendToRole("watcher", { v: 1, type: "native.command", command: "answerCall" });
+      this.sendNativeCommand("answerCall");
       return;
     }
     if (snapshot.smartCall === "leave") {
@@ -429,8 +462,7 @@ export class SwitchyBridge {
     }
     await joinMeeting({
       settings: this.settings,
-      now: this.now(),
-      dbPath: this.calendarDbPath,
+      readMeeting: () => this.readMeeting().meeting,
     });
   }
 
@@ -441,8 +473,7 @@ export class SwitchyBridge {
       return;
     }
     if (owner === "native") {
-      this.watcher.send("leaveCall");
-      this.sendToRole("watcher", { v: 1, type: "native.command", command: "leaveCall" });
+      this.sendNativeCommand("leaveCall");
     }
   }
 
@@ -460,18 +491,27 @@ export class SwitchyBridge {
     this.extensionConnected = [...this.clients].some(
       (client) => client.authenticated && client.role === "extension",
     );
+    if (this.appNative && ![...this.clients].some((client) => client.authenticated && client.role === "watcher")) {
+      this.appNative = null;
+      this.callStartedAt = nextCallStartedAt(this.lastSnapshot, this.meet, this.native, this.now());
+    }
     if (!this.extensionConnected) {
       if (this.meet?.inCall) this.droppedWebCall = { tabId: this.meet.tabId, url: this.meet.url };
       this.meet = null;
     }
   }
 
+  /** Prefers what the app read. The calendar file only opens on Macs that already gave Full Disk Access. */
+  private readMeeting(): ReturnType<typeof readNextMeeting> {
+    const lookahead = this.settings.calendarLookaheadMinutes;
+    if (this.calendarFeed?.allowed) {
+      return { ok: true, meeting: selectJoinableMeeting(this.calendarFeed.events, this.now(), lookahead) };
+    }
+    return readNextMeeting(this.now(), lookahead, this.calendarDbPath);
+  }
+
   private refreshCalendar(): void {
-    const result = readNextMeeting(
-      this.now(),
-      this.settings.calendarLookaheadMinutes,
-      this.calendarDbPath,
-    );
+    const result = this.readMeeting();
     this.calendarOk = result.ok;
     this.nextMeeting = this.settings.sources.calendar && result.ok ? result.meeting : null;
   }

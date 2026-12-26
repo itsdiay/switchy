@@ -6,12 +6,26 @@ final class BridgeClient: ObservableObject {
     @Published var connected = false
     @Published var lastError: String?
 
+    var onNativeCommand: ((String) -> Void)?
+    /// Called each time the daemon starts answering.
+    var onConnect: (() -> Void)?
+
+    private let role: String
     private var socket: URLSessionWebSocketTask?
     private var reconnectWork: DispatchWorkItem?
     private let session = URLSession(configuration: .default)
 
+    init(role: String = "menubar") {
+        self.role = role
+    }
+
     func start() {
         connect()
+    }
+
+    func send(state: String, type: String) {
+        guard connected else { return }
+        socket?.send(.string(#"{"v":1,"type":"\#(type)","state":\#(state)}"#)) { _ in }
     }
 
     func send(command: String, settings: [String: Any]? = nil, previewScene: String? = nil) {
@@ -48,7 +62,7 @@ final class BridgeClient: ObservableObject {
         let task = session.webSocketTask(with: url)
         socket = task
         task.resume()
-        let hello = #"{"v":1,"type":"hello","role":"menubar","token":"\#(token)","clientId":"macos-menubar"}"#
+        let hello = #"{"v":1,"type":"hello","role":"\#(role)","token":"\#(token)","clientId":"macos-\#(role)"}"#
         task.send(.string(hello)) { [weak self] error in
             if let error {
                 Task { @MainActor in
@@ -71,8 +85,10 @@ final class BridgeClient: ObservableObject {
                     self.lastError = error.localizedDescription
                     self.scheduleReconnect()
                 case .success(let message):
+                    let isNew = !self.connected
                     self.connected = true
                     self.lastError = nil
+                    if isNew { self.onConnect?() }
                     if case .string(let text) = message {
                         self.handle(text)
                     }
@@ -88,6 +104,9 @@ final class BridgeClient: ObservableObject {
            envelope.type == "snapshot",
            let snapshot = envelope.snapshot {
             self.snapshot = snapshot
+        } else if let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  object["type"] as? String == "native.command", let command = object["command"] as? String {
+            onNativeCommand?(command)
         }
     }
 

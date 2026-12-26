@@ -22,7 +22,7 @@ describe("join meeting fallback", () => {
         ...DEFAULT_SETTINGS,
         sources: { ...DEFAULT_SETTINGS.sources, calendar: false },
       },
-      now: Date.now(),
+      readMeeting: () => null,
       opener: async (url) => {
         opened.push(url);
       },
@@ -41,7 +41,7 @@ describe("join meeting fallback", () => {
           defaultCallApp: app,
           sources: { ...DEFAULT_SETTINGS.sources, calendar: false },
         },
-        now: Date.now(),
+        readMeeting: () => null,
         opener: async (url, options) => {
           opened.push({ url, provider: String(options.provider) });
         },
@@ -64,7 +64,7 @@ describe("join meeting fallback", () => {
         defaultCallApp: "not-an-app" as DefaultCallApp,
         sources: { ...DEFAULT_SETTINGS.sources, calendar: false },
       },
-      now: Date.now(),
+      readMeeting: () => null,
       opener: async (url) => {
         opened.push(url);
       },

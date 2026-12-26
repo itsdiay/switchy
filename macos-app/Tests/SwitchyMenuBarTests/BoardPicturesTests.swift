@@ -65,15 +65,70 @@ final class BoardPicturesTests: XCTestCase {
         model.clock = { BoardFixtures.now }
         model.client.snapshot = BoardFixtures.snapshot("free")
         model.client.connected = true
-        model.refreshSetup()
         let app = draw(MainWindowView(model: model).background(Color(hex: 0x24425F)))
         XCTAssertEqual(app.size.width, 340, accuracy: 1)
         XCTAssertEqual(app.size.height, 389 + MainWindowView.titleBarHeight, accuracy: 3)
-        if let folder = ProcessInfo.processInfo.environment["SWITCHY_SHOTS_DIR"] {
-            let url = URL(fileURLWithPath: folder)
-            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-            try XCTUnwrap(app.representation(using: .png, properties: [:])).write(to: url.appendingPathComponent("MainWindow.png"))
+        try save(app, as: "MainWindow")
+    }
+
+    /// The wizard's design is on the canvas only, so these pictures have no design beside them.
+    func testEverySetupState() throws {
+        CallAppIcon.usesInstalledIcons = false
+        defer { CallAppIcon.usesInstalledIcons = true }
+        let all = Set(SetupItem.allCases)
+        func item(_ item: SetupItem, _ phase: SetupFlow.Phase) -> SetupFlow {
+            var working = Set(SetupItem.allCases.prefix { $0 != item })
+            if phase == .ok { working.insert(item) }
+            var flow = SetupFlow(at: .item(item), facts: .init(working: working))
+            flow.phase = phase
+            return flow
         }
+        let states: [(String, SetupFlow)] = [
+            ("Welcome", SetupFlow(facts: .init(working: [.deck]))),
+            ("Accessibility", item(.access, .ask)),
+            ("Calendar", item(.calendar, .ask)),
+            ("Browser extension", item(.browser, .ask)),
+            ("Stream Deck", item(.deck, .ask)),
+            ("Finished", SetupFlow(at: .done, facts: .init(working: all))),
+            ("Accessibility, waiting", item(.access, .waiting)),
+            ("Accessibility, on but not working", item(.access, .stuck)),
+            ("Accessibility, turned on", item(.access, .ok)),
+            ("Calendar, not allowed", item(.calendar, .denied)),
+            ("Browser, adding the extension", item(.browser, .waiting)),
+            ("Stream Deck app missing", item(.deck, .missing)),
+            ("Finished with steps skipped", SetupFlow(at: .done, facts: .init(working: [.access, .browser]))),
+            ("Background service stopped", SetupFlow(at: .down)),
+            ("Opened later, one permission lost", SetupFlow(at: .review, facts: .init(working: all.subtracting([.access])))),
+            ("Calendar, waiting", item(.calendar, .waiting)),
+            ("Calendar, allowed", item(.calendar, .ok)),
+            ("Browser, connected", item(.browser, .ok)),
+            ("Stream Deck, waiting", item(.deck, .waiting)),
+            ("Stream Deck, connected", item(.deck, .ok)),
+            ("Opened later, all working", SetupFlow(at: .review, facts: .init(working: all))),
+        ]
+        let model = AppModel()
+        let cell = NSSize(width: 560, height: 628)
+        let rows = CGFloat((states.count + 2) / 3)
+        let sheet = Self.bitmap(NSSize(width: cell.width * 3 + 40, height: cell.height * rows + 20))
+        for (index, state) in states.enumerated() {
+            let wizard = SetupWizard(model: model, flow: state.1)
+            let app = draw(SetupView(wizard: wizard).background(Color(hex: 0x24425F)))
+            XCTAssertEqual(app.size, SetupView.size, state.0)
+            let left = 40 + cell.width * CGFloat(index % 3), top = sheet.size.height - 20 - cell.height * CGFloat(index / 3)
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: sheet)
+            write(state.0, at: NSPoint(x: left, y: top - 20))
+            app.draw(in: NSRect(x: left, y: top - 28 - app.size.height, width: app.size.width, height: app.size.height))
+            NSGraphicsContext.restoreGraphicsState()
+        }
+        try save(sheet, as: "Setup")
+    }
+
+    private func save(_ picture: NSBitmapImageRep, as name: String) throws {
+        guard let folder = ProcessInfo.processInfo.environment["SWITCHY_SHOTS_DIR"] else { return }
+        let url = URL(fileURLWithPath: folder)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        try XCTUnwrap(picture.representation(using: .png, properties: [:])).write(to: url.appendingPathComponent("\(name).png"))
     }
 
     private func draw(_ scenario: String, settings: Bool) -> NSBitmapImageRep {

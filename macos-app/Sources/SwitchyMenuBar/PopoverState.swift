@@ -5,14 +5,13 @@ struct PopoverState: Equatable {
     enum Phase: Equatable { case notRunning, idle, incoming, inCall }
     enum CallTile: Equatable { case join, start, answer, leave }
     enum Dot: Equatable { case good, waiting, problem, unknown }
-    enum Permission: String { case calendar, accessibility }
 
     struct HealthRow: Equatable, Identifiable {
         var glyph: Glyph
         var name: String
         var text: String
         var dot: Dot
-        var fix: Permission?
+        var fix: SetupItem?
         var id: String { name }
     }
 
@@ -128,7 +127,7 @@ struct PopoverState: Equatable {
             HealthRow(glyph: .calendarLine, name: "Calendar", text: checks.calendar ? "Granted" : "Needs permission",
                       dot: checks.calendar ? .good : .problem, fix: checks.calendar ? nil : .calendar),
             HealthRow(glyph: .accessibility, name: "Accessibility", text: checks.accessibility ? "Granted" : "Needs permission",
-                      dot: checks.accessibility ? .good : .problem, fix: checks.accessibility ? nil : .accessibility),
+                      dot: checks.accessibility ? .good : .problem, fix: checks.accessibility ? nil : .access),
         ]
     }
 
