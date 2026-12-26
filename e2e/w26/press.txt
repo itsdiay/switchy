@@ -1,0 +1,12 @@
+setup-primary 0
+setup-primary 0
+setup-skip not found
+setup-primary 0
+setup-skip 0
+setup-primary 0
+setup-primary 0
+setup-skip 0
+setup-skip 0
+setup-primary 0
+open-settings 0
+settings-back 0

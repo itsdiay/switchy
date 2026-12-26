@@ -1,0 +1,85 @@
+Scope: all 5 workspace projects
+Lockfile is up to date, resolution step is skipped
+Already up to date
+
+Done in 1.2s using pnpm v10.33.4
+
+> switchy@0.1.1 build /Users/runner/work/switchy/switchy
+> pnpm run icons && turbo run build
+
+
+> switchy@0.1.1 icons /Users/runner/work/switchy/switchy
+> node scripts/generate-icons.mjs
+
+Copied 33 source icons
+
+   • Packages in scope: @switchy/core, @switchy/extension, @switchy/protocol, @switchy/streamdeck-plugin
+   • Running build in 4 packages
+   • Remote caching disabled
+
+::group::@switchy/protocol:build
+cache miss, executing 80011b298746b67c
+
+> @switchy/protocol@0.1.1 build /Users/runner/work/switchy/switchy/protocol
+> tsc -p tsconfig.json
+
+::endgroup::
+::group::@switchy/extension:build
+cache miss, executing 7e4bdecd32cacf99
+
+> @switchy/extension@0.1.1 build /Users/runner/work/switchy/switchy/extension
+> node ../scripts/bundle-extension.mjs
+
+::endgroup::
+::group::@switchy/core:build
+cache miss, executing 4d41e0cab5f41c77
+
+> @switchy/core@0.1.1 build /Users/runner/work/switchy/switchy/core
+> node ../scripts/bundle-core.mjs
+
+::endgroup::
+::group::@switchy/streamdeck-plugin:build
+cache miss, executing aa7a95a183ceaa1c
+
+> @switchy/streamdeck-plugin@0.1.1 build /Users/runner/work/switchy/switchy/streamdeck-plugin
+> node ../scripts/bundle-plugin.mjs
+
+::endgroup::
+
+ Tasks:    4 successful, 4 total
+Cached:    0 cached, 4 total
+  Time:    3.77s 
+
+Wrote /Users/runner/work/switchy/switchy/macos-app/Resources/AppIcon.icns
+Building for production...
+[0/10] Write sources
+[3/10] Write swift-version-7974D3F7F03D5E95.txt
+[5/13] Compiling SwitchyAudio main.swift
+[5/13] Write Objects.LinkFileList
+[6/13] Linking SwitchyAudio
+[8/13] Compiling SwitchyWatcher AX.swift
+[8/13] Write Objects.LinkFileList
+[9/13] Linking SwitchyWatcher
+[11/13] Compiling SwitchyMenuBar AppDelegate.swift
+/Users/runner/work/switchy/switchy/macos-app/Sources/SwitchyMenuBar/CalendarSync.swift:22:27: warning: 'authorized' was deprecated in macOS 14.0: Check for full access or write only access [#DeprecatedDeclaration]
+20 |         let status = EKEventStore.authorizationStatus(for: .event)
+21 |         if status == .fullAccess { return true }
+22 |         return status == .authorized
+   |                           `- warning: 'authorized' was deprecated in macOS 14.0: Check for full access or write only access [#DeprecatedDeclaration]
+23 |     }
+24 | 
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+[11/13] Write Objects.LinkFileList
+[12/13] Linking SwitchyMenuBar
+Build complete! (29.65s)
+Built /Users/runner/work/switchy/switchy/macos-app/Switchy.app
+
+Switchy is installed locally.
+
+Next steps on this Mac:
+1. Follow the setup that Switchy opens. You can skip any step.
+2. Load unpacked extension from: /Users/runner/Library/Application Support/Switchy/extension
+3. Reopen Switchy from Spotlight or Finder anytime to bring the window back.
+
+Daemon log: /Users/runner/Library/Application Support/Switchy/core.log
