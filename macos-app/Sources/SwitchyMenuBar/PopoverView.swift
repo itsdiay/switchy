@@ -37,10 +37,7 @@ struct PopoverView: View {
         .font(.system(size: 13))
         .foregroundStyle(.white)
         .background {
-            if !fillsWindow {
-                // The tint keeps text readable over a bright desktop.
-                VibrantBackground().overlay(Color(hex: 0x1C1C1F, opacity: 0.45)).ignoresSafeArea()
-            }
+            if !fillsWindow { GlassBackground().ignoresSafeArea() }
         }
         .background(WindowHiddenReader {
             endKeyTest()
@@ -187,7 +184,7 @@ struct PopoverMainView: View {
         let available = !dead && state.camera != "idle"
         return tile(
             "control-cam", "Camera",
-            dead ? "Offline" : !available ? "Unavailable" : state.camera == "off" ? "Off" : "On",
+            state.cameraDetail,
             enabled: available, command: "toggleCamera"
         ) {
             if available && state.camera == "off" {
