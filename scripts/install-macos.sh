@@ -81,8 +81,7 @@ cat <<EOF
 Switchy is installed locally.
 
 Next steps on this Mac:
-1. Switchy opens a Setup Checklist. Follow the live rows for Accessibility,
-   Full Disk Access, the Dia extension, and Stream Deck.
+1. Follow the setup that Switchy opens. You can skip any step.
 2. Load unpacked extension from: $SUPPORT/extension
 3. Reopen Switchy from Spotlight or Finder anytime to bring the window back.
 

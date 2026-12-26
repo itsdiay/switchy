@@ -14,7 +14,7 @@ This is a code-only local tool. The daemon binds to `127.0.0.1`, makes no extern
 - Calendar join from the macOS Calendar database
 - Configurable **Default Call App** used when Smart Call is idle and no meeting link is found
 - Switchy logo on the macOS app, menu bar, and browser extension
-- Guided Setup Checklist for Accessibility, Full Disk Access, the Dia extension, and Stream Deck
+- Four-step setup for Accessibility, Calendar, the browser extension, and Stream Deck
 
 ## Requirements
 
@@ -24,7 +24,7 @@ This is a code-only local tool. The daemon binds to `127.0.0.1`, makes no extern
 - Stream Deck 7.1+
 - Dia with unpacked extension support
 - Accessibility permission for the supported desktop call apps and Notification Center
-- Full Disk Access for Calendar join
+- Calendar permission to join meetings
 
 ## Build and test
 
@@ -44,7 +44,7 @@ pnpm run build
 bash scripts/install-macos.sh
 ```
 
-Then Switchy opens a Setup Checklist. Follow the live rows for Accessibility, Full Disk Access, the Dia extension, and Stream Deck. Reopen `Switchy.app` from Spotlight or Finder anytime to bring that window back. When setup is finished, it shows your call controls instead.
+Then Switchy opens its setup. Every step can be skipped, and each ticks itself off once it works. Reopen `Switchy.app` from Spotlight or Finder anytime: it shows your call controls, or setup if a permission was turned off. To check setup yourself, open Settings in that window and press Check setup.
 
 Manual pieces:
 

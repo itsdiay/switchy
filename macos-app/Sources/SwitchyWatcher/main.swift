@@ -402,25 +402,14 @@ func handleCommand(_ command: String) {
     }
 }
 
-if CommandLine.arguments.contains("--check-accessibility") {
-    print(AX.trusted(prompt: false) ? "true" : "false")
-    exit(0)
-}
-
-if CommandLine.arguments.contains("--prompt-accessibility") {
-    _ = AX.trusted(prompt: true)
-    print(AX.trusted(prompt: false) ? "true" : "false")
-    exit(0)
-}
-
-let trusted = AX.trusted(prompt: false)
 var lastJSON = ""
 
 func publish() {
+    let trusted = AX.trusted(prompt: false)
     let incoming = trusted ? detectIncoming() : nil
     let active = trusted ? detectActive() : nil
     let state = NativeState(
-        accessibilityTrusted: AX.trusted(prompt: false),
+        accessibilityTrusted: trusted,
         incoming: incoming,
         active: active,
         updatedAt: nowMs()
@@ -443,6 +432,8 @@ DispatchQueue.global(qos: .userInitiated).async {
             publish()
         }
     }
+    // Whoever started this helper is gone.
+    exit(0)
 }
 
 Timer.scheduledTimer(withTimeInterval: 0.45, repeats: true) { _ in

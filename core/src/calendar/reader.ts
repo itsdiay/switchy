@@ -2,25 +2,11 @@ import { existsSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import {
   APPLE_EPOCH_OFFSET_SECONDS,
+  type CalendarEventRow,
   type MeetingCandidate,
 } from "@switchy/protocol";
 import { calendarDbPath } from "../paths";
 import { pickBestMeetingLink } from "./extract";
-
-export interface CalendarEventRow {
-  id: string;
-  title: string;
-  startMs: number;
-  endMs: number;
-  allDay: boolean;
-  cancelled: boolean;
-  declined: boolean;
-  calendar: string;
-  location: string;
-  notes: string;
-  url: string;
-  conferenceUrl: string;
-}
 
 export interface CalendarReadResult {
   ok: boolean;

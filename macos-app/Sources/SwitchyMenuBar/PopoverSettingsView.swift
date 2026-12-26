@@ -5,6 +5,8 @@ struct PopoverSettingsView: View {
     @ObservedObject var client: BridgeClient
     var state: PopoverState
     var screenHeight: CGFloat
+    /// Only in the main window. The popover follows its design board, which has no such row.
+    var openSetup: (() -> Void)?
     var close: () -> Void
 
     /// The board's height, used until the real one is measured.
@@ -28,6 +30,7 @@ struct PopoverSettingsView: View {
                     defaultAppPicker
                     joinWindow
                     keyTests
+                    if let openSetup { setupRow(openSetup) }
                 }
                 .background(GeometryReader { proxy in
                     Color.clear.preference(key: ContentHeight.self, value: proxy.size.height)
@@ -203,6 +206,27 @@ struct PopoverSettingsView: View {
         }
     }
 
+    // MARK: Setup
+
+    private func setupRow(_ open: @escaping () -> Void) -> some View {
+        HStack {
+            Text("Setup")
+            Spacer()
+            Button(action: open) {
+                Text("Check setup")
+                    .fontWeight(.medium)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 12)
+                    .frame(height: 30)
+                    .background(Color.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(PressStyle())
+            .accessibilityIdentifier("open-setup")
+        }
+        .padding(.leading, 8)
+    }
+
     // MARK: Test key states
 
     private var keyTests: some View {
@@ -241,7 +265,7 @@ private struct ContentHeight: PreferenceKey {
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
-/// A Stream Deck key as the design draws it: a 144-point picture shown at 84.
+/// A Stream Deck key as the design draws it: a 144-point picture shown at 84, or larger in setup.
 struct KeyPreview: View {
     struct Art {
         var title: String
@@ -284,11 +308,15 @@ struct KeyPreview: View {
     }
 
     var art: Art
-    private let scale: CGFloat = 84.0 / 144.0
+    var size: CGFloat = 84
+    var outlined = true
+
+    private var scale: CGFloat { size / 144 }
+    private var radius: CGFloat { size * 13 / 84 }
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 13, style: .continuous)
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .fill(Color(hex: art.dimmed ? 0x0E0E10 : 0x1D1D20))
             if let app = art.app {
                 CallAppIcon(app: app, size: 68 * scale).position(point(72, 49))
@@ -319,11 +347,13 @@ struct KeyPreview: View {
                 .foregroundStyle(art.chip ? Color(hex: 0x1C1200) : art.dimmed ? Palette.unknown : .white)
                 .position(point(72, 118))
         }
-        .frame(width: 84, height: 84)
+        .frame(width: size, height: size)
         .overlay {
-            RoundedRectangle(cornerRadius: 13, style: .continuous)
-                .inset(by: -0.5)
-                .stroke(Color.white.opacity(0.14), lineWidth: 1)
+            if outlined {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .inset(by: -0.5)
+                    .stroke(Color.white.opacity(0.14), lineWidth: 1)
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(art.title) key")
