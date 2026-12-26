@@ -37,6 +37,33 @@ function previewSnapshot(scene: PreviewScene, base: AggregatorInput): Aggregated
     updatedAt: now,
   };
 
+  if (scene === "start") {
+    const idle = previewSnapshot("idle", base);
+    return { ...idle, smartCall: "start", keys: { ...idle.keys, smartCall: "start" }, nextMeeting: null };
+  }
+  const incomingApps: Partial<Record<PreviewScene, CallApp>> = {
+    "incoming-meet": "meet",
+    "incoming-teams": "teams",
+    "incoming-discord": "discord",
+    "incoming-telegram": "telegram",
+    "incoming-whatsapp": "whatsapp",
+    "incoming-iphone": "facetime",
+  };
+  const previewApp = incomingApps[scene];
+  if (previewApp) {
+    const snapshot = incomingPreview(common, base, previewApp, scene === "incoming-iphone" ? "iPhone Call" : appLabel(previewApp));
+    if (scene === "incoming-iphone") {
+      return {
+        ...snapshot,
+        appLabel: "iPhone call",
+        via: "iphone",
+        callTitle: "iPhone call",
+        incoming: { app: "facetime", label: "iPhone Call", via: "iphone" },
+      };
+    }
+    return snapshot;
+  }
+
   switch (scene) {
     case "idle-system-muted":
       return {
@@ -107,6 +134,8 @@ function livePreview(
     status: "in-call",
     source,
     appLabel: appLabel(source),
+    callLocation: source === "meet" ? "web" : "desktop",
+    callTitle: appLabel(source),
     durationMs,
     startedAt: now - durationMs,
     incoming: null,
@@ -126,7 +155,7 @@ function livePreview(
 function incomingPreview(
   common: Pick<AggregatedState, "health" | "settings" | "nextMeeting" | "preview" | "updatedAt">,
   base: AggregatorInput,
-  app: "facetime" | "slack" | "zoom",
+  app: CallApp,
   label: string,
 ): AggregatedState {
   return {
@@ -134,6 +163,8 @@ function incomingPreview(
     status: "incoming",
     source: app,
     appLabel: appLabel(app),
+    callLocation: app === "meet" ? "web" : "desktop",
+    callTitle: appLabel(app),
     durationMs: null,
     startedAt: null,
     incoming: { app, label },
@@ -148,6 +179,22 @@ function incomingPreview(
       smartCall: "answer",
     },
   };
+}
+
+function isIPhone(call: { app: string; label: string; via?: "iphone" }): boolean {
+  return call.app === "facetime" && (call.via === "iphone" || call.label === "iPhone Call");
+}
+
+function cleanWebTitle(title: string, app: CallApp): string {
+  const cleaned = title
+    .replace(/^(?:\(\d+\)\s*)/, "")
+    .replace(/\s*[|–—-]\s*(?:Microsoft Teams|Google Meet|Zoom)\s*$/i, "")
+    .replace(/^(?:Meet|Google Meet|Zoom|Microsoft Teams)\s*[-–—|:]\s*/i, "")
+    .trim();
+  if (!cleaned) return "";
+  if (/^[a-z]{3}-[a-z]{4}-[a-z]{3}$/i.test(cleaned)) return "";
+  if (/^(?:meet|google meet|zoom|zoom meeting|zoom web|teams|microsoft teams)$/i.test(cleaned)) return "";
+  return cleaned || appLabel(app);
 }
 
 function activeNative(input: AggregatorInput) {
@@ -193,7 +240,7 @@ export function resolveState(input: AggregatorInput): AggregatedState {
     source = nativeActive.app;
     micMuted = nativeActive.micMuted;
     cameraOff = nativeActive.cameraOff;
-    cameraAvailable = true;
+    cameraAvailable = !isIPhone(nativeActive);
     micMode = "call";
     startedAt = nativeActive.startedAt;
     status = "in-call";
@@ -215,9 +262,47 @@ export function resolveState(input: AggregatorInput): AggregatedState {
 
   if (incoming) {
     status = "incoming";
+    cameraAvailable = false;
   }
 
-  const smartCall = incoming ? "answer" : status === "in-call" ? "leave" : "join";
+  const nextMeeting = settings.sources.calendar ? input.nextMeeting : null;
+  const smartCall = incoming
+    ? "answer"
+    : status === "in-call"
+      ? "leave"
+      : nextMeeting
+        ? "join"
+        : "start";
+
+  const displayedNative = incoming ?? nativeActive;
+  const displayedApp = incoming ? incoming.app : source;
+  const iphone = displayedNative ? isIPhone(displayedNative) : false;
+  const calendarMeeting =
+    nextMeeting &&
+    nextMeeting.provider === displayedApp &&
+    nextMeeting.startMs <= input.now + 5 * 60_000 &&
+    nextMeeting.endMs >= input.now
+      ? nextMeeting
+      : null;
+  let callTitle: string | null = null;
+  let callLocation: "web" | "desktop" | null = null;
+  let callEndsAt: number | null = null;
+  if (incoming) {
+    callLocation = "desktop";
+    callTitle = incoming.caller?.trim() || (iphone ? "iPhone call" : appLabel(incoming.app));
+  } else if (nativeActive || web) {
+    callLocation = nativeActive ? "desktop" : "web";
+    const nativeName = nativeActive?.caller?.trim();
+    const webTitle = web && !nativeActive ? cleanWebTitle(web.state.title, web.app) : "";
+    if (nativeName) {
+      callTitle = nativeName;
+    } else if (calendarMeeting && !iphone) {
+      callTitle = calendarMeeting.title;
+      callEndsAt = calendarMeeting.endMs;
+    } else {
+      callTitle = webTitle || (iphone ? "iPhone call" : appLabel(displayedApp));
+    }
+  }
   const micKey =
     micMode === "system" ? (micMuted ? "system-muted" : "unmuted") : micMuted ? "muted" : "unmuted";
   const cameraKey = cameraAvailable ? (cameraOff ? "off" : "on") : "idle";
@@ -225,7 +310,15 @@ export function resolveState(input: AggregatorInput): AggregatedState {
   return {
     status,
     source: incoming ? incoming.app : source,
-    appLabel: incoming ? appLabel(incoming.app) : appLabel(source === "none" ? "system" : source),
+    appLabel: iphone
+      ? "iPhone call"
+      : incoming
+        ? appLabel(incoming.app)
+        : appLabel(source === "none" ? "system" : source),
+    via: iphone ? "iphone" : null,
+    callLocation,
+    callTitle,
+    callEndsAt,
     durationMs: status === "in-call" && startedAt ? Math.max(0, input.now - startedAt) : null,
     startedAt: status === "in-call" ? startedAt : null,
     incoming,
@@ -241,7 +334,7 @@ export function resolveState(input: AggregatorInput): AggregatedState {
     },
     health: input.health,
     settings,
-    nextMeeting: input.nextMeeting,
+    nextMeeting,
     preview: false,
     updatedAt: input.now,
   };

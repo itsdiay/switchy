@@ -65,7 +65,7 @@ describe("local bridge integration", () => {
     socket.close();
     await waitFor(() => bridge?.getSnapshot().health.extension === false);
     expect(bridge.getSnapshot().status).toBe("idle");
-    expect(bridge.getSnapshot().keys.smartCall).toBe("join");
+    expect(bridge.getSnapshot().keys.smartCall).toBe("start");
   });
 
   it("rejects a websocket hello with the wrong token", async () => {

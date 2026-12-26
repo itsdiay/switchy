@@ -13,7 +13,7 @@ describe("state aggregator / priority resolver", () => {
     expect(snapshot.micMode).toBe("system");
     expect(snapshot.keys.mic).toBe("system-muted");
     expect(snapshot.keys.camera).toBe("idle");
-    expect(snapshot.keys.smartCall).toBe("join");
+    expect(snapshot.keys.smartCall).toBe("start");
   });
 
   it("lets an incoming FaceTime call take priority for the Smart Call key", () => {
@@ -160,7 +160,7 @@ describe("state aggregator / priority resolver", () => {
       }),
     );
     expect(snapshot.status).toBe("idle");
-    expect(snapshot.keys.smartCall).toBe("join");
+    expect(snapshot.keys.smartCall).toBe("start");
     expect(snapshot.source).toBe("system");
   });
 
@@ -301,7 +301,7 @@ describe("state aggregator / priority resolver", () => {
     );
     expect(snapshot.status).toBe("idle");
     expect(snapshot.source).toBe("system");
-    expect(snapshot.keys.smartCall).toBe("join");
+    expect(snapshot.keys.smartCall).toBe("start");
     expect(snapshot.health.extension).toBe(false);
   });
 });

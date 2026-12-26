@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { cp, mkdir } from "node:fs/promises";
+import { cp, mkdir, readdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as esbuild from "esbuild";
@@ -23,23 +23,10 @@ await esbuild.build({
   },
 });
 
-const actionAssets = [
-  "mic-unmuted",
-  "mic-muted",
-  "mic-system-muted",
-  "mic-offline",
-  "camera-on",
-  "camera-off",
-  "camera-idle",
-  "camera-offline",
-  "call-join",
-  "call-answer",
-  "call-leave",
-  "call-offline",
-  "mute-mic-icon",
-  "smart-call-icon",
-  "camera-icon",
-];
+const actionAssets = (await readdir(join(root, "assets", "icons", "svg")))
+  .filter((file) => file.endsWith(".svg"))
+  .map((file) => file.slice(0, -4))
+  .filter((name) => /^(mic|camera|call)-/.test(name) || ["mute-mic-icon", "smart-call-icon"].includes(name));
 for (const name of actionAssets) {
   await cp(join(root, "assets", "icons", "svg", `${name}.svg`), join(pluginDir, "imgs", "actions", `${name}.svg`));
   await cp(join(root, "assets", "icons", "png", `${name}.png`), join(pluginDir, "imgs", "actions", `${name}.png`));

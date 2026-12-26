@@ -42,7 +42,7 @@ export type DefaultCallApp = (typeof DEFAULT_CALL_APPS)[number];
 
 export type MicKeyState = "unmuted" | "muted" | "system-muted";
 export type CameraKeyState = "on" | "off" | "idle";
-export type SmartCallKeyState = "join" | "answer" | "leave";
+export type SmartCallKeyState = "join" | "start" | "answer" | "leave";
 
 export type CommandName =
   | "toggleMic"
@@ -70,12 +70,19 @@ export type MeetingProvider =
 
 export type PreviewScene =
   | "idle"
+  | "start"
   | "idle-system-muted"
   | "meet-live"
   | "meet-muted"
   | "incoming-facetime"
   | "incoming-slack"
   | "incoming-zoom"
+  | "incoming-meet"
+  | "incoming-teams"
+  | "incoming-discord"
+  | "incoming-telegram"
+  | "incoming-whatsapp"
+  | "incoming-iphone"
   | "facetime-live"
   | "slack-live"
   | "zoom-live"
@@ -98,10 +105,14 @@ export type WebCallState = MeetCallState;
 export interface NativeIncoming {
   app: NativeCallApp;
   label: string;
+  via?: "iphone";
+  caller?: string;
 }
 
 export interface NativeActiveCall {
   app: NativeCallApp;
+  via?: "iphone";
+  caller?: string;
   micMuted: boolean;
   cameraOff: boolean;
   startedAt: number;
@@ -168,7 +179,11 @@ export interface AggregatedState {
   appLabel: string;
   durationMs: number | null;
   startedAt: number | null;
-  incoming: NativeIncoming | null;
+  incoming: (Omit<NativeIncoming, "app"> & { app: CallApp }) | null;
+  via?: "iphone" | null;
+  callLocation?: "web" | "desktop" | null;
+  callTitle?: string | null;
+  callEndsAt?: number | null;
   micMuted: boolean;
   cameraOff: boolean;
   cameraAvailable: boolean;
@@ -208,12 +223,19 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export const PREVIEW_SCENES: PreviewScene[] = [
   "idle",
+  "start",
   "idle-system-muted",
   "meet-live",
   "meet-muted",
   "incoming-facetime",
   "incoming-slack",
   "incoming-zoom",
+  "incoming-meet",
+  "incoming-teams",
+  "incoming-discord",
+  "incoming-telegram",
+  "incoming-whatsapp",
+  "incoming-iphone",
   "facetime-live",
   "slack-live",
   "zoom-live",
