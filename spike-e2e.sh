@@ -62,7 +62,7 @@ front() { osascript -e 'tell application "System Events" to get name of first pr
 snap start; open -a FaceTime; open -a TextEdit; sleep 5; snap facetime
 defaults write com.switchy.menubar setupFinishedWith -array; killall SwitchyMenuBar; sleep 1; open "$HOME/Applications/Switchy.app"; shot d1-problems 6
 (cd core && node fake-extension.mjs > $O/ext.txt 2>&1) & 
-sleep 3; snap tabs; press status-toggle; shot d2-closed; press open-detected; shot d4-detected; /tmp/ax > $O/ax-detected.txt 2>&1; front; press tab-front-meet; sleep 3; front; shot d5-after-front
-press detected-back; shot d6-back; press status-toggle; osascript -e "tell application \"System Events\" to set frontmost of process \"SwitchyMenuBar\" to true"; shot d3-open; killall FaceTime; sleep 3; pgrep -x FaceTime >> $O/health.txt; snap quit; open -a FaceTime; sleep 4; snap reopened; kill %1
+sleep 3; snap tabs; shot d2-main; press open-detected; shot d4-detected; /tmp/ax > $O/ax-detected.txt 2>&1; front; press tab-front-meet; sleep 3; front; shot d5-after-front
+press detected-back; shot d6-back; press open-settings; osascript -e "tell application \"System Events\" to set frontmost of process \"SwitchyMenuBar\" to true"; shot d3-open; killall FaceTime; sleep 3; pgrep -x FaceTime >> $O/health.txt; snap quit; open -a FaceTime; sleep 4; snap reopened; kill %1
 tail -5 "$S/core.err.log" > $O/core.err.txt
 for f in $O/*.png; do sips -Z 1600 $f >/dev/null; done; sw_vers > $O/os.txt

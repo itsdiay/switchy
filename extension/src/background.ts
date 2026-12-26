@@ -21,6 +21,8 @@ const BRIDGE_HTTP = `http://${DEFAULT_HOST}:${DEFAULT_PORT}`;
 const RECONNECT_ALARM = "switchy-reconnect";
 const CONNECT_TIMEOUT_MS = 5000;
 const COMMAND_TIMEOUT_MS = 2000;
+const CONTENT_SCRIPT = "dist/content.js";
+const INJECT_RETRY_MS = 5000;
 const WEB_LABELS: Record<WebCallApp, string> = { meet: "Google Meet", zoom: "Zoom Web", teams: "Teams Web" };
 
 let socket: WebSocket | null = null;
@@ -38,6 +40,8 @@ let refreshSequence = 0;
 let appliedRefresh = 0;
 let daemonCall: { tabId: number; startedAt: number | null; title: string | null } | null = null;
 const localCallStarts = new Map<number, number>();
+const injectBlockedUntil = new Map<number, number>();
+const injectingTabs = new Map<number, Promise<boolean>>();
 
 interface TabDomState {
   app?: WebCallApp;
@@ -122,6 +126,59 @@ async function sendToTab(tabId: number, message: unknown): Promise<unknown> {
   }
 }
 
+async function queryTab(tabId: number): Promise<{ responded: boolean; state: TabDomState | null }> {
+  try {
+    const state = (await chrome.tabs.sendMessage(tabId, { type: "meet.query" })) as TabDomState | null;
+    return { responded: true, state: state ?? null };
+  } catch {
+    return { responded: false, state: null };
+  }
+}
+
+function canInjectTab(tab: chrome.tabs.Tab): boolean {
+  if (!tab.id) return false;
+  if (tab.discarded || tab.status === "unloaded") return false;
+  return Date.now() >= (injectBlockedUntil.get(tab.id) ?? 0);
+}
+
+async function injectContentScript(tab: chrome.tabs.Tab): Promise<boolean> {
+  if (!tab.id) return false;
+  const pending = injectingTabs.get(tab.id);
+  if (pending) return pending;
+  if (!canInjectTab(tab)) return false;
+
+  const tabId = tab.id;
+  const attempt = Promise.resolve().then(async () => {
+    try {
+      await chrome.scripting.executeScript({
+        target: { tabId },
+        files: [CONTENT_SCRIPT],
+      });
+      injectBlockedUntil.delete(tabId);
+      return true;
+    } catch {
+      injectBlockedUntil.set(tabId, Date.now() + INJECT_RETRY_MS);
+      return false;
+    } finally {
+      injectingTabs.delete(tabId);
+    }
+  });
+  injectingTabs.set(tabId, attempt);
+  return attempt;
+}
+
+/** Reads call state from a matching tab, reinjecting the content script if it is gone. */
+async function readTabState(tab: chrome.tabs.Tab): Promise<TabDomState | null> {
+  if (!tab.id) return null;
+  const first = await queryTab(tab.id);
+  if (first.responded) return first.state;
+  if (!(await injectContentScript(tab))) return null;
+  const second = await queryTab(tab.id);
+  if (second.responded) return second.state;
+  injectBlockedUntil.set(tab.id, Date.now() + INJECT_RETRY_MS);
+  return null;
+}
+
 function publishState(state: MeetCallState | null, tabs: DetectedTab[]): void {
   lastState = state;
   lastTabs = tabs;
@@ -173,7 +230,7 @@ async function refreshFromTabs(onlyPublishChanges = false): Promise<void> {
   const detected: DetectedTab[] = [];
   for (const tab of tabs) {
     if (!tab.id) continue;
-    const state = (await sendToTab(tab.id, { type: "meet.query" })) as TabDomState | null;
+    const state = await readTabState(tab);
     const app = state?.app ?? matchWebAdapter(tab.url) ?? "meet";
     detected.push({
       tabId: tab.id,
@@ -612,11 +669,13 @@ chrome.runtime.onInstalled.addListener(() => {
   void chrome.alarms.create(RECONNECT_ALARM, { periodInMinutes: 0.5 });
   updateToolbar(true);
   void connect();
+  void refreshFromTabs();
 });
 
 chrome.runtime.onStartup.addListener(() => {
   updateToolbar(true);
   void connect();
+  void refreshFromTabs();
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
@@ -640,11 +699,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   return false;
 });
 
-chrome.tabs.onRemoved.addListener(() => {
+chrome.tabs.onRemoved.addListener((tabId) => {
+  injectBlockedUntil.delete(tabId);
+  injectingTabs.delete(tabId);
   void refreshFromTabs();
 });
 
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (changeInfo.status === "complete" || changeInfo.url) {
+    injectBlockedUntil.delete(tabId);
+  }
   if (
     (matchWebAdapter(tab.url) || lastTabs.some((item) => item.tabId === tabId)) &&
     (changeInfo.status === "complete" || changeInfo.url)
@@ -656,3 +720,4 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
 updateToolbar(true);
 void chrome.alarms.create(RECONNECT_ALARM, { periodInMinutes: 0.5 });
 void connect();
+void refreshFromTabs();

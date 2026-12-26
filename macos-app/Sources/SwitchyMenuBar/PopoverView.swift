@@ -4,20 +4,17 @@ struct PopoverView: View {
     @ObservedObject var model: AppModel
     @ObservedObject private var client: BridgeClient
     @State private var page: Page
-    /// What the person chose for the status section. Until then it opens only when something needs attention.
-    @State private var statusChoice: Bool?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     enum Page { case main, settings, detected }
 
     private let inWindow: Bool
 
-    init(model: AppModel, inWindow: Bool = false, page: Page = .main, statusOpen: Bool? = nil) {
+    init(model: AppModel, inWindow: Bool = false, page: Page = .main) {
         self.model = model
         client = model.client
         self.inWindow = inWindow
         _page = State(initialValue: page)
-        _statusChoice = State(initialValue: statusOpen)
     }
 
     var body: some View {
@@ -27,23 +24,16 @@ struct PopoverView: View {
                 switch page {
                 case .settings:
                     PopoverSettingsView(client: client, state: state, screenHeight: model.screenHeight(),
+                                        fix: { model.showSetup(for: $0) },
                                         openSetup: inWindow ? { model.showSetup() } : nil) { show(.main) }
                         .transition(slide(from: .trailing))
                 case .detected:
                     DetectedView(state: state, screenHeight: model.screenHeight(), bringToFront: model.bringToFront) { show(.main) }
                         .transition(slide(from: .trailing))
                 case .main:
-                    PopoverMainView(
-                        client: client, state: state,
-                        statusOpen: Binding(get: { statusChoice ?? (state.attention > 0) }, set: { statusChoice = $0 }),
-                        fix: { model.showSetup(for: $0) }, open: show
-                    )
-                    .transition(slide(from: .leading))
+                    PopoverMainView(client: client, state: state, fix: { model.showSetup(for: $0) }, open: show)
+                        .transition(slide(from: .leading))
                 }
-            }
-            .onChange(of: state.attention) { before, now in
-                // A new problem opens the section even if it was closed by hand.
-                if now > before { statusChoice = nil }
             }
         }
         .padding(12)
@@ -59,7 +49,6 @@ struct PopoverView: View {
         .background(WindowHiddenReader {
             endKeyTest()
             page = .main
-            statusChoice = nil
         })
         .preferredColorScheme(.dark)
         .onAppear {
@@ -86,7 +75,6 @@ struct PopoverView: View {
 struct PopoverMainView: View {
     var client: BridgeClient
     var state: PopoverState
-    @Binding var statusOpen: Bool
     var fix: (SetupItem) -> Void
     var open: (PopoverView.Page) -> Void
 
@@ -116,9 +104,14 @@ struct PopoverMainView: View {
             VStack(spacing: 6) {
                 hairline
                 VStack(spacing: 0) {
-                    detectedRow
-                    hairline.padding(.vertical, 4)
-                    StatusSection(state: state, isOpen: $statusOpen, fix: fix)
+                    appsRow
+                    if state.attention > 0 {
+                        hairline.padding(.vertical, 4)
+                        VStack(spacing: 0) {
+                            ForEach(state.problems) { HealthRowView(row: $0, fix: fix) }
+                        }
+                        .padding(.horizontal, 8)
+                    }
                 }
             }
         }
@@ -168,22 +161,29 @@ struct PopoverMainView: View {
             .padding(.horizontal, 8)
     }
 
-    private var detectedRow: some View {
+    private var appsRow: some View {
         Button {
             open(.detected)
         } label: {
             HStack(spacing: 10) {
                 GlyphView(glyph: .windows, size: 18).foregroundStyle(Palette.label(0.75))
-                Text("Detected apps & tabs").foregroundStyle(dead ? Palette.disabledInk : .white)
+                Text("Apps").foregroundStyle(dead ? Palette.disabledInk : .white)
                 Spacer(minLength: 0)
-                Text(state.detectedCount).foregroundStyle(secondary)
+                if let text = state.openAppsText {
+                    Text(text).foregroundStyle(secondary)
+                } else {
+                    HStack(spacing: 5) {
+                        ForEach(state.openApps) { CallAppIcon(app: $0, size: 20) }
+                    }
+                    .padding(.trailing, 4)
+                }
                 GlyphView(glyph: .chevron, size: 16).foregroundStyle(secondary).padding(.leading, -6)
             }
         }
         .buttonStyle(RowStyle())
         .disabled(dead)
-        .accessibilityLabel("Detected apps and tabs")
-        .accessibilityValue(state.detectedCount)
+        .accessibilityLabel("Apps")
+        .accessibilityValue(state.openAppsText ?? state.openApps.map(\.title).formatted() + " open")
         .accessibilityIdentifier("open-detected")
     }
 

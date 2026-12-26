@@ -59,7 +59,8 @@ struct PopoverState: Equatable {
     /// Said under the lists, or on its own when nothing is open.
     var detectedNote: String?
 
-    var attention: Int { health.filter { $0.dot == .problem }.count }
+    var problems: [HealthRow] { health.filter { $0.dot == .problem } }
+    var attention: Int { problems.count }
 
     var summary: String {
         if phase == .notRunning { return "Status unavailable" }
@@ -72,10 +73,20 @@ struct PopoverState: Equatable {
 
     var summaryDot: Dot { phase == .notRunning ? .unknown : attention > 0 ? .waiting : .good }
 
-    var detectedCount: String {
+    /// Every app that is open on the Mac or in a browser tab, once.
+    var openApps: [CallApp] {
+        var seen: Set<CallApp> = []
+        return (apps + tabs).map(\.app).filter { seen.insert($0).inserted }
+    }
+
+    /// Said in place of the icons when there are none, or too many to show.
+    var openAppsText: String? {
         if phase == .notRunning { return "Unknown" }
-        let count = apps.count + tabs.count
-        return count > 0 ? "\(count) open" : "None open"
+        switch openApps.count {
+        case 0: return "None open"
+        case 1...4: return nil
+        default: return "\(openApps.count) apps open"
+        }
     }
 
     init(snapshot: Snapshot?, connected: Bool, now: Date) {
