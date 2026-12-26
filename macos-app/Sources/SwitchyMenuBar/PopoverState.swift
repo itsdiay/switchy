@@ -78,10 +78,12 @@ struct PopoverState: Equatable {
 
     var summaryDot: Dot { phase == .notRunning ? .unknown : attention > 0 ? .waiting : .good }
 
-    /// Every app that is open on the Mac or in a browser tab, once.
+    /// Every app that is open on the Mac or in a browser tab, once. Those in a call or ringing come first.
     var openApps: [CallApp] {
+        let rows = apps + tabs
+        let busy = rows.filter { $0.status == .inCall || $0.status == .incoming }
         var seen: Set<CallApp> = []
-        return (apps + tabs).map(\.app).filter { seen.insert($0).inserted }
+        return (busy + rows).map(\.app).filter { seen.insert($0).inserted }
     }
 
     /// Said in place of the icons when there are none, or too many to show.
