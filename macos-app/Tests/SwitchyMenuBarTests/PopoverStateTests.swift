@@ -60,7 +60,8 @@ final class PopoverStateTests: XCTestCase {
         XCTAssertEqual(state("setup").summary, "4 items need attention")
         XCTAssertEqual(state("offline").summary, "Status unavailable")
         XCTAssertEqual(state("offline").attention, 0)
-        XCTAssertEqual(state("noext").problems.map(\.name), ["Browser extension"])
+        XCTAssertEqual(state("noext").problems().map(\.name), ["Browser extension"])
+        XCTAssertEqual(state("setup").problems(without: [.deck, .calendar]).map(\.item), [.browser, .access])
     }
 
     func testDetectedAppsAndTabs() {

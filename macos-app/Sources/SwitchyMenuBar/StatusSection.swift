@@ -26,6 +26,8 @@ struct StatusSection: View {
         }
         .padding(4)
         .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("system-status")
     }
 
     private var summary: some View {

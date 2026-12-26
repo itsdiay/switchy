@@ -50,6 +50,7 @@ final class AppModel: ObservableObject {
         if running {
             lastConnected = Date()
             connectedSince = connectedSince ?? Date()
+            rememberWhatWorks()
         } else {
             connectedSince = nil
         }
@@ -103,10 +104,22 @@ final class AppModel: ObservableObject {
         return facts
     }
 
-    /// Permissions that worked when setup was last finished. Losing one brings setup back.
+    /// What worked when setup was last finished, or has worked since. Losing a permission in it brings setup back.
     private var finishedWith: [String]? {
         get { UserDefaults.standard.stringArray(forKey: "setupFinishedWith") }
         set { UserDefaults.standard.set(newValue, forKey: "setupFinishedWith") }
+    }
+
+    /// Steps left out of a finished setup that have not worked since. The main screen does not ask for them.
+    var skipped: Set<SetupItem> {
+        guard let finishedWith else { return [] }
+        return Set(SetupItem.allCases).subtracting(finishedWith.compactMap(SetupItem.init))
+    }
+
+    private func rememberWhatWorks() {
+        guard let before = finishedWith else { return }
+        let added = facts().working.map(\.rawValue).filter { !before.contains($0) }
+        if !added.isEmpty { finishedWith = before + added }
     }
 
     func finishSetup() {

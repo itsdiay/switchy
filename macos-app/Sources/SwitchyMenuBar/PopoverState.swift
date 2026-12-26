@@ -7,6 +7,7 @@ struct PopoverState: Equatable {
     enum Dot: Equatable { case good, waiting, problem, unknown }
 
     struct HealthRow: Equatable, Identifiable {
+        var item: SetupItem
         var glyph: Glyph
         var name: String
         var text: String
@@ -59,8 +60,12 @@ struct PopoverState: Equatable {
     /// Said under the lists, or on its own when nothing is open.
     var detectedNote: String?
 
-    var problems: [HealthRow] { health.filter { $0.dot == .problem } }
-    var attention: Int { problems.count }
+    var attention: Int { problems().count }
+
+    /// The parts that need attention, without those the person chose to go without.
+    func problems(without skipped: Set<SetupItem> = []) -> [HealthRow] {
+        health.filter { $0.dot == .problem && !skipped.contains($0.item) }
+    }
 
     var summary: String {
         if phase == .notRunning { return "Status unavailable" }
@@ -101,10 +106,10 @@ struct PopoverState: Equatable {
             cameraDetail = "Offline"
             context = "Trying to reconnect"
             health = [
-                HealthRow(glyph: .streamDeck, name: "Stream Deck plugin", text: "Unknown", dot: .unknown),
-                HealthRow(glyph: .extensionPiece, name: "Browser extension", text: "Unknown", dot: .unknown),
-                HealthRow(glyph: .calendarLine, name: "Calendar", text: "Unknown", dot: .unknown),
-                HealthRow(glyph: .accessibility, name: "Accessibility", text: "Unknown", dot: .unknown),
+                HealthRow(item: .deck, glyph: .streamDeck, name: "Stream Deck plugin", text: "Unknown", dot: .unknown),
+                HealthRow(item: .browser, glyph: .extensionPiece, name: "Browser extension", text: "Unknown", dot: .unknown),
+                HealthRow(item: .calendar, glyph: .calendarLine, name: "Calendar", text: "Unknown", dot: .unknown),
+                HealthRow(item: .access, glyph: .accessibility, name: "Accessibility", text: "Unknown", dot: .unknown),
             ]
             detectedNote = "Switchy isn’t running"
             return
@@ -181,14 +186,14 @@ struct PopoverState: Equatable {
         }
         let checks = snapshot.health
         health = [
-            HealthRow(glyph: .streamDeck, name: "Stream Deck plugin",
+            HealthRow(item: .deck, glyph: .streamDeck, name: "Stream Deck plugin",
                       text: checks.plugin ? "Connected" : "Disconnected", dot: checks.plugin ? .good : .problem),
-            HealthRow(glyph: .extensionPiece, name: "Browser extension",
+            HealthRow(item: .browser, glyph: .extensionPiece, name: "Browser extension",
                       text: tab ?? (checks.extensionConnected ? "Installed" : "Not connected"),
                       dot: tab != nil || checks.extensionConnected ? .good : .problem),
-            HealthRow(glyph: .calendarLine, name: "Calendar", text: checks.calendar ? "Granted" : "Needs permission",
+            HealthRow(item: .calendar, glyph: .calendarLine, name: "Calendar", text: checks.calendar ? "Granted" : "Needs permission",
                       dot: checks.calendar ? .good : .problem, fix: checks.calendar ? nil : .calendar),
-            HealthRow(glyph: .accessibility, name: "Accessibility", text: checks.accessibility ? "Granted" : "Needs permission",
+            HealthRow(item: .access, glyph: .accessibility, name: "Accessibility", text: checks.accessibility ? "Granted" : "Needs permission",
                       dot: checks.accessibility ? .good : .problem, fix: checks.accessibility ? nil : .access),
         ]
 
