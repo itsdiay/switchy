@@ -94,6 +94,11 @@ enum Art {
         svg(off ? markOff : markOn, box: 128, size: size, template: false)
     }
 
+    /// The design's finer drawing of the mark, for sizes well above an icon.
+    static func largeMark(off: Bool, size: CGFloat) -> NSImage {
+        svg(off ? largeMarkOff : largeMarkOn, box: 128, size: size, template: false)
+    }
+
     /// The single-color logo from the design, used when the app is not installed.
     static func logo(_ app: CallApp, size: CGFloat) -> NSImage {
         let (color, place, path) = logoArt(app)
@@ -113,6 +118,8 @@ enum Art {
         return image
     }
 
+    private static let largeMarkOn = "<rect width=\"128\" height=\"128\" rx=\"28\" fill=\"#1D1D20\"/><rect x=\"1.5\" y=\"1.5\" width=\"125\" height=\"125\" rx=\"26.5\" fill=\"none\" stroke=\"#FFFFFF\" stroke-opacity=\"0.16\" stroke-width=\"3\"/><path d=\"M46 36H82A28 28 0 0 1 82 92H46A28 28 0 0 1 46 36ZM65 64a17 17 0 1 0 34 0a17 17 0 1 0 -34 0Z\" fill=\"#FFFFFF\" fill-rule=\"evenodd\"/>"
+    private static let largeMarkOff = "<rect width=\"128\" height=\"128\" rx=\"28\" fill=\"#1D1D20\"/><rect x=\"1.5\" y=\"1.5\" width=\"125\" height=\"125\" rx=\"26.5\" fill=\"none\" stroke=\"#FFFFFF\" stroke-opacity=\"0.16\" stroke-width=\"3\"/><path d=\"M46 36H82A28 28 0 0 1 82 92H46A28 28 0 0 1 46 36ZM29 64a17 17 0 1 0 34 0a17 17 0 1 0 -34 0Z\" fill=\"#9A9AA2\" fill-rule=\"evenodd\"/><circle cx=\"101\" cy=\"101\" r=\"21\" fill=\"#1D1D20\"/><circle cx=\"101\" cy=\"101\" r=\"14\" fill=\"#FFB224\"/>"
     private static let markOn = "<rect width=\"128\" height=\"128\" rx=\"32\" fill=\"#1D1D20\"/><rect x=\"1.5\" y=\"1.5\" width=\"125\" height=\"125\" rx=\"30.5\" fill=\"none\" stroke=\"#FFFFFF\" stroke-opacity=\"0.16\" stroke-width=\"3\"/><path d=\"M48 32H80A32 32 0 0 1 80 96H48A32 32 0 0 1 48 32ZM62 64a18 18 0 1 0 36 0a18 18 0 1 0 -36 0Z\" fill=\"#FFFFFF\" fill-rule=\"evenodd\"/>"
     private static let markOff = "<rect width=\"128\" height=\"128\" rx=\"32\" fill=\"#1D1D20\"/><rect x=\"1.5\" y=\"1.5\" width=\"125\" height=\"125\" rx=\"30.5\" fill=\"none\" stroke=\"#FFFFFF\" stroke-opacity=\"0.16\" stroke-width=\"3\"/><path d=\"M48 32H80A32 32 0 0 1 80 96H48A32 32 0 0 1 48 32ZM30 64a18 18 0 1 0 36 0a18 18 0 1 0 -36 0Z\" fill=\"#9A9AA2\" fill-rule=\"evenodd\"/><circle cx=\"101\" cy=\"101\" r=\"31\" fill=\"#1D1D20\"/><circle cx=\"101\" cy=\"101\" r=\"21\" fill=\"#FFB224\"/>"
 

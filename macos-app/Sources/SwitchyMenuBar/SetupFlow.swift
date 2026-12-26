@@ -226,7 +226,7 @@ struct SetupFlow: Equatable {
         case (.access, .stuck):
             return Page(title: "Remove SwitchyWatcher, then add it back",
                         text: "macOS sometimes holds on to an older copy of SwitchyWatcher after an update.",
-                        steps: ["In the Accessibility list, select SwitchyWatcher and click the minus button.",
+                        steps: ["In the list, select SwitchyWatcher and click the minus button.",
                                 "Come back here and click Add it again."],
                         primary: "Add it again")
         case (.access, .ok):

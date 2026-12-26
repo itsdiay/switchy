@@ -1,5 +1,5 @@
 #!/bin/bash
-defaults read com.apple.universalaccess reduceTransparency > /tmp/rt.txt 2>&1; system_profiler SPDisplaysDataType >> /tmp/rt.txt 2>&1
+defaults write com.apple.universalaccess reduceTransparency -bool false > /tmp/rt.txt 2>&1; sudo defaults write /Users/runner/Library/Preferences/com.apple.universalaccess reduceTransparency -bool false >> /tmp/rt.txt 2>&1; sudo chown runner /Users/runner/Library/Preferences/com.apple.universalaccess.plist; killall cfprefsd; sleep 1; echo "import AppKit; print(\"reduce\", NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency)" > /tmp/r.swift; swift /tmp/r.swift >> /tmp/rt.txt 2>&1; system_profiler SPDisplaysDataType >> /tmp/rt.txt 2>&1
 # runs on the mac runner
 O=$PWD/e2e/w$(sw_vers -productVersion | cut -d. -f1); mkdir -p $O
 S="$HOME/Library/Application Support/Switchy"; mkdir -p "$S"
@@ -25,6 +25,15 @@ func walk(_ e: AXUIElement, _ d: Int) {
   print(String(repeating: " ", count: d) + s.joined(separator: " | "))
   if d < 14 { for c in (get(e, kAXChildrenAttribute) as? [AXUIElement]) ?? [] { walk(c, d + 1) } }
 }
+func press(_ e: AXUIElement, _ id: String, _ d: Int) -> Bool {
+  if get(e, "AXIdentifier") as? String == id { print(id, AXUIElementPerformAction(e, kAXPressAction as CFString).rawValue); return true }
+  return d < 14 && ((get(e, kAXChildrenAttribute) as? [AXUIElement]) ?? []).contains { press($0, id, d + 1) }
+}
+if CommandLine.arguments.count > 1 {
+  let id = CommandLine.arguments[1]
+  if !((get(AXUIElementCreateApplication(app.processIdentifier), kAXWindowsAttribute) as? [AXUIElement]) ?? []).contains(where: { press($0, id, 0) }) { print(id, "not found") }
+  exit(0)
+}
 for w in (get(AXUIElementCreateApplication(app.processIdentifier), kAXWindowsAttribute) as? [AXUIElement]) ?? [] { walk(w, 0) }
 A
 swiftc -o /tmp/ax /tmp/ax.swift
@@ -37,7 +46,7 @@ A
 swiftc -o /tmp/click /tmp/click.swift
 sleep 7
 shot() { sleep ${2:-2}; screencapture -x $O/$1.png; }
-press() { osascript -e "tell application \"System Events\" to tell process \"SwitchyMenuBar\" to click (first button of window 1 whose value of attribute \"AXIdentifier\" is \"$1\")" >> $O/press.txt 2>&1 || osascript -e "tell application \"System Events\" to tell process \"SwitchyMenuBar\" to perform action \"AXPress\" of (first UI element of entire contents of window 1 whose value of attribute \"AXIdentifier\" is \"$1\")" >> $O/press.txt 2>&1; }
+press() { /tmp/ax "$1" >> $O/press.txt 2>&1; }
 snap() { curl -s http://127.0.0.1:17890/v1/snapshot | python3 -c 'import json,sys; print("'$1'", json.load(sys.stdin)["health"])' >> $O/health.txt 2>&1; }
 cp /tmp/rt.txt $O/; shot w1-welcome 0; /tmp/ax > $O/ax-welcome.txt 2>&1; snap welcome
 ps -axo pid,ppid,command | grep -i -E "switchy|node " | grep -v grep > $O/ps.txt

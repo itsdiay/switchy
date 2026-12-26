@@ -13,7 +13,7 @@ struct SetupArt: View {
         case .item(.calendar): calendar.modifier(Lit(on: lit))
         case .item(.browser): browser.modifier(Lit(on: lit))
         case .item(.deck): deck
-        default: Image(nsImage: Art.mark(off: step == .down, size: 92))
+        default: Image(nsImage: Art.largeMark(off: step == .down, size: 92))
         }
     }
 
