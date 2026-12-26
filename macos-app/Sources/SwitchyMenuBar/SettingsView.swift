@@ -515,7 +515,6 @@ struct SettingsView: View {
         case "mic":
             if s.status == "in-call" {
                 if s.micMuted {
-                    if s.source == "meet" { return "meet-live" }
                     return "meet-live"
                 }
                 return s.source == "slack" ? "slack-live" : "meet-muted"

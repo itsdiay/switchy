@@ -160,10 +160,6 @@ private struct MainPopoverView: View {
     private var online: Bool { client.isOnline }
     private var snapshot: Snapshot? { online ? client.snapshot : nil }
 
-    private var secondary: Color {
-        contrast == .increased ? Color.white.opacity(0.92) : Design.secondary
-    }
-
     private var tertiary: Color {
         contrast == .increased ? Color.white.opacity(0.92) : Design.tertiary
     }

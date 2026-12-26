@@ -22,13 +22,13 @@ Keep SVG as the source of truth. The plugin loads SVG at runtime through `setIma
 
 ## Menu bar
 
-The SwiftUI popover is intentionally plain: dark background, 340px width, status pill, app badges, three controls, health rows, settings. Swap colors in `macos-app/Sources/SwitchyMenuBar/PopoverView.swift` after the visual system is final.
+The SwiftUI popover is 340px wide and uses native dark HUD vibrancy and SF Pro. Its main view contains the header, call status, Call / Mic / Camera controls, call context, and integration health. Settings slides in from the header button. Colors and shared components are in `macos-app/Sources/SwitchyMenuBar/DesignComponents.swift`.
 
-### App badges
+### App icons
 
-The popover shows a compact badge for every supported call app. An enabled source uses a brighter capsule; a disabled source is dimmed.
+The status pill, Start and Answer controls, and Settings show the relevant app's icon. Installed apps use their macOS icons; Google Meet and apps that are not installed use bundled icons from the design.
 
-| Badge | Setting | Surfaces |
+| App | Setting | Surfaces |
 | --- | --- | --- |
 | Meet | `sources.meet` | Google Meet in Dia |
 | Zoom | `sources.zoom` | Zoom desktop and Zoom Web |
@@ -39,18 +39,18 @@ The popover shows a compact badge for every supported call app. An enabled sourc
 | WhatsApp | `sources.whatsapp` | WhatsApp desktop |
 | Teams | `sources.teams` | Microsoft Teams desktop and Teams Web |
 
-The status pill uses the same app names: Google Meet, Zoom, Slack, FaceTime, Discord, Telegram, WhatsApp, Microsoft Teams.
+The status pill uses the same app names: Google Meet, Zoom, Slack huddle, FaceTime, Discord, Telegram, WhatsApp, Microsoft Teams. iPhone calls are labeled "iPhone call".
 
 ### Settings
 
-- Per-app enable/disable toggles for Meet, Zoom, Slack, FaceTime, Discord, Telegram, WhatsApp, and Teams
-- System mic fallback and Calendar join toggles
-- **Default call app** picker: Google Meet (default), Zoom, FaceTime, Slack, Discord, Microsoft Teams, WhatsApp, Telegram
-- Calendar lookahead stepper
-- Test Key States preview
+- Per-app enable/disable toggles for Meet, Zoom, Teams, Slack, FaceTime, Discord, Telegram, and WhatsApp
+- System mic fallback and Show Join before a meeting toggles
+- **Default call app** picker, listing only enabled apps
+- Calendar lookahead choices: 5, 10, 15, or 30 minutes
+- Test key states: Start, Join, Incoming, In call
 
-When Smart Call is idle and Calendar has no joinable meeting, Switchy launches the selected Default call app.
+When Smart Call is idle and Calendar has no joinable meeting, Switchy starts the selected Default call app.
 
 ## Preview
 
-Enable **Test Key States preview** in the menu bar popover to cycle Stream Deck art without a live call. Preview scenes include idle, Meet, FaceTime, Slack, Zoom, Discord, and Teams.
+Choose a tab under **Test key states** in Settings to show that state on the Stream Deck. Press **Incoming** again to cycle through the apps. Testing ends when Settings or the popover closes.

@@ -295,37 +295,3 @@ extension Snapshot {
         return enabled.first
     }
 }
-
-enum PreviewScene: String, CaseIterable, Identifiable {
-    case idle
-    case idleSystemMuted = "idle-system-muted"
-    case meetLive = "meet-live"
-    case meetMuted = "meet-muted"
-    case incomingFaceTime = "incoming-facetime"
-    case incomingSlack = "incoming-slack"
-    case incomingZoom = "incoming-zoom"
-    case faceTimeLive = "facetime-live"
-    case slackLive = "slack-live"
-    case zoomLive = "zoom-live"
-    case discordLive = "discord-live"
-    case teamsLive = "teams-live"
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .idle: return "Idle"
-        case .idleSystemMuted: return "System muted"
-        case .meetLive: return "Meet live"
-        case .meetMuted: return "Meet muted"
-        case .incomingFaceTime: return "Incoming FaceTime"
-        case .incomingSlack: return "Incoming Slack"
-        case .incomingZoom: return "Incoming Zoom"
-        case .faceTimeLive: return "FaceTime live"
-        case .slackLive: return "Slack live"
-        case .zoomLive: return "Zoom live"
-        case .discordLive: return "Discord live"
-        case .teamsLive: return "Teams live"
-        }
-    }
-}

@@ -29,6 +29,7 @@ final class WindowObserverView: NSView {
     private var observers: [NSObjectProtocol] = []
     private var visibility: NSKeyValueObservation?
     private var closed = false
+    private var timer: Timer?
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
@@ -59,6 +60,13 @@ final class WindowObserverView: NSView {
         observers.append(center.addObserver(forName: NSWindow.didBecomeKeyNotification, object: window, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.checkVisibility() }
         })
+        // MenuBarExtra can hide its window without closing it or notifying SwiftUI.
+        let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.checkVisibility() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+
         visibility = window.observe(\.isVisible, options: [.new]) { [weak self] _, _ in
             DispatchQueue.main.async { self?.checkVisibility() }
         }
@@ -87,10 +95,13 @@ final class WindowObserverView: NSView {
         observers.removeAll()
         visibility?.invalidate()
         visibility = nil
+        timer?.invalidate()
+        timer = nil
         observedWindow = nil
     }
 
     deinit {
+        timer?.invalidate()
         for observer in observers {
             NotificationCenter.default.removeObserver(observer)
         }
