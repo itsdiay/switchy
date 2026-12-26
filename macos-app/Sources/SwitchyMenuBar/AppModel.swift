@@ -187,5 +187,7 @@ final class AppModel: ObservableObject {
         hosting.safeAreaRegions = []
         hosting.sizingOptions = .preferredContentSize
         window.contentViewController = hosting
+        // The window only takes the view's size later, which would leave a new window off center.
+        window.setContentSize(hosting.view.fittingSize)
     }
 }

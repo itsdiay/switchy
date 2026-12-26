@@ -97,8 +97,12 @@ struct SetupView: View {
     private var rows: some View {
         VStack(spacing: 0) {
             ForEach(SetupItem.allCases) { item in
-                if item != .access { Rectangle().fill(Color.white.opacity(0.12)).frame(height: 0.5) }
-                row(item).frame(height: flow.step == .review ? 62 : flow.step == .done ? 42 : 46)
+                let line: CGFloat = item == .access ? 0 : 1
+                // Whole-point heights, so no line falls between pixels and disappears.
+                row(item)
+                    .frame(height: flow.step == .review ? 62 : flow.step == .done ? 42 : 46)
+                    .padding(.top, line)
+                    .overlay(alignment: .top) { Rectangle().fill(Color.white.opacity(0.12)).frame(height: line / 2) }
             }
         }
     }

@@ -402,6 +402,26 @@ func handleCommand(_ command: String) {
     }
 }
 
+/// macOS judges a helper by the program that started it, which is node for the background service.
+/// This starts the helper again in the same process as its own program, so the permission given to
+/// SwitchyWatcher is the one that counts. It only returns if macOS no longer offers this.
+func standForItself() {
+    let mark = "SWITCHY_WATCHER_STANDS_ALONE"
+    guard getenv(mark) == nil, let path = Bundle.main.executablePath,
+          let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility_spawnattrs_setdisclaim")
+    else { return }
+    typealias Disclaim = @convention(c) (UnsafeMutablePointer<posix_spawnattr_t?>, Int32) -> Int32
+    var attributes: posix_spawnattr_t?
+    posix_spawnattr_init(&attributes)
+    defer { posix_spawnattr_destroy(&attributes) }
+    posix_spawnattr_setflags(&attributes, Int16(POSIX_SPAWN_SETEXEC))
+    guard unsafeBitCast(symbol, to: Disclaim.self)(&attributes, 1) == 0 else { return }
+    setenv(mark, "1", 1)
+    posix_spawn(nil, path, nil, &attributes, CommandLine.unsafeArgv, _NSGetEnviron().pointee)
+}
+
+standForItself()
+
 if CommandLine.arguments.contains("--check-accessibility") {
     print(AX.trusted(prompt: false) ? "true" : "false")
     exit(0)
