@@ -181,8 +181,11 @@ struct PopoverMainView: View {
                 if let text = state.openAppsText {
                     Text(text).foregroundStyle(secondary)
                 } else {
-                    HStack(spacing: 5) {
-                        ForEach(state.openApps) { CallAppIcon(app: $0, size: 20) }
+                    HStack(spacing: 8) {
+                        ForEach(state.openApps) { app in
+                            Image(nsImage: Art.plainLogo(app, size: 16))
+                                .opacity(state.isBusy(app) ? 0.95 : contrast == .increased ? 0.8 : 0.55)
+                        }
                     }
                     .padding(.trailing, 4)
                 }

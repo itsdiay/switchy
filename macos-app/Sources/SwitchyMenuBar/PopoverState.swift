@@ -80,10 +80,13 @@ struct PopoverState: Equatable {
 
     /// Every app that is open on the Mac or in a browser tab, once. Those in a call or ringing come first.
     var openApps: [CallApp] {
-        let rows = apps + tabs
-        let busy = rows.filter { $0.status == .inCall || $0.status == .incoming }
         var seen: Set<CallApp> = []
-        return (busy + rows).map(\.app).filter { seen.insert($0).inserted }
+        let open = (apps + tabs).map(\.app).filter { seen.insert($0).inserted }
+        return open.filter(isBusy) + open.filter { !isBusy($0) }
+    }
+
+    func isBusy(_ app: CallApp) -> Bool {
+        (apps + tabs).contains { $0.app == app && ($0.status == .inCall || $0.status == .incoming) }
     }
 
     /// Said in place of the icons when there are none, or too many to show.
