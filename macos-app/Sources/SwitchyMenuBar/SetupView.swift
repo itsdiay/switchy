@@ -113,6 +113,7 @@ struct SetupView: View {
             }
             .padding(24)
         }
+        .scrollIndicators(.never)
         .frame(minWidth: 540, idealWidth: 560, minHeight: 640, idealHeight: 720)
         .background(Color(red: 0.11, green: 0.11, blue: 0.12))
         .preferredColorScheme(.dark)
