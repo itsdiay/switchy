@@ -1,6 +1,5 @@
 import AppKit
 import Combine
-import EventKit
 import SwiftUI
 
 @MainActor
@@ -14,17 +13,14 @@ final class AppModel: ObservableObject {
 
     private enum Content { case setup, main }
 
-    private let watcher = AppWatcher()
-    private let calendar = CalendarReader()
     private var wizard: SetupWizard?
     private var window: NSWindow?
     private var windowClosed: AnyCancellable?
     private var pollTimer: Timer?
     private var started = false
-    private var cancellables = Set<AnyCancellable>()
-    private var wasTrusted = false
-    private var lastCalendarSend = Date.distantPast
-    private var calendarWasAllowed = false
+    private var connectedSince: Date?
+    private var lastWatcherCheck = Date.distantPast
+    private var restartedForAccess = false
     private var lastConnected = Date()
     private var launchDecisionPending = false
 
@@ -32,53 +28,55 @@ final class AppModel: ObservableObject {
         guard !started else { return }
         started = true
         lastConnected = Date()
-        wasTrusted = SetupPaths.appAccessibilityTrusted(prompt: false)
-        client.onConnect = { [weak self] in self?.sendCalendar() }
         client.start()
-        watcher.start()
-        NotificationCenter.default.publisher(for: .EKEventStoreChanged)
-            .debounce(for: .seconds(1), scheduler: RunLoop.main)
-            .sink { [weak self] _ in Task { @MainActor in self?.sendCalendar() } }
-            .store(in: &cancellables)
+        CalendarSync.shared.start()
         pollTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.refresh() }
         }
         refresh()
     }
 
-    private func sendCalendar() {
-        lastCalendarSend = Date()
-        if let feed = calendar.feed() { client.send(state: feed, type: "calendar.state") }
+    func askForAccess() {
+        restartedForAccess = false
+        SetupPaths.promptWatcherAccessibility()
     }
 
     func askForCalendar() {
-        Task {
-            await calendar.ask()
-            sendCalendar()
-            refresh()
-        }
+        CalendarSync.shared.requestAccess { [weak self] _ in self?.refresh() }
     }
 
     private func refresh() {
-        let trusted = SetupPaths.appAccessibilityTrusted(prompt: false)
-        if trusted != wasTrusted {
-            wasTrusted = trusted
-            watcher.restart()
-        }
-        // Calendar can also be switched on or off in System Settings, which sends no notice.
-        if Date().timeIntervalSince(lastCalendarSend) > 60 || (calendar.access == .allowed) != calendarWasAllowed {
-            calendarWasAllowed = calendar.access == .allowed
-            sendCalendar()
-        }
-
         let running = client.connected && client.snapshot != nil
-        if running { lastConnected = Date() }
+        if running {
+            lastConnected = Date()
+            connectedSince = connectedSince ?? Date()
+        } else {
+            connectedSince = nil
+        }
         let stopped = Date().timeIntervalSince(lastConnected) > 3
-        if launchDecisionPending, running || stopped {
+        // A service that just started needs a moment before it knows about Accessibility.
+        let settled = client.snapshot?.health.accessibility == true
+            || connectedSince.map { Date().timeIntervalSince($0) > 2 } ?? false
+        if launchDecisionPending, running && settled || stopped {
             launchDecisionPending = false
             showLaunchWindow()
         }
-        if let wizard, running || stopped { wizard.refresh(facts(), running: running) }
+        if let wizard, running || stopped {
+            wizard.refresh(facts(), running: running)
+            if running, wizard.flow.item == .access, wizard.flow.phase == .waiting { checkWatcher() }
+        }
+    }
+
+    /// The service's running helper can miss that SwitchyWatcher was just given permission. Starting it again picks it up.
+    private func checkWatcher() {
+        guard !restartedForAccess, Date().timeIntervalSince(lastWatcherCheck) > 3 else { return }
+        lastWatcherCheck = Date()
+        Task {
+            let trusted = await Task.detached { SetupPaths.watcherAccessibilityTrusted() }.value
+            guard trusted == true, client.snapshot?.health.accessibility != true, !restartedForAccess else { return }
+            restartedForAccess = true
+            SetupPaths.restartDaemon()
+        }
     }
 
     // MARK: Setup
@@ -87,10 +85,10 @@ final class AppModel: ObservableObject {
         let health = client.snapshot?.health
         var facts = SetupFlow.Facts()
         if health?.accessibility == true { facts.working.insert(.access) }
-        if health?.calendar == true { facts.working.insert(.calendar) }
+        if CalendarSync.shared.authorized { facts.working.insert(.calendar) }
         if health?.extensionConnected == true { facts.working.insert(.browser) }
         if health?.plugin == true { facts.working.insert(.deck) }
-        facts.calendarDenied = calendar.access == .denied
+        facts.calendarDenied = CalendarSync.shared.denied
         facts.streamDeckInstalled = SetupPaths.streamDeckApp != nil
         return facts
     }
@@ -114,10 +112,7 @@ final class AppModel: ObservableObject {
     }
 
     private func showLaunchWindow() {
-        var facts = facts()
-        // The helper needs a second to start before it reports the permission as working.
-        if wasTrusted { facts.working.insert(.access) }
-        if calendar.access == .allowed { facts.working.insert(.calendar) }
+        let facts = facts()
         if let finishedWith {
             let lost = finishedWith.compactMap(SetupItem.init).filter { $0.isPermission && !facts.working.contains($0) }
             if lost.isEmpty, client.connected { show(.main) } else { showSetup(SetupFlow(at: .review, facts: facts)) }

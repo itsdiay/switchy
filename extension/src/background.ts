@@ -4,6 +4,7 @@ import {
   encodeMessage,
   helloMessage,
   meetStateMessage,
+  commandMessage,
   parseMessage,
   type AggregatedState,
   type MeetCallState,
@@ -18,6 +19,7 @@ const RECONNECT_ALARM = "switchy-reconnect";
 const CONNECT_TIMEOUT_MS = 5000;
 
 let socket: WebSocket | null = null;
+let daemonSnapshot: AggregatedState | null = null;
 let token: string | null = null;
 let connection: PopupConnection = "connecting";
 let port: number | null = null;
@@ -196,6 +198,7 @@ async function tabForCommand(app?: WebCallApp): Promise<chrome.tabs.Tab | null> 
 }
 
 function receiveSnapshot(snapshot: AggregatedState): void {
+  daemonSnapshot = snapshot;
   if (snapshot.preview || !lastState?.inCall) return;
   const app = webCallApp(lastState);
   if (
@@ -421,6 +424,8 @@ async function readPopupState(refresh = true): Promise<PopupState> {
         ? "connected"
         : "disconnected";
   return {
+    preferredStartMuted: daemonSnapshot?.settings?.preferredStartMuted === true,
+    idle: daemonSnapshot ? daemonSnapshot.status !== "in-call" : true,
     connection: visibleConnection,
     port,
     tokenRejected,
@@ -435,6 +440,16 @@ async function handlePopupMessage(message: PopupRequest): Promise<PopupResponse>
     switch (message.type) {
       case "popup.state":
         break;
+      case "popup.toggleStartMute": {
+        if (!isConnected() || !socket) {
+          ok = false;
+          error = "Switchy is not connected.";
+          break;
+        }
+        socket.send(encodeMessage(commandMessage("toggleMic")));
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        break;
+      }
       case "popup.reconnect":
         await reconnectNow();
         ok = isConnected();
@@ -487,6 +502,8 @@ async function handlePopupMessage(message: PopupRequest): Promise<PopupResponse>
       port,
       tokenRejected,
       call: null,
+      preferredStartMuted: daemonSnapshot?.settings?.preferredStartMuted === true,
+      idle: true,
     };
     return { ok: false, state, error: "Could not read the extension state." };
   }

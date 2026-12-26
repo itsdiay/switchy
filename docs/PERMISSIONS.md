@@ -12,9 +12,9 @@ Switchy does not request Microphone or Camera capture. It only toggles mute/came
 
 If Calendar access is denied, Join Meeting falls back to the configured Default Call App. The default is Google Meet at `https://meet.google.com/new` in Dia.
 
-Both permissions belong to `Switchy.app`, and setup checks them live:
+Setup checks both permissions live:
 
-- **Calendar:** the app reads events with EventKit and sends them to the background service over the local socket (`calendar.state`). The service keeps the last events after the app quits. After a restart of the Mac or the service, open the app once so Join knows your meetings.
-- **Accessibility:** the app runs `SwitchyWatcher` itself, so macOS asks for and lists "Switchy". The background service also runs one, for when the app is closed. Only one of the two presses buttons: the app's, unless only the service's has permission.
+- **Calendar** belongs to `Switchy.app`. It reads events with EventKit, through the normal macOS Allow message, and saves them to `calendar-events.json` for the background service. The service uses that file for 10 minutes after the last update, so keep Switchy open for Join to know your meetings.
+- **Accessibility** belongs to the helper, listed as `SwitchyWatcher`. The app asks and checks through `launchd`, so macOS judges the helper itself and not the app that started it.
 
-Macs that already gave `node` Full Disk Access keep working. The service still reads `Calendar.sqlitedb` when the app has not sent any events. New setups never ask for Full Disk Access.
+Macs that already gave `node` Full Disk Access keep working: the service reads `Calendar.sqlitedb` when that file is missing or too old. New setups never ask for Full Disk Access.

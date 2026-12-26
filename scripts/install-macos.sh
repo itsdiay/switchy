@@ -20,8 +20,12 @@ mkdir -p "$SUPPORT" "$RUNTIME" "$HOME/Applications" "$HOME/Library/LaunchAgents"
 rm -rf "$RUNTIME/core" "$RUNTIME/protocol" "$SUPPORT/extension"
 mkdir -p "$RUNTIME/core"
 cp -R "$ROOT/core/dist/." "$RUNTIME/core/"
-cp "$ROOT/macos-app/Switchy.app/Contents/MacOS/SwitchyWatcher" "$RUNTIME/SwitchyWatcher"
-cp "$ROOT/macos-app/Switchy.app/Contents/MacOS/SwitchyAudio" "$RUNTIME/SwitchyAudio"
+# Replace via rename so a running helper keeps its old inode; overwriting in place
+# makes macOS kill later launches with "Code Signature Invalid".
+cp "$ROOT/macos-app/Switchy.app/Contents/MacOS/SwitchyWatcher" "$RUNTIME/SwitchyWatcher.new"
+mv -f "$RUNTIME/SwitchyWatcher.new" "$RUNTIME/SwitchyWatcher"
+cp "$ROOT/macos-app/Switchy.app/Contents/MacOS/SwitchyAudio" "$RUNTIME/SwitchyAudio.new"
+mv -f "$RUNTIME/SwitchyAudio.new" "$RUNTIME/SwitchyAudio"
 cp -R "$ROOT/extension" "$SUPPORT/extension"
 
 cat > "$SUPPORT/runtime.json" <<EOF

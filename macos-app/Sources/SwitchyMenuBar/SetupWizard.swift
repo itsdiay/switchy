@@ -53,8 +53,8 @@ final class SetupWizard: ObservableObject {
             if phase == .waiting {
                 SetupPaths.openSystemSettings("Privacy_Accessibility")
             } else {
-                // macOS adds Switchy to the list and offers to open System Settings.
-                _ = SetupPaths.appAccessibilityTrusted(prompt: true)
+                // macOS adds SwitchyWatcher, the helper that presses the buttons, to the list.
+                model.askForAccess()
                 flow.phase = .waiting
             }
             showsHint = true
@@ -155,7 +155,7 @@ struct SettingsHintView: View {
         HStack(spacing: 14) {
             Image(nsImage: Art.mark(off: true, size: 40)).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
-                Text("Turn on Switchy above").font(.system(size: 14, weight: .semibold))
+                Text("Turn on SwitchyWatcher above").font(.system(size: 14, weight: .semibold))
                 Text("This closes by itself when it’s on.").foregroundStyle(Palette.label(0.7))
             }
             Spacer(minLength: 0)

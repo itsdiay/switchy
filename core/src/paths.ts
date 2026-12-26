@@ -30,6 +30,10 @@ export function calendarDbPath(): string {
   return join(homedir(), "Library", "Group Containers", "group.com.apple.calendar", "Calendar.sqlitedb");
 }
 
+export function calendarCachePath(): string {
+  return join(appSupportDir(), "calendar-events.json");
+}
+
 export function streamDeckPluginDir(): string {
   return join(
     homedir(),

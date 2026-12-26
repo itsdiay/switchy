@@ -1,12 +1,26 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import {
   APPLE_EPOCH_OFFSET_SECONDS,
-  type CalendarEventRow,
   type MeetingCandidate,
 } from "@switchy/protocol";
-import { calendarDbPath } from "../paths";
+import { calendarCachePath, calendarDbPath } from "../paths";
 import { pickBestMeetingLink } from "./extract";
+
+export interface CalendarEventRow {
+  id: string;
+  title: string;
+  startMs: number;
+  endMs: number;
+  allDay: boolean;
+  cancelled: boolean;
+  declined: boolean;
+  calendar: string;
+  location: string;
+  notes: string;
+  url: string;
+  conferenceUrl: string;
+}
 
 export interface CalendarReadResult {
   ok: boolean;
@@ -256,11 +270,61 @@ export function selectJoinableMeeting(
   };
 }
 
+/** EventKit cache written by Switchy.app. Used first so Calendar works without Full Disk Access. */
+export const CALENDAR_CACHE_MAX_AGE_MS = 10 * 60 * 1000;
+
+export function readEventKitCache(
+  cachePath: string,
+  nowMs: number,
+): CalendarReadResult | null {
+  if (!existsSync(cachePath)) return null;
+  try {
+    const parsed = JSON.parse(readFileSync(cachePath, "utf8")) as {
+      authorized?: boolean;
+      updatedAt?: number;
+      events?: Array<Partial<CalendarEventRow>>;
+    };
+    if (parsed.authorized !== true || !Array.isArray(parsed.events)) return null;
+    const updatedAt = Number(parsed.updatedAt ?? 0);
+    const age = nowMs - updatedAt;
+    if (!Number.isFinite(updatedAt) || age > CALENDAR_CACHE_MAX_AGE_MS) {
+      return null;
+    }
+    const events = parsed.events.map((event) => ({
+      id: String(event.id ?? ""),
+      title: String(event.title ?? ""),
+      startMs: Number(event.startMs ?? 0),
+      endMs: Number(event.endMs ?? 0),
+      allDay: Boolean(event.allDay),
+      cancelled: Boolean(event.cancelled),
+      declined: Boolean(event.declined),
+      calendar: String(event.calendar ?? ""),
+      location: String(event.location ?? ""),
+      notes: String(event.notes ?? ""),
+      url: String(event.url ?? ""),
+      conferenceUrl: String(event.conferenceUrl ?? ""),
+    }));
+    return { ok: true, events };
+  } catch {
+    return null;
+  }
+}
+
 export function readNextMeeting(
   nowMs: number,
   lookaheadMinutes: number,
-  dbPath = calendarDbPath(),
+  dbPath?: string,
+  cachePath = calendarCachePath(),
 ): { ok: boolean; meeting: MeetingCandidate | null; error?: string } {
+  // An explicit database path (tests, overrides) skips the EventKit cache.
+  const cached = dbPath === undefined ? readEventKitCache(cachePath, nowMs) : null;
+  dbPath = dbPath ?? calendarDbPath();
+  if (cached) {
+    return {
+      ok: true,
+      meeting: selectJoinableMeeting(cached.events, nowMs, lookaheadMinutes),
+    };
+  }
   const result = readCalendarEvents(dbPath, nowMs, lookaheadMinutes);
   if (!result.ok) {
     return { ok: false, meeting: null, error: result.error };

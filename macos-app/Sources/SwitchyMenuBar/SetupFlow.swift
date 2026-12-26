@@ -220,15 +220,15 @@ struct SetupFlow: Equatable {
     private func page(for item: SetupItem) -> Page {
         switch (item, phase) {
         case (.access, .waiting):
-            return Page(title: "Turn on Switchy in the list",
-                        text: "System Settings is open at Accessibility. Find Switchy and turn on its switch.",
+            return Page(title: "Turn on SwitchyWatcher in the list",
+                        text: "System Settings is open at Accessibility. Find SwitchyWatcher, Switchy’s helper, and turn on its switch.",
                         primary: "Open Settings again", status: "Waiting for the switch", help: "It’s already on")
         case (.access, .stuck):
-            return Page(title: "Remove Switchy, then add it back",
-                        text: "macOS sometimes holds on to an older copy of Switchy after an update.",
-                        steps: ["In the Accessibility list, select Switchy and click the minus button.",
-                                "Come back here and click Add Switchy again."],
-                        primary: "Add Switchy again")
+            return Page(title: "Remove SwitchyWatcher, then add it back",
+                        text: "macOS sometimes holds on to an older copy of SwitchyWatcher after an update.",
+                        steps: ["In the Accessibility list, select SwitchyWatcher and click the minus button.",
+                                "Come back here and click Add it again."],
+                        primary: "Add it again")
         case (.access, .ok):
             return Page(title: "Your call buttons are ready",
                         text: "Switchy can now answer, mute and leave in your Mac call apps.", status: "Accessibility is on")
