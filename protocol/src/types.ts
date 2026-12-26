@@ -54,8 +54,14 @@ export type CommandName =
   | "updateSettings"
   | "setPreview";
 
-export type MeetCommandName = "toggleMic" | "toggleCamera" | "turnCameraOff" | "leaveCall";
-export type NativeCommandName = "toggleMic" | "toggleCamera" | "turnCameraOff" | "leaveCall" | "answerCall";
+export type MeetCommandName = "toggleMic" | "muteMic" | "toggleCamera" | "turnCameraOff" | "leaveCall";
+export type NativeCommandName =
+  | "toggleMic"
+  | "muteMic"
+  | "toggleCamera"
+  | "turnCameraOff"
+  | "leaveCall"
+  | "answerCall";
 
 export type MeetingProvider =
   | "meet"
@@ -162,7 +168,7 @@ export interface Settings {
   defaultCallApp: DefaultCallApp;
   previewKeyStates: boolean;
   previewScene: PreviewScene;
-  /** Idle Mute button choice: whether the next call should start muted. */
+  /** Mic key choice between calls: whether to mute the mic when the next call starts. */
   preferredStartMuted: boolean;
   /** Camera key choice between calls: whether to turn the camera off when the next call starts. */
   preferredStartCameraOff: boolean;
