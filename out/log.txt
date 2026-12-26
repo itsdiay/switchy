@@ -1,0 +1,85 @@
+Building for debugging...
+[0/21] /Users/runner/work/switchy/switchy/macos-app/.build/arm64-apple-macosx/debug/SwitchyPackageTests.derived/runner.swift
+[0/21] Write sources
+[2/21] Write SwitchyMenuBar-entitlement.plist
+[5/21] Write sources
+[5/21] Write SwitchyWatcher-entitlement.plist
+[5/21] Write SwitchyAudio-entitlement.plist
+[9/21] Write swift-version--79AA4F9932D1E87A.txt
+[11/36] Compiling SwitchyAudio main.swift
+[12/36] Emitting module SwitchyAudio
+[12/36] Write Objects.LinkFileList
+[13/36] Linking SwitchyAudio
+[14/36] Applying SwitchyAudio
+[16/36] Emitting module SwitchyMenuBar
+[17/40] Compiling SwitchyWatcher main.swift
+[18/40] Emitting module SwitchyWatcher
+[19/40] Compiling SwitchyWatcher AX.swift
+[19/40] Write Objects.LinkFileList
+[20/40] Linking SwitchyWatcher
+[21/40] Applying SwitchyWatcher
+[23/40] Compiling SwitchyMenuBar AppDelegate.swift
+[24/40] Compiling SwitchyMenuBar AppModel.swift
+[25/40] Compiling SwitchyMenuBar Art.swift
+[26/40] Compiling SwitchyMenuBar BridgeClient.swift
+[27/40] Compiling SwitchyMenuBar MainWindowView.swift
+[28/40] Compiling SwitchyMenuBar Models.swift
+[29/40] Compiling SwitchyMenuBar PopoverSettingsView.swift
+[30/40] Compiling SwitchyMenuBar PopoverState.swift
+[31/40] Compiling SwitchyMenuBar PopoverStyle.swift
+[32/40] Compiling SwitchyMenuBar PopoverView.swift
+[33/40] Compiling SwitchyMenuBar SetupPaths.swift
+[34/40] Compiling SwitchyMenuBar SetupView.swift
+[35/40] Compiling SwitchyMenuBar SwitchyMenuBarApp.swift
+[35/40] Write Objects.LinkFileList
+[36/40] Linking SwitchyMenuBar
+[37/40] Applying SwitchyMenuBar
+[39/43] Compiling SwitchyMenuBarTests BoardPicturesTests.swift
+[40/43] Emitting module SwitchyMenuBarTests
+[41/43] Compiling SwitchyMenuBarTests BoardFixtures.swift
+[42/44] Compiling SwitchyMenuBarTests PopoverStateTests.swift
+[43/46] Compiling SwitchyPackageTests runner.swift
+[44/46] Emitting module SwitchyPackageTests
+[44/46] Write Objects.LinkFileList
+[45/46] Linking SwitchyPackageTests
+Build complete! (28.66s)
+Test Suite 'All tests' started at 2026-12-26 09:44:49.332.
+Test Suite 'SwitchyPackageTests.xctest' started at 2026-12-26 09:44:49.333.
+Test Suite 'BoardPicturesTests' started at 2026-12-26 09:44:49.333.
+Test Case '-[SwitchyMenuBarTests.BoardPicturesTests testEveryBoardState]' started.
+Test Case '-[SwitchyMenuBarTests.BoardPicturesTests testEveryBoardState]' passed (12.536 seconds).
+Test Case '-[SwitchyMenuBarTests.BoardPicturesTests testMainWindowHugsThePopover]' started.
+Test Case '-[SwitchyMenuBarTests.BoardPicturesTests testMainWindowHugsThePopover]' passed (0.597 seconds).
+Test Suite 'BoardPicturesTests' passed at 2026-12-26 09:45:02.466.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 13.132 (13.133) seconds
+Test Suite 'PopoverStateTests' started at 2026-12-26 09:45:02.466.
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testCameraOutsideACallSaysHowTheNextOneStarts]' started.
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testCameraOutsideACallSaysHowTheNextOneStarts]' passed (0.001 seconds).
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testExtensionRowNamesTheTabOnlyForWebCalls]' started.
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testExtensionRowNamesTheTabOnlyForWebCalls]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testIPhoneCallIsNamedAndHasNoCamera]' started.
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testIPhoneCallIsNamedAndHasNoCamera]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testJoinCountsDownToTheMeeting]' started.
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testJoinCountsDownToTheMeeting]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testLongCallsShowHours]' started.
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testLongCallsShowHours]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testLosingTheDaemonHidesTheLastSnapshot]' started.
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testLosingTheDaemonHidesTheLastSnapshot]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testMissingPermissionsOfferAFix]' started.
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testMissingPermissionsOfferAFix]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testPressingATestTabAgainStepsThroughItsScenes]' started.
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testPressingATestTabAgainStepsThroughItsScenes]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testStartNamesTheDefaultApp]' started.
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testStartNamesTheDefaultApp]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testSwitchingOffTheDefaultMovesIt]' started.
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testSwitchingOffTheDefaultMovesIt]' passed (0.001 seconds).
+Test Suite 'PopoverStateTests' passed at 2026-12-26 09:45:02.471.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.004 (0.005) seconds
+Test Suite 'SwitchyPackageTests.xctest' passed at 2026-12-26 09:45:02.471.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 13.136 (13.138) seconds
+Test Suite 'All tests' passed at 2026-12-26 09:45:02.471.
+	 Executed 12 tests, with 0 failures (0 unexpected) in 13.136 (13.140) seconds
+◇ Test run started.
+↳ Testing Library Version: 124.4
+↳ Target Platform: arm64e-apple-macos14.0
+✔ Test run with 0 tests passed after 0.001 seconds.
