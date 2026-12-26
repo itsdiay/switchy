@@ -44,7 +44,7 @@ pnpm run build
 bash scripts/install-macos.sh
 ```
 
-Then Switchy opens a Setup Checklist. Follow the live rows for Accessibility, Full Disk Access, the Dia extension, and Stream Deck. Reopen `Switchy.app` from Spotlight or Finder anytime to bring that window back. After setup, that window has a Setup Checklist button.
+Then Switchy opens a Setup Checklist. Follow the live rows for Accessibility, Full Disk Access, the Dia extension, and Stream Deck. Reopen `Switchy.app` from Spotlight or Finder anytime to bring that window back. When setup is finished, it shows your call controls instead.
 
 Manual pieces:
 
