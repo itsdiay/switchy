@@ -96,6 +96,7 @@ export class ProcessNativeWatcher implements NativeWatcher {
           accessibilityTrusted: Boolean(parsed.accessibilityTrusted),
           incoming: parsed.incoming ?? null,
           active: parsed.active ?? null,
+          running: parsed.running,
           updatedAt: parsed.updatedAt || Date.now(),
         };
         this.onChange(this.state);

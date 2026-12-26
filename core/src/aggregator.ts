@@ -3,15 +3,18 @@ import type {
   CallApp,
   CallSource,
   CameraKeyState,
+  DetectedApp,
+  DetectedTab,
   HealthState,
   MeetCallState,
   MeetingCandidate,
+  NativeCallApp,
   NativeCallState,
   PreviewScene,
   Settings,
   SystemMicState,
 } from "@switchy/protocol";
-import { DEFAULT_SETTINGS, appLabel, webCallApp } from "@switchy/protocol";
+import { DEFAULT_SETTINGS, NATIVE_CALL_APPS, appLabel, webCallApp } from "@switchy/protocol";
 
 export interface AggregatorInput {
   meet: MeetCallState | null;
@@ -22,10 +25,29 @@ export interface AggregatorInput {
   nextMeeting: MeetingCandidate | null;
   now: number;
   callStartedAt: number | null;
+  /** Every open call tab the extension sees, not only the one with the call. */
+  tabs?: DetectedTab[];
 }
 
 function sourceEnabled(settings: Settings, app: CallApp): boolean {
   return settings.sources[app] !== false;
+}
+
+/** The open apps and call tabs of the sources that are switched on, busiest first. */
+function detectedCalls(input: AggregatorInput): AggregatedState["detected"] {
+  const { native, settings } = input;
+  const status = (app: NativeCallApp): DetectedApp["status"] =>
+    native?.incoming?.app === app ? "incoming" : native?.active?.app === app ? "in-call" : "idle";
+  const apps = NATIVE_CALL_APPS.map((app) => ({ app, status: status(app) })).filter(
+    // A call can also ring through macOS while its app is closed.
+    ({ app, status }) => sourceEnabled(settings, app) && (status !== "idle" || native?.running?.includes(app)),
+  );
+  const tabs = (input.tabs ?? [])
+    .filter((tab) => sourceEnabled(settings, tab.app))
+    .map((tab) => ({ ...tab, title: cleanWebTitle(tab.title, tab.app) || tab.title || appLabel(tab.app) }));
+  const order = ["incoming", "in-call", "lobby", "idle"];
+  const busiestFirst = (a: { status: string }, b: { status: string }) => order.indexOf(a.status) - order.indexOf(b.status);
+  return { apps: apps.sort(busiestFirst), tabs: tabs.sort(busiestFirst) };
 }
 
 /** Outside a call the camera key shows how the next call should start. */
@@ -39,6 +61,7 @@ function previewSnapshot(scene: PreviewScene, base: AggregatorInput): Aggregated
     health: base.health,
     settings: base.settings,
     nextMeeting: base.nextMeeting,
+    detected: detectedCalls(base),
     preview: true,
     updatedAt: now,
   };
@@ -129,7 +152,7 @@ function previewSnapshot(scene: PreviewScene, base: AggregatorInput): Aggregated
 }
 
 function livePreview(
-  common: Pick<AggregatedState, "health" | "settings" | "nextMeeting" | "preview" | "updatedAt">,
+  common: Pick<AggregatedState, "health" | "settings" | "nextMeeting" | "detected" | "preview" | "updatedAt">,
   source: CallApp,
   now: number,
   durationMs: number,
@@ -160,7 +183,7 @@ function livePreview(
 }
 
 function incomingPreview(
-  common: Pick<AggregatedState, "health" | "settings" | "nextMeeting" | "preview" | "updatedAt">,
+  common: Pick<AggregatedState, "health" | "settings" | "nextMeeting" | "detected" | "preview" | "updatedAt">,
   base: AggregatorInput,
   app: CallApp,
   label: string,
@@ -348,6 +371,7 @@ export function resolveState(input: AggregatorInput): AggregatedState {
     health: input.health,
     settings,
     nextMeeting,
+    detected: detectedCalls(input),
     preview: false,
     updatedAt: input.now,
   };

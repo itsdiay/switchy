@@ -1,5 +1,5 @@
 import type { WebCallApp } from "@switchy/protocol";
-import { adapterForUrl, adapterInCall, adapterTitle, readAdapterMuted, selectorsFor } from "./adapters";
+import { adapterForUrl, adapterInCall, adapterInLobby, adapterTitle, readAdapterMuted, selectorsFor } from "./adapters";
 import { queryFirst } from "./selectors";
 
 type CallCommand = "toggleMic" | "muteMic" | "toggleCamera" | "turnCameraOff" | "leaveCall";
@@ -7,6 +7,7 @@ type CallCommand = "toggleMic" | "muteMic" | "toggleCamera" | "turnCameraOff" | 
 interface CallDomState {
   app: WebCallApp;
   inCall: boolean;
+  lobby: boolean;
   micMuted: boolean;
   cameraOff: boolean;
   title: string;
@@ -28,6 +29,7 @@ function readState(): CallDomState | null {
   return {
     app,
     inCall: adapterInCall(app),
+    lobby: adapterInLobby(app),
     micMuted: micMuted ?? false,
     cameraOff: cameraOff ?? false,
     title: adapterTitle(app, document.title),

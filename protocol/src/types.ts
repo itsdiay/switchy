@@ -52,9 +52,10 @@ export type CommandName =
   | "leaveCall"
   | "answerCall"
   | "updateSettings"
-  | "setPreview";
+  | "setPreview"
+  | "focusTab";
 
-export type MeetCommandName = "toggleMic" | "muteMic" | "toggleCamera" | "turnCameraOff" | "leaveCall";
+export type MeetCommandName = "toggleMic" | "muteMic" | "toggleCamera" | "turnCameraOff" | "leaveCall" | "focusTab";
 export type NativeCommandName =
   | "toggleMic"
   | "muteMic"
@@ -108,6 +109,20 @@ export interface MeetCallState {
 
 export type WebCallState = MeetCallState;
 
+/** One open tab of a call app, whether or not a call is on in it. */
+export interface DetectedTab {
+  tabId: number;
+  app: WebCallApp;
+  title: string;
+  status: "idle" | "lobby" | "in-call";
+}
+
+/** One running desktop app that can hold a call. */
+export interface DetectedApp {
+  app: NativeCallApp;
+  status: SessionStatus;
+}
+
 export interface NativeIncoming {
   app: NativeCallApp;
   label: string;
@@ -129,6 +144,8 @@ export interface NativeCallState {
   accessibilityTrusted: boolean;
   incoming: NativeIncoming | null;
   active: NativeActiveCall | null;
+  /** Supported apps that are open. Older helpers do not send it. */
+  running?: NativeCallApp[];
   updatedAt: number;
 }
 
@@ -207,6 +224,7 @@ export interface AggregatedState {
   health: HealthState;
   settings: Settings;
   nextMeeting: MeetingCandidate | null;
+  detected: { apps: DetectedApp[]; tabs: DetectedTab[] };
   preview: boolean;
   updatedAt: number;
 }

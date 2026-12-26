@@ -94,6 +94,8 @@ jobs:
             };
             // Drawn without a design beside them.
             const appOnly = {
+              PopoverStates: "The app only. The design is the PopoverStates board on the canvas, and is not in the repo yet.",
+              IncomingByApp: "The app only.",
               MainWindow: "The app only. The window has no board; it holds the popover's content. macOS adds the window buttons.",
               Setup: "The app only. The design is on the canvas and not in the repo yet. macOS adds the window buttons.",
             };

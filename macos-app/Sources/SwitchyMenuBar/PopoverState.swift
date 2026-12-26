@@ -15,6 +15,29 @@ struct PopoverState: Equatable {
         var id: String { name }
     }
 
+    enum DetectedStatus: String {
+        case idle, lobby, incoming
+        case inCall = "in-call"
+
+        var title: String {
+            switch self {
+            case .idle: return "Idle"
+            case .lobby: return "Lobby"
+            case .incoming: return "Incoming"
+            case .inCall: return "In call"
+            }
+        }
+    }
+
+    struct DetectedRow: Equatable, Identifiable {
+        var id: String
+        var app: CallApp
+        var title: String
+        var detail: String?
+        var status: DetectedStatus
+        var tabId: Int?
+    }
+
     var phase: Phase
     var app: CallApp
     var status: String
@@ -31,6 +54,29 @@ struct PopoverState: Equatable {
     var context: String
     var contextDetail = ""
     var health: [HealthRow]
+    var apps: [DetectedRow] = []
+    var tabs: [DetectedRow] = []
+    /// Said under the lists, or on its own when nothing is open.
+    var detectedNote: String?
+
+    var attention: Int { health.filter { $0.dot == .problem }.count }
+
+    var summary: String {
+        if phase == .notRunning { return "Status unavailable" }
+        switch attention {
+        case 0: return "All systems ready"
+        case 1: return "1 item needs attention"
+        default: return "\(attention) items need attention"
+        }
+    }
+
+    var summaryDot: Dot { phase == .notRunning ? .unknown : attention > 0 ? .waiting : .good }
+
+    var detectedCount: String {
+        if phase == .notRunning { return "Unknown" }
+        let count = apps.count + tabs.count
+        return count > 0 ? "\(count) open" : "None open"
+    }
 
     init(snapshot: Snapshot?, connected: Bool, now: Date) {
         guard connected, let snapshot else {
@@ -49,6 +95,7 @@ struct PopoverState: Equatable {
                 HealthRow(glyph: .calendarLine, name: "Calendar", text: "Unknown", dot: .unknown),
                 HealthRow(glyph: .accessibility, name: "Accessibility", text: "Unknown", dot: .unknown),
             ]
+            detectedNote = "Switchy isn’t running"
             return
         }
 
@@ -133,6 +180,29 @@ struct PopoverState: Equatable {
             HealthRow(glyph: .accessibility, name: "Accessibility", text: checks.accessibility ? "Granted" : "Needs permission",
                       dot: checks.accessibility ? .good : .problem, fix: checks.accessibility ? nil : .access),
         ]
+
+        apps = (snapshot.detected?.apps ?? []).compactMap { item in
+            guard let app = CallApp(rawValue: item.app) else { return nil }
+            return DetectedRow(
+                id: "app-\(app.rawValue)", app: app, title: app == .teams ? "Teams" : app.title,
+                status: DetectedStatus(rawValue: item.status) ?? .idle
+            )
+        }
+        var seen: Set<CallApp> = []
+        tabs = (snapshot.detected?.tabs ?? []).compactMap { item in
+            guard let app = CallApp(rawValue: item.app) else { return nil }
+            let first = seen.insert(app).inserted
+            return DetectedRow(
+                id: "tab-\(app.rawValue)" + (first ? "" : "-\(item.tabId)"), app: app, title: item.title,
+                detail: app == .zoom ? "Zoom Web" : app == .teams ? "Teams Web" : app.title,
+                status: DetectedStatus(rawValue: item.status) ?? .idle, tabId: item.tabId
+            )
+        }
+        if !checks.extensionConnected {
+            detectedNote = "Connect the browser extension to see call tabs."
+        } else if apps.isEmpty && tabs.isEmpty {
+            detectedNote = "No call apps or tabs detected"
+        }
     }
 
     private static func clock(_ snapshot: Snapshot, now: Date) -> String {

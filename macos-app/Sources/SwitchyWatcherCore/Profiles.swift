@@ -10,6 +10,9 @@ public struct AppProfile {
     public let muteButtons: [String]
     public let cameraButtons: [String]
     public let leaveButtons: [String]
+
+    /// The app itself, without the macOS services that ring for FaceTime.
+    public var ownBundles: [String] { id == "facetime" ? ["com.apple.FaceTime"] : bundles }
 }
 
 public let notificationBundles = [

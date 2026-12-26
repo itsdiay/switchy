@@ -8,6 +8,7 @@ import {
   parseMessage,
   type AggregatedState,
   type CommandName,
+  type DetectedTab,
   type MeetCallState,
   type WebCallApp,
   webCallApp,
@@ -32,6 +33,7 @@ let tokenRejected = false;
 let connectionAttempt: Promise<void> | null = null;
 let detachConnection: (() => void) | null = null;
 let lastState: MeetCallState | null = null;
+let lastTabs: DetectedTab[] = [];
 let refreshSequence = 0;
 let appliedRefresh = 0;
 let daemonCall: { tabId: number; startedAt: number | null; title: string | null } | null = null;
@@ -40,6 +42,7 @@ const localCallStarts = new Map<number, number>();
 interface TabDomState {
   app?: WebCallApp;
   inCall: boolean;
+  lobby?: boolean;
   micMuted: boolean;
   cameraOff: boolean;
   title: string;
@@ -119,11 +122,12 @@ async function sendToTab(tabId: number, message: unknown): Promise<unknown> {
   }
 }
 
-function publishState(state: MeetCallState | null): void {
+function publishState(state: MeetCallState | null, tabs: DetectedTab[]): void {
   lastState = state;
+  lastTabs = tabs;
   updateToolbar();
   if (isConnected() && socket) {
-    socket.send(encodeMessage(meetStateMessage(state)));
+    socket.send(encodeMessage(meetStateMessage(state, tabs)));
   }
 }
 
@@ -166,9 +170,17 @@ async function refreshFromTabs(onlyPublishChanges = false): Promise<void> {
   const sequence = ++refreshSequence;
   const tabs = await matchingTabs();
   const states: MeetCallState[] = [];
+  const detected: DetectedTab[] = [];
   for (const tab of tabs) {
     if (!tab.id) continue;
     const state = (await sendToTab(tab.id, { type: "meet.query" })) as TabDomState | null;
+    const app = state?.app ?? matchWebAdapter(tab.url) ?? "meet";
+    detected.push({
+      tabId: tab.id,
+      app,
+      title: state?.title || tab.title || webAppTitle(app),
+      status: state?.inCall ? "in-call" : state?.lobby ? "lobby" : "idle",
+    });
     if (!state) continue;
     const callState = toCallState(tab, state);
     if (callState) states.push(callState);
@@ -184,8 +196,8 @@ async function refreshFromTabs(onlyPublishChanges = false): Promise<void> {
   }
   if (daemonCall && !active.has(daemonCall.tabId)) daemonCall = null;
   const next = pickBestState(states);
-  if (onlyPublishChanges && sameCallState(lastState, next)) return;
-  publishState(next);
+  if (onlyPublishChanges && sameCallState(lastState, next) && JSON.stringify(lastTabs) === JSON.stringify(detected)) return;
+  publishState(next, detected);
 }
 
 async function tabForCommand(app?: WebCallApp): Promise<chrome.tabs.Tab | null> {
@@ -311,7 +323,7 @@ function connect(): Promise<void> {
               tokenRejected = false;
               updateToolbar();
               settle();
-              if (lastState) current.send(encodeMessage(meetStateMessage(lastState)));
+              if (lastState) current.send(encodeMessage(meetStateMessage(lastState, lastTabs)));
               void refreshFromTabs();
               return;
             }
@@ -323,6 +335,10 @@ function connect(): Promise<void> {
             if (message.type === "ack") commandDone?.();
             if (message.type === "snapshot") {
               receiveSnapshot(message.snapshot);
+            }
+            if (message.type === "meet.command" && message.command === "focusTab") {
+              if (message.tabId !== undefined) void focusCallTab(message.tabId).catch(() => refreshFromTabs());
+              return;
             }
             if (message.type === "meet.command") {
               void tabForCommand(message.app).then((tab) => {
@@ -388,6 +404,21 @@ function reconnectNow(): Promise<void> {
     reconnecting = null;
   });
   return reconnecting;
+}
+
+async function bringToFront(tabId: number): Promise<void> {
+  const tab = await chrome.tabs.update(tabId, { active: true });
+  const windowId = tab?.windowId ?? (await chrome.tabs.get(tabId)).windowId;
+  const window = await chrome.windows.get(windowId);
+  await chrome.windows.update(
+    windowId,
+    window.state === "minimized" ? { state: "normal", focused: true } : { focused: true },
+  );
+}
+
+/** Asked for by the Mac app. Another browser's extension can get the same request, so check the tab. */
+async function focusCallTab(tabId: number): Promise<void> {
+  if (matchWebAdapter((await chrome.tabs.get(tabId)).url)) await bringToFront(tabId);
 }
 
 async function isTabInFront(tab: chrome.tabs.Tab): Promise<boolean> {
@@ -510,13 +541,7 @@ async function handlePopupMessage(message: PopupRequest): Promise<PopupResponse>
           error = "The call is no longer available.";
           break;
         }
-        const tab = await chrome.tabs.update(current.tabId, { active: true });
-        const windowId = tab?.windowId ?? (await chrome.tabs.get(current.tabId)).windowId;
-        const window = await chrome.windows.get(windowId);
-        await chrome.windows.update(
-          windowId,
-          window.state === "minimized" ? { state: "normal", focused: true } : { focused: true },
-        );
+        await bringToFront(current.tabId);
         break;
       }
       default:
@@ -621,7 +646,7 @@ chrome.tabs.onRemoved.addListener(() => {
 
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   if (
-    (matchWebAdapter(tab.url) || tabId === lastState?.tabId) &&
+    (matchWebAdapter(tab.url) || lastTabs.some((item) => item.tabId === tabId)) &&
     (changeInfo.status === "complete" || changeInfo.url)
   ) {
     void refreshFromTabs();

@@ -8,6 +8,7 @@ import {
   type AggregatedState,
   type ClientRole,
   type CommandMessage,
+  type DetectedTab,
   type MeetCallState,
   type MeetCommandName,
   type NativeCallState,
@@ -65,6 +66,7 @@ export class SwitchyBridge {
   private readonly cameraStartDelayMs: number;
   private settings: Settings;
   private meet: MeetCallState | null = null;
+  private tabs: DetectedTab[] = [];
   private native: NativeCallState | null = null;
   private pluginConnected = false;
   private extensionConnected = false;
@@ -275,6 +277,7 @@ export class SwitchyBridge {
 
     if (message.type === "meet.state" && session.role === "extension") {
       this.extensionConnected = true;
+      this.tabs = message.tabs ?? [];
       this.applyMeetState(message.state);
       return;
     }
@@ -319,6 +322,13 @@ export class SwitchyBridge {
         this.watcher.send("answerCall");
         this.sendToRole("watcher", { v: 1, type: "native.command", command: "answerCall" });
         break;
+      case "focusTab": {
+        const tab = this.tabs.find((item) => item.tabId === message.tabId);
+        if (tab) {
+          this.sendToRole("extension", { v: 1, type: "meet.command", command: "focusTab", app: tab.app, tabId: tab.tabId });
+        }
+        break;
+      }
       case "updateSettings":
         this.settings = mergeSettings(this.settings, message.settings);
         await saveSettings(this.settings);
@@ -528,6 +538,7 @@ export class SwitchyBridge {
     if (!this.extensionConnected) {
       if (this.meet?.inCall) this.droppedWebCall = { tabId: this.meet.tabId, url: this.meet.url };
       this.meet = null;
+      this.tabs = [];
     }
   }
 
@@ -566,6 +577,7 @@ export class SwitchyBridge {
       nextMeeting: this.nextMeeting,
       now: this.now(),
       callStartedAt: this.callStartedAt,
+      tabs: this.tabs,
     });
     this.lastSnapshot = snapshot;
     return snapshot;

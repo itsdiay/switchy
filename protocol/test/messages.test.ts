@@ -181,4 +181,11 @@ describe("extension and bridge message protocol", () => {
       ),
     ).toThrow(/native.state payload is invalid/);
   });
+
+  it("keeps valid detected tabs and drops the rest", () => {
+    const tab = { tabId: 3, app: "zoom", title: "Weekly sync", status: "lobby" };
+    const message = parseMessage(JSON.stringify({ v: 1, type: "meet.state", state: null, tabs: [tab, { ...tab, status: "odd" }, 4] }));
+    expect(message).toEqual({ v: 1, type: "meet.state", state: null, tabs: [tab] });
+    expect(parseMessage(JSON.stringify({ v: 1, type: "command", command: "focusTab", tabId: 3 }))).toMatchObject({ tabId: 3 });
+  });
 });

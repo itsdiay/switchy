@@ -24,10 +24,11 @@ struct NativeState: Codable {
     var accessibilityTrusted: Bool
     var incoming: Incoming?
     var active: ActiveCall?
+    var running: [String]
     var updatedAt: Double
 
     enum CodingKeys: String, CodingKey {
-        case accessibilityTrusted, incoming, active, updatedAt
+        case accessibilityTrusted, incoming, active, running, updatedAt
     }
 
     func encode(to encoder: Encoder) throws {
@@ -35,6 +36,7 @@ struct NativeState: Codable {
         try container.encode(accessibilityTrusted, forKey: .accessibilityTrusted)
         try container.encode(incoming, forKey: .incoming)
         try container.encode(active, forKey: .active)
+        try container.encode(running, forKey: .running)
         try container.encode(updatedAt, forKey: .updatedAt)
     }
 }
@@ -53,6 +55,13 @@ func notificationRoots() -> [AXUIElement] {
 
 func appRoots(_ profile: AppProfile) -> [AXUIElement] {
     profile.bundles.compactMap { AX.appElement(bundleId: $0) }
+}
+
+/// The supported apps that are open. Needs no permission.
+func runningApps() -> [String] {
+    profiles.filter { profile in
+        profile.ownBundles.contains { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty }
+    }.map(\.id)
 }
 
 func continuityLabel(in root: AXUIElement) -> String {
@@ -335,6 +344,7 @@ func publish() {
         accessibilityTrusted: trusted,
         incoming: incoming,
         active: active,
+        running: runningApps(),
         updatedAt: nowMs()
     )
     let encoder = JSONEncoder()

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adapterInCall } from "../src/adapters";
+import { adapterInCall, adapterInLobby } from "../src/adapters";
 import { isInCall, isMeetPrejoin } from "../src/selectors";
 
 interface FakeElement {
@@ -81,6 +81,23 @@ describe("Google Meet pre-join detection", () => {
   it("does not treat an Ask to join lobby as a call", () => {
     const lobby = fakeDocument([mic(false), camera(true), el("button", { "aria-label": "Ask to join" }, "Ask to join")]);
     expect(adapterInCall("meet", lobby)).toBe(false);
+  });
+
+  it("tells the lobby from a call and from an ended one", () => {
+    expect(adapterInLobby("meet", fakeDocument([mic(true), camera(true), el("button", {}, "Join now")]))).toBe(true);
+    expect(adapterInLobby("meet", fakeDocument([mic(false), camera(false), leave()]))).toBe(false);
+    expect(adapterInLobby("meet", fakeDocument([el("button", {}, "Rejoin")]))).toBe(false);
+  });
+
+  it.each(["zoom", "teams"] as const)("treats the %s screen before joining as a lobby, not a call", (app) => {
+    const controls = [el("button", { "aria-label": "Mute" }), el("button", { "aria-label": "Turn camera off" })];
+    const lobby = fakeDocument([...controls, el("button", {}, "Join now")]);
+    expect(adapterInCall(app, lobby)).toBe(false);
+    expect(adapterInLobby(app, lobby)).toBe(true);
+    const call = fakeDocument([...controls, el("button", {}, "Join now"), el("button", { "aria-label": "Leave" })]);
+    expect(adapterInCall(app, call)).toBe(true);
+    expect(adapterInLobby(app, call)).toBe(false);
+    expect(adapterInLobby(app, fakeDocument([el("button", {}, "Join")]))).toBe(false);
   });
 
   it("does not treat the waiting room as a call", () => {
