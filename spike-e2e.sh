@@ -60,7 +60,7 @@ A
 snap() { curl -s http://127.0.0.1:17890/v1/snapshot | python3 -c 'import json,sys; s=json.load(sys.stdin); print("'$1'", s["health"], s["detected"])' >> $O/health.txt 2>&1; }
 front() { osascript -e 'tell application "System Events" to get name of first process whose frontmost is true' >> $O/front.txt 2>&1; }
 snap start; open -a FaceTime; open -a TextEdit; sleep 5; snap facetime
-defaults write com.switchy.menubar setupFinishedWith -array; killall SwitchyMenuBar; sleep 1; open "$HOME/Applications/Switchy.app"; shot d1-problems 6
+defaults write com.switchy.menubar setupFinishedWith -array browser deck; killall SwitchyMenuBar; sleep 1; open "$HOME/Applications/Switchy.app"; shot d1-problems 6
 (cd core && node fake-extension.mjs > $O/ext.txt 2>&1) & 
 sleep 3; snap tabs; shot d2-main; press open-detected; shot d4-detected; /tmp/ax > $O/ax-detected.txt 2>&1; front; press tab-front-meet; sleep 3; front; shot d5-after-front
 press detected-back; shot d6-back; press open-settings; osascript -e "tell application \"System Events\" to set frontmost of process \"SwitchyMenuBar\" to true"; shot d3-open; killall FaceTime; sleep 3; pgrep -x FaceTime >> $O/health.txt; snap quit; open -a FaceTime; sleep 4; snap reopened; kill %1

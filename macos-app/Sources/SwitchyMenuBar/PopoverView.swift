@@ -31,7 +31,8 @@ struct PopoverView: View {
                     DetectedView(state: state, screenHeight: model.screenHeight(), bringToFront: model.bringToFront) { show(.main) }
                         .transition(slide(from: .trailing))
                 case .main:
-                    PopoverMainView(client: client, state: state, fix: { model.showSetup(for: $0) }, open: show)
+                    PopoverMainView(client: client, state: state, problems: state.problems(without: model.skipped),
+                                    fix: { model.showSetup(for: $0) }, open: show)
                         .transition(slide(from: .leading))
                 }
             }
@@ -75,6 +76,7 @@ struct PopoverView: View {
 struct PopoverMainView: View {
     var client: BridgeClient
     var state: PopoverState
+    var problems: [PopoverState.HealthRow]
     var fix: (SetupItem) -> Void
     var open: (PopoverView.Page) -> Void
 
@@ -105,12 +107,15 @@ struct PopoverMainView: View {
                 hairline
                 VStack(spacing: 0) {
                     appsRow
-                    if state.attention > 0 {
+                    if !problems.isEmpty {
                         hairline.padding(.vertical, 4)
                         VStack(spacing: 0) {
-                            ForEach(state.problems) { HealthRowView(row: $0, fix: fix) }
+                            ForEach(problems) { HealthRowView(row: $0, fix: fix) }
                         }
                         .padding(.horizontal, 8)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityLabel("Needs attention")
+                        .accessibilityIdentifier("needs-attention")
                     }
                 }
             }
