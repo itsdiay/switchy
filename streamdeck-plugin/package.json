@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "node ../scripts/bundle-plugin.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@switchy/protocol": "*",
