@@ -1,0 +1,41 @@
+{
+  "calls": {
+    "meet": {
+      "title": "Weekly sync",
+      "until": "2:30 PM",
+      "seconds": 1453
+    },
+    "zoomWeb": {
+      "title": "Design review",
+      "seconds": 754
+    },
+    "teamsWeb": {
+      "title": "Quarterly planning",
+      "seconds": 3127
+    },
+    "slack": {
+      "title": "#design",
+      "seconds": 312
+    },
+    "iphone": {
+      "caller": "Maya Chen",
+      "seconds": 96
+    }
+  },
+  "nextMeeting": {
+    "title": "Design review",
+    "startsAt": "2:30 PM",
+    "startsInMinutes": 8
+  },
+  "incoming": {
+    "caller": "Maya Chen"
+  },
+  "bridge": {
+    "port": 17890
+  },
+  "settings": {
+    "calendarLookaheadMinutes": 15,
+    "defaultCallApp": "meet"
+  },
+  "note": "All names and meetings are invented."
+}

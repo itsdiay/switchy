@@ -1,0 +1,210 @@
+[
+  {
+    "board": "Main.dc.html",
+    "title": "Popover and Stream Deck+, clickable",
+    "preview": "previews/Main.webp",
+    "route": "menu bar popover",
+    "role": "user",
+    "theme": "dark",
+    "viewport": "1240x760",
+    "flags": [],
+    "fixture": "fixtures.json",
+    "forcedBy": "fixture",
+    "steps": [],
+    "states": [],
+    "capture": "page"
+  },
+  {
+    "board": "PopoverStates.dc.html",
+    "title": "Popover states",
+    "preview": "previews/PopoverStates.webp",
+    "route": "menu bar popover",
+    "role": "user",
+    "theme": "dark",
+    "viewport": "1900x1010",
+    "flags": [],
+    "fixture": "fixtures.json",
+    "forcedBy": "fixture",
+    "steps": [],
+    "states": [
+      {
+        "label": "Meeting coming up, system mic muted",
+        "component": "Popover",
+        "props": {
+          "scenario": "sysmuted"
+        }
+      },
+      {
+        "label": "Nothing on, starts the default app",
+        "component": "Popover",
+        "props": {
+          "scenario": "free"
+        }
+      },
+      {
+        "label": "Incoming, iPhone call",
+        "component": "Popover",
+        "props": {
+          "scenario": "incoming-iphone"
+        }
+      },
+      {
+        "label": "In an iPhone call",
+        "component": "Popover",
+        "props": {
+          "scenario": "call-iphone"
+        }
+      },
+      {
+        "label": "In call, mic and camera on",
+        "component": "Popover",
+        "props": {
+          "scenario": "call"
+        }
+      },
+      {
+        "label": "In call, Zoom in the browser",
+        "component": "Popover",
+        "props": {
+          "scenario": "call-zoom-web"
+        }
+      },
+      {
+        "label": "Needs setup",
+        "component": "Popover",
+        "props": {
+          "scenario": "setup"
+        }
+      },
+      {
+        "label": "Not running",
+        "component": "Popover",
+        "props": {
+          "scenario": "offline"
+        }
+      }
+    ],
+    "capture": "page"
+  },
+  {
+    "board": "IncomingByApp.dc.html",
+    "title": "Incoming call, by app",
+    "preview": "previews/IncomingByApp.webp",
+    "route": "menu bar popover",
+    "role": "user",
+    "theme": "dark",
+    "viewport": "1900x1010",
+    "flags": [],
+    "fixture": "fixtures.json",
+    "forcedBy": "fixture",
+    "steps": [],
+    "states": [
+      {
+        "label": "facetime",
+        "component": "Popover",
+        "props": {
+          "scenario": "incoming"
+        }
+      },
+      {
+        "label": "meet",
+        "component": "Popover",
+        "props": {
+          "scenario": "incoming-meet"
+        }
+      },
+      {
+        "label": "zoom",
+        "component": "Popover",
+        "props": {
+          "scenario": "incoming-zoom"
+        }
+      },
+      {
+        "label": "teams",
+        "component": "Popover",
+        "props": {
+          "scenario": "incoming-teams"
+        }
+      },
+      {
+        "label": "slack",
+        "component": "Popover",
+        "props": {
+          "scenario": "incoming-slack"
+        }
+      },
+      {
+        "label": "discord",
+        "component": "Popover",
+        "props": {
+          "scenario": "incoming-discord"
+        }
+      },
+      {
+        "label": "telegram",
+        "component": "Popover",
+        "props": {
+          "scenario": "incoming-telegram"
+        }
+      },
+      {
+        "label": "whatsapp",
+        "component": "Popover",
+        "props": {
+          "scenario": "incoming-whatsapp"
+        }
+      }
+    ],
+    "capture": "page"
+  },
+  {
+    "board": "SettingsStates.dc.html",
+    "title": "Settings and default call app",
+    "preview": "previews/SettingsStates.webp",
+    "route": "menu bar popover, Settings",
+    "role": "user",
+    "theme": "dark",
+    "viewport": "1900x850",
+    "flags": [],
+    "fixture": "fixtures.json",
+    "forcedBy": "fixture",
+    "steps": [],
+    "states": [
+      {
+        "label": "Settings",
+        "component": "Popover",
+        "props": {
+          "scenario": "free",
+          "view": "settings"
+        }
+      },
+      {
+        "label": "Choosing the default call app",
+        "component": "Popover",
+        "props": {
+          "scenario": "free",
+          "view": "settings",
+          "menu": "open"
+        }
+      },
+      {
+        "label": "Default changed to Zoom",
+        "component": "Popover",
+        "props": {
+          "scenario": "free-zoom",
+          "view": "settings"
+        }
+      },
+      {
+        "label": "Testing in-call keys",
+        "component": "Popover",
+        "props": {
+          "scenario": "call-muted",
+          "view": "settings"
+        }
+      }
+    ],
+    "capture": "page"
+  }
+]

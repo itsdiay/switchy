@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Switchy, call active">
+<rect width="128" height="128" rx="32" fill="#1D1D20"></rect>
+<rect x="1.5" y="1.5" width="125" height="125" rx="30.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="3"></rect>
+<path d="M48 32H80A32 32 0 0 1 80 96H48A32 32 0 0 1 48 32ZM62 64a18 18 0 1 0 36 0a18 18 0 1 0 -36 0Z" fill="#FFFFFF" fill-rule="evenodd"></path>
+<circle cx="101" cy="101" r="31" fill="#1D1D20"></circle>
+<circle cx="101" cy="101" r="21" fill="#30D158"></circle>
+</svg>

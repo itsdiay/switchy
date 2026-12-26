@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stream Deck+ Comms page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 2500px; height: 600px; box-sizing: border-box; padding: 48px 60px; background: #26262A; color: #FFFFFF; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, sans-serif; display: grid; grid-template-columns: repeat(4, 560px); justify-content: space-between; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 18px"><span style="font-size: 17px; font-weight: 600; padding-left: 30px">Meeting coming up</span><dc-import name="Deck" scenario="sysmuted" hint-size="560px,440px"></dc-import></div>
+<div style="display: flex; flex-direction: column; gap: 18px"><span style="font-size: 17px; font-weight: 600; padding-left: 30px">Nothing on, Zoom is the default</span><dc-import name="Deck" scenario="free-zoom" hint-size="560px,440px"></dc-import></div>
+<div style="display: flex; flex-direction: column; gap: 18px"><span style="font-size: 17px; font-weight: 600; padding-left: 30px">Incoming Teams call</span><dc-import name="Deck" scenario="incoming-teams" hint-size="560px,440px"></dc-import></div>
+<div style="display: flex; flex-direction: column; gap: 18px"><span style="font-size: 17px; font-weight: 600; padding-left: 30px">In call, mic and camera off</span><dc-import name="Deck" scenario="call-muted" hint-size="560px,440px"></dc-import></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2500,"height":600}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

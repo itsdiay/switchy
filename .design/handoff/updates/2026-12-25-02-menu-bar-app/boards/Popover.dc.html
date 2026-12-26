@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Switchy menu bar popover</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+@keyframes ccPulse{from{transform:scale(1);opacity:.7}to{transform:scale(1.7);opacity:0}}
+.cc-pulse{animation:ccPulse 1.6s ease-out infinite}
+@media (prefers-reduced-motion: reduce){.cc-pulse{animation:none}}
+</style>
+</helmet>
+<div style="width: 340px; box-sizing: border-box; padding: 12px; border-radius: 22px; background: rgba(28,28,31,0.78); -webkit-backdrop-filter: blur(40px) saturate(1.8); backdrop-filter: blur(40px) saturate(1.8); box-shadow: inset 0 0 0 0.5px rgba(255,255,255,0.2), 0 0 0 0.5px rgba(0,0,0,0.6), 0 18px 50px rgba(0,0,0,0.45); color: #FFFFFF; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, sans-serif; font-size: 13px; line-height: 18px; -webkit-font-smoothing: antialiased">
+
+<sc-if value="{{isMain}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 9px; height: 32px; padding: 0 0 0 8px">
+<span style="flex: none; width: 22px; height: 22px"><dc-import name="Mark" state="{{markState}}" small="{{ true }}" hint-size="22px,22px"></dc-import></span>
+<span style="flex: 1 1 auto; font-size: 15px; font-weight: 600">Switchy</span>
+<button data-testid="open-settings" onClick="{{openSettings}}" aria-label="Settings" style="appearance: none; border: 0; flex: none; width: 32px; height: 32px; padding: 0; border-radius: 50%; background: rgba(255,255,255,0.08); color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M13.75 7h-10m10 0c0-1.796 1.45-3.25 3.25-3.25S20.25 5.204 20.25 7 18.8 10.25 17 10.25 13.75 8.796 13.75 7m6.5 10h-8m0 0c0 1.796-1.45 3.25-3.25 3.25S5.75 18.796 5.75 17m6.5 0c0-1.796-1.45-3.25-3.25-3.25S5.75 15.204 5.75 17m0 0h-2"></path></svg>
+</button>
+</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<div data-testid="call-status" role="status" style="flex: 1 1 auto; min-width: 0; height: 40px; box-sizing: border-box; padding: 0 14px 0 8px; border-radius: 999px; background: rgba(255,255,255,0.08); display: flex; align-items: center; gap: 10px">
+<sc-if value="{{idle}}" hint-placeholder-val="{{ true }}">
+<span aria-hidden="true" style="width: 8px; height: 8px; margin: 0 2px 0 8px; border-radius: 50%; background: {{idleDot}}"></span>
+</sc-if>
+<sc-if value="{{busy}}" hint-placeholder-val="{{ false }}">
+<span aria-hidden="true" style="position: relative; width: 24px; height: 24px; flex: none">
+<sc-if value="{{incoming}}" hint-placeholder-val="{{ false }}"><span class="cc-pulse" style="position: absolute; inset: 0; border-radius: 7px; box-shadow: 0 0 0 1.5px {{green}}"></span></sc-if>
+<span style="position: absolute; inset: 0"><dc-import name="AppIcon" app="{{appId}}" hint-size="24px,24px"></dc-import></span>
+</span>
+</sc-if>
+<span style="font-weight: 600; white-space: nowrap">{{status}}</span>
+<span style="color: rgba(235,235,245,0.8); white-space: nowrap">{{appName}}</span>
+<span style="margin-left: auto; color: rgba(235,235,245,0.66); white-space: nowrap; font-variant-numeric: tabular-nums">{{detail}}</span>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="3">
+<button data-testid="{{t.id}}" onClick="{{t.press}}" disabled="{{t.off}}" style="appearance: none; border: 0; margin: 0; height: 92px; padding: 12px; border-radius: 14px; background: {{t.bg}}; color: {{t.ink}}; font: inherit; text-align: left; display: flex; flex-direction: column; justify-content: space-between; cursor: {{t.cursor}}">
+<span aria-hidden="true" style="position: relative; width: {{t.box}}; height: {{t.box}}; border-radius: {{t.round}}; background: {{t.disc}}; color: #2A2A2E; font-size: 17px; font-weight: 700; display: flex; align-items: center; justify-content: center"><svg width="{{t.dim}}" height="{{t.dim}}" viewBox="0 0 24 24" style="display: block; transform: rotate({{t.turn}})"><path d="{{t.glyph}}" fill="{{t.fg}}" fill-rule="evenodd"></path></svg><sc-if value="{{t.icon}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; inset: 0"><dc-import name="AppIcon" app="{{t.icon}}" hint-size="30px,30px"></dc-import></span></sc-if>
+<sc-if value="{{t.badge}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; right: -9px; bottom: -2px; width: 18px; height: 18px; border-radius: 50%; background: {{t.badgeBg}}; box-shadow: 0 0 0 2.5px #2B3138; display: flex; align-items: center; justify-content: center"><svg width="11" height="11" viewBox="0 0 24 24"><path d="{{t.badgeGlyph}}" fill="{{t.badgeInk}}"></path></svg></span></sc-if></span>
+<span style="display: block">
+<span style="display: block; font-weight: 600; line-height: 17px">{{t.label}}</span>
+<span style="display: inline-block; font-size: 11px; line-height: 15px; color: {{t.sub}}; white-space: nowrap; background: {{t.chip}}; padding: {{t.pad}}; border-radius: 5px">{{t.state}}</span>
+</span>
+</button>
+</sc-for>
+</div>
+
+<div style="display: flex; justify-content: space-between; gap: 12px; padding: 2px 8px 0">
+<span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{context}}</span>
+<span style="flex: none; color: rgba(235,235,245,0.66); font-variant-numeric: tabular-nums">{{contextMeta}}</span>
+</div>
+
+<div style="height: 1px; margin: 0 8px; background: rgba(235,235,245,0.13)"></div>
+
+<div style="display: flex; flex-direction: column; padding: 0 8px 2px">
+<sc-for list="{{health}}" as="h" hint-placeholder-count="4">
+<div style="height: 32px; display: flex; align-items: center; gap: 10px">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" style="flex: none; color: rgba(235,235,245,0.75)"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="{{h.line}}"></path><path fill="currentColor" d="{{h.solid}}"></path></svg>
+<span style="white-space: nowrap">{{h.name}}</span>
+<sc-if value="{{h.text}}" hint-placeholder-val="{{ true }}"><span style="margin-left: auto; color: rgba(235,235,245,0.66); white-space: nowrap">{{h.text}}</span></sc-if>
+<sc-if value="{{h.fix}}" hint-placeholder-val="{{ false }}"><button data-testid="{{h.testid}}" style="appearance: none; border: 0; height: 24px; padding: 0 10px; border-radius: 999px; background: rgba(255,255,255,0.16); color: #FFFFFF; font: inherit; font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer; margin-left: auto">Needs permission</button></sc-if>
+<span aria-hidden="true" style="flex: none; width: 8px; height: 8px; border-radius: 50%; background: {{h.dot}}"></span>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isSettings}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 8px; height: 40px">
+<button data-testid="settings-back" onClick="{{closeSettings}}" aria-label="Back" style="appearance: none; border: 0; flex: none; width: 40px; height: 40px; padding: 0; border-radius: 50%; background: rgba(255,255,255,0.08); color: #FFFFFF; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" style="transform: scaleX(-1)"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="m10 15.992 3.292-3.291a.997.997 0 0 0 0-1.414L10 7.996"></path></svg>
+</button>
+<span style="font-size: 15px; font-weight: 600; padding-left: 4px">Settings</span>
+</div>
+
+<div style="display: flex; flex-direction: column; border-radius: 14px; background: rgba(255,255,255,0.06); padding: 4px 12px">
+<sc-for list="{{sources}}" as="r" hint-placeholder-count="9">
+<div style="min-height: 33px; display: flex; align-items: center; gap: 10px; border-top: 1px solid {{r.rule}}">
+<span aria-hidden="true" style="flex: none; width: 20px; height: 20px; display: flex; align-items: center; justify-content: center"><sc-if value="{{r.icon}}" hint-placeholder-val="{{ true }}"><span style="width: 20px; height: 20px"><dc-import name="AppIcon" app="{{r.icon}}" hint-size="20px,20px"></dc-import></span></sc-if><sc-if value="{{r.glyph}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24"><path d="{{r.glyph}}" fill="#D6D6DC" fill-rule="evenodd"></path></svg></sc-if></span>
+<span style="white-space: nowrap">{{r.name}}</span><span style="font-size: 11px; color: rgba(235,235,245,0.66); white-space: nowrap">{{r.note}}</span>
+<button data-testid="{{r.testid}}" role="switch" aria-checked="{{r.on}}" aria-label="{{r.name}}" onClick="{{r.flip}}" style="appearance: none; border: 0; margin-left: auto; flex: none; width: 42px; height: 20px; padding: 2px; border-radius: 999px; background: {{r.track}}; display: flex; justify-content: {{r.side}}; cursor: pointer"><span style="width: 24px; height: 16px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.3)"></span></button>
+</div>
+</sc-for>
+</div>
+
+<div style="position: relative; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 0 0 0 8px">
+<span>Default call app</span>
+<button data-testid="default-call-app" onClick="{{toggleMenu}}" aria-haspopup="menu" aria-expanded="{{menuOpen}}" aria-label="Default call app" style="appearance: none; border: 0; height: 30px; padding: 0 6px 0 6px; border-radius: 9px; background: rgba(255,255,255,0.14); color: #FFFFFF; font: inherit; font-weight: 500; display: flex; align-items: center; gap: 7px; white-space: nowrap; cursor: pointer">
+<span aria-hidden="true" style="flex: none; width: 18px; height: 18px"><dc-import name="AppIcon" app="{{defId}}" hint-size="18px,18px"></dc-import></span>
+<span>{{defName}}</span>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="m8 8.992 3.294-3.29a.993.993 0 0 1 1.414 0L16 8.991m0 6.003-3.293 3.291a.993.993 0 0 1-1.414 0L8 14.996"></path></svg>
+</button>
+</div>
+<span style="padding: 0 8px; font-size: 11px; line-height: 15px; color: rgba(235,235,245,0.7)">With no call or meeting, Smart Call starts one here.</span>
+<sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+<div role="menu" aria-label="Default call app" style="position: absolute; z-index: 5; right: 0; top: 35px; width: 214px; box-sizing: border-box; padding: 5px; border-radius: 12px; background: #323237; box-shadow: inset 0 0 0 0.5px rgba(255,255,255,0.22), 0 0 0 0.5px rgba(0,0,0,0.6), 0 12px 32px rgba(0,0,0,0.5)">
+<sc-for list="{{defs}}" as="d" hint-placeholder-count="8">
+<button data-testid="{{d.testid}}" role="menuitemradio" aria-checked="{{d.on}}" onClick="{{d.pick}}" style="appearance: none; border: 0; width: 100%; height: 28px; padding: 0 8px; border-radius: 7px; background: {{d.bg}}; color: #FFFFFF; font: inherit; display: flex; align-items: center; gap: 8px; text-align: left; cursor: pointer">
+<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" style="flex: none; opacity: {{d.tick}}"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M2.75 15.092 9 20.262 21.248 3.75"></path></svg>
+<span aria-hidden="true" style="flex: none; width: 18px; height: 18px"><dc-import name="AppIcon" app="{{d.id}}" hint-size="18px,18px"></dc-import></span>
+<span style="white-space: nowrap">{{d.name}}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 8px"><span>Show Join before a meeting</span><button data-testid="source-calendar" role="switch" aria-checked="{{calOn}}" aria-label="Show Join before a meeting" onClick="{{flipCal}}" style="appearance: none; border: 0; flex: none; width: 42px; height: 20px; padding: 2px; border-radius: 999px; background: {{calTrack}}; display: flex; justify-content: {{calSide}}; cursor: pointer"><span style="width: 24px; height: 16px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,0.3)"></span></button></div>
+<div role="group" aria-label="Minutes before a meeting" style="opacity: {{calDim}}; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 3px; border-radius: 999px; background: rgba(0,0,0,0.28)">
+<sc-for list="{{windows}}" as="w" hint-placeholder-count="4">
+<button data-testid="{{w.testid}}" disabled="{{calOff}}" onClick="{{w.pick}}" aria-pressed="{{w.on}}" style="appearance: none; border: 0; height: 28px; padding: 0; border-radius: 999px; background: {{w.bg}}; color: #FFFFFF; font: inherit; font-weight: 500; cursor: pointer">{{w.label}}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="padding: 0 8px">Test key states</span>
+<div style="border-radius: 14px; background: rgba(0,0,0,0.42); padding: 3px 3px 14px; display: flex; flex-direction: column; gap: 14px">
+<div role="group" aria-label="Call state to test" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr))">
+<sc-for list="{{tests}}" as="w" hint-placeholder-count="4">
+<button data-testid="{{w.testid}}" onClick="{{w.pick}}" aria-pressed="{{w.on}}" style="appearance: none; border: 0; height: 28px; padding: 0; border-radius: 11px; background: {{w.bg}}; color: #FFFFFF; font: inherit; font-weight: 500; cursor: pointer">{{w.label}}</button>
+</sc-for>
+</div>
+<div style="display: flex; justify-content: center; gap: 14px">
+<sc-for list="{{testKeys}}" as="k" hint-placeholder-count="3">
+<button onClick="{{k.press}}" aria-label="{{k.name}}" style="appearance: none; border: 0; padding: 0; width: 84px; height: 84px; border-radius: 13px; background: #000000; box-shadow: 0 0 0 1px rgba(255,255,255,0.14); cursor: pointer"><dc-import name="Key" k="{{k.k}}" look="{{look}}" hint-size="84px,84px"></dc-import></button>
+</sc-for>
+</div>
+</div>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"scenario":{"editor":"enum","options":["idle","free","free-zoom","sysmuted","incoming","incoming-iphone","incoming-meet","incoming-zoom","incoming-teams","incoming-slack","incoming-discord","incoming-telegram","incoming-whatsapp","call","call-zoom-web","call-iphone","call-muted","setup","offline"],"default":"idle"},"view":{"editor":"enum","options":["main","settings"],"default":"main"},"menu":{"editor":"enum","options":["closed","open"],"default":"closed"},"look":{"editor":"enum","options":["current","soft","icon","button","label"],"default":"button"},"s":{"editor":null},"onAct":{"editor":null},"$preview":{"width":340,"height":392}}'>
+class Component extends DCLogic {
+state = { s: null, view: null, menu: null, off: {}, win: 15 };
+start(n) {
+if (/^incoming-/.test(n)) return n === 'incoming-iphone' ? { call: 'incoming', app: 'facetime', via: 'iphone' } : { call: 'incoming', app: n.slice(9) };
+return {
+idle: { call: 'idle' },
+free: { call: 'idle', free: true },
+'free-zoom': { call: 'idle', free: true, def: 'zoom' },
+setup: { call: 'idle', free: true, broken: true },
+offline: { call: 'idle', offline: true },
+sysmuted: { call: 'idle', sys: true },
+incoming: { call: 'incoming', app: 'facetime' },
+call: { call: 'active', app: 'meet', secs: 1453 },
+'call-zoom-web': { call: 'active', app: 'zoom', via: 'web', secs: 754 },
+'call-iphone': { call: 'active', app: 'facetime', via: 'iphone', answered: true, secs: 96 },
+'call-muted': { call: 'active', app: 'slack', muted: true, camOff: true, secs: 312 }
+}[n] || { call: 'idle' };
+}
+step(prev, kind) {
+const s = { ...prev }, live = s.call === 'active', ring = s.call === 'incoming';
+if (kind === 'mic') { if (live) s.muted = !s.muted; else s.sys = !s.sys; }
+if (kind === 'cam' && live && s.via !== 'iphone') s.camOff = !s.camOff;
+if (kind === 'call') {
+if (live) { s.call = 'idle'; s.via = ''; }
+else {
+s.answered = ring; s.started = !ring && !!s.free; s.joined = !ring && !s.free;
+if (!ring) { s.app = s.free ? s.def || 'meet' : 'meet'; s.via = ''; }
+s.call = 'active'; s.muted = false; s.camOff = false; s.secs = 0;
+}
+}
+if (kind === 'test-start') { s.call = 'idle'; s.free = true; }
+if (kind === 'test-idle') { s.call = 'idle'; s.free = false; }
+if (kind === 'test-incoming') {
+const q = ['facetime', 'iphone', 'meet', 'zoom', 'teams', 'slack', 'discord', 'telegram', 'whatsapp'];
+const next = ring ? q[(q.indexOf(s.via === 'iphone' ? 'iphone' : s.app) + 1) % q.length] : q[0];
+s.app = next === 'iphone' ? 'facetime' : next; s.via = next === 'iphone' ? 'iphone' : ''; s.call = 'incoming';
+}
+if (kind === 'test-active' && !live) { s.answered = ring; s.started = s.joined = false; if (!ring) { s.app = 'meet'; s.via = ''; } s.call = 'active'; s.secs = 0; }
+if (kind.startsWith('def:')) s.def = kind.slice(4);
+return s;
+}
+act(kind) {
+if (this.props.onAct) return this.props.onAct(kind);
+this.setState({ s: this.step(this.state.s || this.start(this.props.scenario ?? 'idle'), kind) });
+}
+renderVals() {
+const mic = 'M11.999 2c-2.761 0-5 2.24-5 5v4a5.001 5.001 0 0 0 10 0V7a5 5 0 0 0-5-5M5.853 14.46a.997.997 0 1 0-1.678 1.08c1.124 1.74 3.271 4.04 6.824 4.41V21a1.001 1.001 0 0 0 2 0v-1.05c3.554-.37 5.701-2.67 6.825-4.41a.996.996 0 0 0-.295-1.38.996.996 0 0 0-1.383.3C17.107 16.06 15.2 18 11.999 18s-5.107-1.94-6.146-3.54';
+const micOff = 'M17 11c0 .53-.083 1.04-.236 1.52L8.106 3.86A5.001 5.001 0 0 1 17 7zM2.293 2.29a1 1 0 0 1 1.414 0l18 18c.391.39.391 1.03 0 1.42a1 1 0 0 1-1.414 0l-3.249-3.25A8.7 8.7 0 0 1 13 19.95V21c0 .55-.448 1-1 1s-1-.45-1-1v-1.05c-3.554-.37-5.701-2.67-6.825-4.41a.998.998 0 1 1 1.678-1.08C6.893 16.06 8.8 18 12 18c1.464 0 2.646-.4 3.599-.99l-1.482-1.48A5 5 0 0 1 7 11V8.41l-4.707-4.7a1.006 1.006 0 0 1 0-1.42';
+const cam = 'M2 6.995a3 3 0 0 1 3-3h8c1.657 0 3 1.341 3 3v1.38l3.106-1.552C20.436 6.159 22 7.128 22 8.615v6.77c0 1.486-1.564 2.455-2.894 1.778L16 15.623v1.38c0 1.647-1.343 3-3 3H5c-1.656 0-3-1.353-3-3zm14 6.385 4.001 2.004v-6.77l-4 2.005z';
+const camOff = 'M3.288 2.376a1.004 1.004 0 0 0-1.404-.16.99.99 0 0 0-.17 1.395l1.068 1.367A3 3 0 0 0 2 6.995v10.009c0 1.646 1.344 3 3 3h8c.473 0 .919-.12 1.317-.306l1.897 2.416a.99.99 0 0 0 1.403.173c.436-.345.511-.97.17-1.407zM7.096 3.995l9.236 11.788 2.774 1.38c1.33.677 2.894-.292 2.894-1.779v-6.77c0-1.486-1.564-2.455-2.894-1.791L16 8.376v-1.38c0-1.66-1.343-3-3-3zM16 13.38l4.001 2.004v-6.77l-4 2.005z';
+const phone = 'M6.001 3C4.382 3 2.91 4.34 3.131 6.12c.958 7.69 7.055 13.79 14.75 14.75 1.776.22 3.12-1.25 3.12-2.87v-1.31c0-1.33-.869-2.49-2.138-2.88l-1.531-.45a2.83 2.83 0 0 0-2.809.7c-.267.27-.61.29-.827.15a12 12 0 0 1-3.908-3.91c-.135-.21-.118-.56.149-.82a2.83 2.83 0 0 0 .708-2.81l-.459-1.53A3 3 0 0 0 7.312 3z';
+const cal = 'M8 2a1 1 0 0 1 1 1v1h6V3a1 1 0 0 1 2 0v1h1a3 3 0 0 1 3 3v2H3V7a3 3 0 0 1 3-3h1V3a1 1 0 0 1 1-1M3 18v-7h18v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3';
+const APP = {"meet": ["Google Meet", "Google Meet"], "zoom": ["Zoom", "Zoom"], "teams": ["Microsoft Teams", "Teams"], "slack": ["Slack huddle", "Slack huddle"], "facetime": ["FaceTime", "FaceTime"], "discord": ["Discord", "Discord"], "telegram": ["Telegram", "Telegram"], "whatsapp": ["WhatsApp", "WhatsApp"]};
+const plus = 'M12 4.75c.69 0 1.25.56 1.25 1.25v4.75H18a1.25 1.25 0 0 1 0 2.5h-4.75V18a1.25 1.25 0 0 1-2.5 0v-4.75H6a1.25 1.25 0 0 1 0-2.5h4.75V6c0-.69.56-1.25 1.25-1.25';
+const s = this.props.s || this.state.s || this.start(this.props.scenario ?? 'idle');
+const on = s.call === 'active', ring = s.call === 'incoming';
+const view = this.state.view || this.props.view || 'main';
+const app = s.via === 'iphone' ? ['iPhone call', 'iPhone call'] : APP[s.app] || APP.meet;
+const cell = s.via === 'iphone', dead = !!s.offline, free = !on && !ring && !!s.free, def = APP[s.def] ? s.def : 'meet';
+const secs = s.secs || 0, p = (n) => String(n).padStart(2, '0');
+const clock = (secs >= 3600 ? Math.floor(secs / 3600) + ':' + p(Math.floor(secs / 60) % 60) : Math.floor(secs / 60)) + ':' + p(secs % 60);
+const quiet = 'rgba(255,255,255,0.09)', soft = 'rgba(235,235,245,0.7)', red = '#4A1216';
+const tile = (kind, label, state, glyph, bg, fg, more) => ({ id: 'control-' + kind, label, state, glyph, bg, fg, ink: '#FFFFFF', sub: soft, turn: '0deg', off: false, cursor: 'pointer', press: () => this.act(kind), box: '24px', round: '50%', icon: '', badge: false, badgeBg: '#3FA864', badgeInk: '#06200F', badgeGlyph: phone, dim: 24, disc: 'transparent', chip: 'transparent', pad: '0', ...more });
+const look = this.props.look ?? 'button';
+const tone = (t, i) => {
+const k = i === 0 ? (on ? 'leave' : ring ? 'answer' : '') : on && (i === 1 ? s.muted : s.camOff && !cell) ? 'off' : '';
+if (!k || look === 'current') return t;
+const W = '#FFFFFF', g = k === 'answer', rest = { ...t, bg: quiet, ink: W, sub: soft };
+if (look === 'soft') return { ...rest, ...{ leave: { bg: '#8C3B40', fg: W, sub: W }, off: { bg: 'rgba(224,120,124,0.15)', fg: '#E08F92', sub: '#E3B4B6' }, answer: { bg: '#2F7549', fg: W, sub: W } }[k] };
+if (look === 'icon') return { ...rest, fg: g ? '#5FC987' : '#F0787C' };
+if (look === 'button' && g) return { ...rest, box: '30px', round: '8px', glyph: '', icon: s.app, badge: true };
+if (look === 'button') return { ...rest, box: '34px', dim: 19, disc: { leave: '#C8454B', off: 'rgba(240,110,115,0.24)', answer: '#3FA864' }[k], fg: { leave: W, off: '#FF9497', answer: '#06200F' }[k] };
+return { ...rest, fg: W, chip: g ? '#5FC987' : '#C0474D', sub: g ? '#06200F' : W, pad: '0 5px' };
+};
+const green = look === 'current' ? '#30D158' : look === 'soft' ? '#4E9A69' : '#5FC987';
+const tiles = [
+on ? tile('call', 'Leave', { meet: 'meeting', zoom: 'meeting', teams: 'meeting', slack: 'huddle' }[s.app] || 'call', phone, '#D2222A', '#FFFFFF', { sub: '#FFFFFF', turn: '135deg' })
+: ring ? tile('call', 'Answer', app[1], phone, '#30D158', '#05210D', { ink: '#05210D', sub: '#05210D' })
+: free ? tile('call', 'Start', APP[def][1], '', quiet, '#FFFFFF', { box: '30px', round: '8px', icon: def, badge: true, badgeBg: '#4DA8FF', badgeInk: '#04182B', badgeGlyph: plus })
+: tile('call', 'Join', 'in 8 min', cal, quiet, '#4DA8FF'),
+on ? (s.muted ? tile('mic', 'Mic', 'Muted', micOff, red, '#FF6B70', { sub: '#FFB3B5' }) : tile('mic', 'Mic', 'Unmuted', mic, quiet, '#FFFFFF'))
+: s.sys ? tile('mic', 'Mic', 'System muted', micOff, quiet, '#FFB224', { sub: '#FFC75C' }) : tile('mic', 'Mic', 'Unmuted', mic, quiet, '#FFFFFF'),
+on && !cell ? (s.camOff ? tile('cam', 'Camera', 'Off', camOff, red, '#FF6B70', { sub: '#FFB3B5' }) : tile('cam', 'Camera', 'On', cam, quiet, '#FFFFFF'))
+: tile('cam', 'Camera', 'Unavailable', cam, 'rgba(255,255,255,0.04)', '#77777F', { ink: '#A2A2AA', sub: '#A2A2AA', off: true, cursor: 'default' })
+].map(tone).map((t) => dead ? { ...t, state: 'Offline', off: true, cursor: 'default', bg: 'rgba(255,255,255,0.04)', fg: '#77777F', ink: '#A2A2AA', sub: '#A2A2AA' } : t);
+const good = '#30D158', warn = '#FFB224', bad = '#FF5A5F';
+const tab = on && (s.app === 'meet' || s.via === 'web') ? { meet: 'Meet tab', zoom: 'Zoom tab', teams: 'Teams tab' }[s.app] : '';
+const health = [
+{ name: 'Stream Deck plugin', text: s.broken ? 'Disconnected' : 'Connected', dot: s.broken ? bad : good, solid: '', line: 'M10.25 3.75h-3.3c-1.12 0-1.68 0-2.11.22-.37.19-.68.5-.872.87-.218.43-.218.99-.218 2.11v1.3h6.5zm3.5 12h6.5v1.3c0 1.12 0 1.68-.22 2.11-.19.37-.5.68-.87.87-.43.22-.99.22-2.11.22h-3.3zm-10-4h6.5v8.5h-3.3c-1.12 0-1.68 0-2.11-.22-.37-.19-.68-.5-.872-.87-.218-.43-.218-.99-.218-2.11zm10-8h3.3c1.12 0 1.68 0 2.11.22.37.19.68.5.87.87.22.43.22.99.22 2.11v5.3h-6.5z' },
+{ name: 'Browser extension', text: tab || 'Waiting for call', dot: tab ? good : warn, solid: '', line: 'M9.25 4.75h-3.5c-1.1 0-2 .9-2 2v10.5c0 1.1.9 2 2 2h12.5c1.1 0 2-.9 2-2v-2.5H20c-1.52 0-2.75-1.23-2.75-2.75S18.48 9.25 20 9.25h.25v-2.5c0-1.1-.9-2-2-2h-3.5V4.5c0-1.52-1.23-2.75-2.75-2.75S9.25 2.98 9.25 4.5z' },
+{ name: 'Calendar', text: s.broken ? '' : 'Granted', fix: !!s.broken, testid: 'fix-calendar', dot: s.broken ? bad : good, solid: '', line: 'M3.75 9.75h16.5m-12.5-5v-2m8.5 2v-2m-10.5 17.5h12.5c1.1 0 2-.895 2-2V6.75c0-1.105-.9-2-2-2H5.75c-1.1 0-2 .895-2 2v11.5c0 1.105.9 2 2 2' },
+{ name: 'Accessibility', text: s.broken ? '' : 'Granted', fix: !!s.broken, testid: 'fix-accessibility', dot: s.broken ? bad : good, line: 'M21.25 12a9.25 9.25 0 1 1-18.5 0 9.25 9.25 0 0 1 18.5 0', solid: 'M8.01 10.406a.74.74 0 0 1 .83-.65l.01.001c1.04.13 2.1.243 3.15.243s2.11-.113 3.15-.243h.01c.41-.052.78.239.83.65a.74.74 0 0 1-.65.838c-.85.107-1.71.19-2.56.234.14 1.654.78 2.938 2.02 4.258.28.302.27.777-.04 1.061a.75.75 0 0 1-1.06-.033c-.72-.768-1.28-1.547-1.68-2.384-.39.845-.96 1.633-1.74 2.404a.75.75 0 0 1-1.06-.007.754.754 0 0 1 0-1.06c1.3-1.281 1.88-2.565 2-4.239-.85-.044-1.71-.127-2.56-.234a.745.745 0 0 1-.65-.839m3.99-.906a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3' }
+];
+if (dead) health.forEach((h) => { h.text = 'Unknown'; h.fix = false; h.dot = '#77777F'; });
+const off = this.state.off;
+const seg = (x, cur, label, pick) => ({ testid: (typeof x === 'number' ? 'lookahead-' : 'test-') + x, label, on: x === cur, bg: x === cur ? 'rgba(235,235,245,0.26)' : 'transparent', pick });
+const callKey = on ? 'call-leave' : ring ? 'call-' + s.app : free ? 'start-' + def : 'call-join';
+const menu = (this.state.menu ?? this.props.menu) === 'open';
+const ids = Object.keys(APP), id_name = (id) => id === 'slack' ? 'Slack' : APP[id][0];
+return {
+isMain: view === 'main', isSettings: view === 'settings',
+openSettings: () => this.setState({ view: 'settings' }), closeSettings: () => this.setState({ view: 'main' }),
+idle: !on && !ring, busy: on || ring, incoming: ring,
+status: on ? 'In call' : ring ? 'Incoming call' : dead ? 'Switchy isn’t running' : 'No active call',
+appName: on || ring ? app[0] : '', detail: on ? clock : '',
+appId: APP[s.app] ? s.app : 'meet', markState: dead ? 'off' : 'idle', idleDot: dead ? '#FFB224' : 'rgba(235,235,245,0.45)', look, green,
+context: on ? (s.answered ? 'Maya Chen' : s.started ? 'New call' : s.app === 'slack' ? '#design' : s.app === 'meet' || s.app === 'zoom' || s.app === 'teams' ? (s.joined ? 'Design review' : 'Weekly sync') : 'Maya Chen') : ring ? 'Maya Chen' : dead ? 'Trying to reconnect' : s.broken ? 'Allow Calendar to see your meetings' : free ? 'No meeting in the next ' + this.state.win + ' min' : 'Design review',
+contextMeta: on ? (s.answered || s.started || !['meet', 'zoom', 'teams'].includes(s.app) ? '' : s.joined ? 'until 3:00 PM' : 'until 2:30 PM') : ring ? 'is calling' : dead || free ? '' : '2:30 PM',
+tiles, health,
+sources: [...ids, 'sys'].map((id, i) => ({
+name: id === 'sys' ? 'System mic fallback' : id === 'slack' ? 'Slack huddles' : APP[id][0],
+testid: 'source-' + id, note: { meet: 'Web', zoom: 'Desktop and web', teams: 'Desktop and web', facetime: 'and iPhone calls' }[id] || '',
+icon: id === 'sys' ? '' : id, glyph: id === 'sys' ? mic : '', on: !off[id], rule: i ? 'rgba(235,235,245,0.1)' : 'transparent', track: off[id] ? 'rgba(235,235,245,0.26)' : '#0A84FF', side: off[id] ? 'flex-start' : 'flex-end',
+flip: () => {
+const next = { ...off, [id]: !off[id] };
+this.setState({ off: next });
+const left = ids.filter((x) => !next[x]);
+if (id === def && next[id] && left.length) this.act('def:' + left[0]);
+}
+})),
+calOn: !off.calendar, calOff: !!off.calendar, calDim: off.calendar ? 0.45 : 1, calTrack: off.calendar ? 'rgba(235,235,245,0.26)' : '#0A84FF', calSide: off.calendar ? 'flex-start' : 'flex-end', flipCal: () => this.setState({ off: { ...off, calendar: !off.calendar } }),
+menuOpen: menu, toggleMenu: () => this.setState({ menu: menu ? 'closed' : 'open' }),
+defId: def, defName: id_name(def),
+defs: ids.filter((id) => !off[id]).map((id) => ({ id, testid: 'default-call-app-' + id, name: id_name(id), on: id === def, tick: id === def ? 1 : 0, bg: id === def ? 'rgba(255,255,255,0.12)' : 'transparent', pick: () => { this.act('def:' + id); this.setState({ menu: 'closed' }); } })),
+windows: [5, 10, 15, 30].map((n) => seg(n, this.state.win, n + ' min', () => this.setState({ win: n }))),
+tests: [['start', 'Start'], ['idle', 'Join'], ['incoming', 'Incoming'], ['active', 'In call']].map(([id, l]) => seg(id, free ? 'start' : s.call, l, () => this.act('test-' + id))),
+testKeys: [
+{ k: callKey, name: 'Call action', press: () => this.act('call') },
+{ k: on ? (s.muted ? 'mic-muted' : 'mic-on') : s.sys ? 'mic-sys' : 'mic-on', name: 'Mute mic', press: () => this.act('mic') },
+{ k: on && !cell ? (s.camOff ? 'cam-off' : 'cam-on') : 'cam-idle', name: 'Camera', press: () => this.act('cam') }
+]
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Popover states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 1900px; height: 1010px; box-sizing: border-box; overflow: hidden; background: #24405C; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, sans-serif; color: #FFFFFF">
+<div aria-hidden="true" style="position: absolute; left: -200px; top: 420px; width: 1300px; height: 1300px; border-radius: 50%; background: #2F5E7E"></div>
+<div aria-hidden="true" style="position: absolute; left: 700px; top: 560px; width: 1500px; height: 1500px; border-radius: 50%; background: #17293D"></div>
+<div style="position: relative; padding: 56px 64px; display: grid; grid-template-columns: repeat(4, 340px); column-gap: 137px; row-gap: 52px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 14px"><span style="font-size: 15px; font-weight: 600; padding-left: 12px">Meeting coming up, system mic muted</span><dc-import name="Popover" scenario="sysmuted" hint-size="340px,386px"></dc-import></div>
+<div style="display: flex; flex-direction: column; gap: 14px"><span style="font-size: 15px; font-weight: 600; padding-left: 12px">Nothing on, starts the default app</span><dc-import name="Popover" scenario="free" hint-size="340px,386px"></dc-import></div>
+<div style="display: flex; flex-direction: column; gap: 14px"><span style="font-size: 15px; font-weight: 600; padding-left: 12px">Incoming, iPhone call</span><dc-import name="Popover" scenario="incoming-iphone" hint-size="340px,386px"></dc-import></div>
+<div style="display: flex; flex-direction: column; gap: 14px"><span style="font-size: 15px; font-weight: 600; padding-left: 12px">In an iPhone call</span><dc-import name="Popover" scenario="call-iphone" hint-size="340px,386px"></dc-import></div>
+<div style="display: flex; flex-direction: column; gap: 14px"><span style="font-size: 15px; font-weight: 600; padding-left: 12px">In call, mic and camera on</span><dc-import name="Popover" scenario="call" hint-size="340px,386px"></dc-import></div>
+<div style="display: flex; flex-direction: column; gap: 14px"><span style="font-size: 15px; font-weight: 600; padding-left: 12px">In call, Zoom in the browser</span><dc-import name="Popover" scenario="call-zoom-web" hint-size="340px,386px"></dc-import></div>
+<div style="display: flex; flex-direction: column; gap: 14px"><span style="font-size: 15px; font-weight: 600; padding-left: 12px">Needs setup</span><dc-import name="Popover" scenario="setup" hint-size="340px,386px"></dc-import></div>
+<div style="display: flex; flex-direction: column; gap: 14px"><span style="font-size: 15px; font-weight: 600; padding-left: 12px">Not running</span><dc-import name="Popover" scenario="offline" hint-size="340px,386px"></dc-import></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1900, "height": 1010}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

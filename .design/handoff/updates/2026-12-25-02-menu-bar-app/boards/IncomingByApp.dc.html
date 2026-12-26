@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Incoming call by app</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="position: relative; width: 1900px; height: 1010px; box-sizing: border-box; overflow: hidden; background: #24405C; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, sans-serif; color: #FFFFFF">
+<div style="position: relative; padding: 56px 64px; display: grid; grid-template-columns: repeat(4, 340px); column-gap: 137px; row-gap: 52px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 14px"><span style="font-size: 15px; font-weight: 600; padding-left: 12px">FaceTime</span><dc-import name="Popover" scenario="incoming" hint-size="340px,386px"></dc-import></div>
+<div style="display: flex; flex-direction: column; gap: 14px"><span style="font-size: 15px; font-weight: 600; padding-left: 12px">Google Meet</span><dc-import name="Popover" scenario="incoming-meet" hint-size="340px,386px"></dc-import></div>
+<div style="display: flex; flex-direction: column; gap: 14px"><span style="font-size: 15px; font-weight: 600; padding-left: 12px">Zoom</span><dc-import name="Popover" scenario="incoming-zoom" hint-size="340px,386px"></dc-import></div>
+<div style="display: flex; flex-direction: column; gap: 14px"><span style="font-size: 15px; font-weight: 600; padding-left: 12px">Microsoft Teams</span><dc-import name="Popover" scenario="incoming-teams" hint-size="340px,386px"></dc-import></div>
+<div style="display: flex; flex-direction: column; gap: 14px"><span style="font-size: 15px; font-weight: 600; padding-left: 12px">Slack</span><dc-import name="Popover" scenario="incoming-slack" hint-size="340px,386px"></dc-import></div>
+<div style="display: flex; flex-direction: column; gap: 14px"><span style="font-size: 15px; font-weight: 600; padding-left: 12px">Discord</span><dc-import name="Popover" scenario="incoming-discord" hint-size="340px,386px"></dc-import></div>
+<div style="display: flex; flex-direction: column; gap: 14px"><span style="font-size: 15px; font-weight: 600; padding-left: 12px">Telegram</span><dc-import name="Popover" scenario="incoming-telegram" hint-size="340px,386px"></dc-import></div>
+<div style="display: flex; flex-direction: column; gap: 14px"><span style="font-size: 15px; font-weight: 600; padding-left: 12px">WhatsApp</span><dc-import name="Popover" scenario="incoming-whatsapp" hint-size="340px,386px"></dc-import></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1900, "height": 1010}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

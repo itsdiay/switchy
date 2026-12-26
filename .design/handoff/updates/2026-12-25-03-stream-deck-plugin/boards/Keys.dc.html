@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stream Deck+ key icons</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 920px; height: 1408px; box-sizing: border-box; padding: 44px 48px; background: #000000; color: #FFFFFF; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', Inter, sans-serif; font-size: 13px; line-height: 18px; display: flex; flex-direction: column; gap: 32px">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+<div style="display: grid; grid-template-columns: 128px repeat(4, 144px); column-gap: 30px">
+<h2 style="margin: 0; padding-top: 6px; font-size: 17px; line-height: 22px; font-weight: 600">{{r.name}}</h2>
+<sc-for list="{{r.keys}}" as="k" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="width: 144px; height: 144px"><dc-import name="Key" k="{{k.k}}" hint-size="144px,144px"></dc-import></div>
+<span style="color: #B4B4BC">{{k.note}}</span>
+</div>
+</sc-for>
+</div>
+</sc-for>
+<div style="display: grid; grid-template-columns: 128px 1fr; column-gap: 30px; align-items: center; border-top: 1px solid #26262A; padding-top: 30px">
+<h2 style="margin: 0; font-size: 17px; line-height: 22px; font-weight: 600">At arm’s length</h2>
+<div style="display: flex; justify-content: space-between">
+<sc-for list="{{all}}" as="k" hint-placeholder-count="10"><div style="width: 54px; height: 54px"><dc-import name="Key" k="{{k}}" hint-size="54px,54px"></dc-import></div></sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":920,"height":1408}}'>
+class Component extends DCLogic {
+renderVals() {
+const rows = [
+{ name: 'Mute mic', keys: [{ k: 'mic-on', note: 'Unmuted' }, { k: 'mic-muted', note: 'Muted in call' }, { k: 'mic-sys', note: 'System muted, no call' }] },
+{ name: 'Smart call', keys: [{ k: 'call-join', note: 'Meeting coming up' }, { k: 'start-meet', note: 'Starts default app' }, { k: 'call-leave', note: 'Active call' }] },
+{ name: 'Incoming call', keys: [{ k: 'call-facetime', note: 'FaceTime and iPhone' }, { k: 'call-meet', note: 'Google Meet' }, { k: 'call-zoom', note: 'Zoom' }, { k: 'call-teams', note: 'Microsoft Teams' }] },
+{ name: '', keys: [{ k: 'call-slack', note: 'Slack' }, { k: 'call-discord', note: 'Discord' }, { k: 'call-telegram', note: 'Telegram' }, { k: 'call-whatsapp', note: 'WhatsApp' }] },
+{ name: 'Camera', keys: [{ k: 'cam-on', note: 'On' }, { k: 'cam-off', note: 'Off' }, { k: 'cam-idle', note: 'No active call' }] }
+].concat([{ name: 'Not running', keys: [{ k: 'mic-offline', note: 'Mute mic' }, { k: 'call-offline', note: 'Smart call' }, { k: 'cam-offline', note: 'Camera' }] }]);
+return { rows, all: ['mic-on', 'mic-muted', 'mic-sys', 'call-join', 'start-meet', 'call-leave', 'call-facetime', 'call-teams', 'cam-on', 'cam-off'] };
+}
+}
+</script>
+</body>
+</html>

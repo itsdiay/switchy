@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Switchy mark</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<svg viewBox="0 0 128 128" role="img" aria-label="{{alt}}" style="display: block; width: 100%; height: 100%">
+<rect width="128" height="128" rx="{{corner}}" fill="#1D1D20"></rect>
+<rect x="1.5" y="1.5" width="125" height="125" rx="{{edge}}" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="3"></rect>
+<path d="{{pill}}" fill="{{ink}}" fill-rule="evenodd"></path>
+<circle cx="101" cy="101" r="{{ring}}" fill="{{ringFill}}"></circle>
+<circle cx="101" cy="101" r="{{dot}}" fill="{{dotFill}}"></circle>
+</svg>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state": {"editor": "enum", "options": ["idle", "call", "off"], "default": "idle"}, "small": {"editor": "boolean", "default": false}, "$preview": {"width": 128, "height": 128}}'>
+class Component extends DCLogic {
+renderVals() {
+const st = this.props.state ?? 'idle', small = !!this.props.small, off = st === 'off';
+const P = small ? {"on": "M48 32H80A32 32 0 0 1 80 96H48A32 32 0 0 1 48 32ZM62 64a18 18 0 1 0 36 0a18 18 0 1 0 -36 0Z", "off": "M48 32H80A32 32 0 0 1 80 96H48A32 32 0 0 1 48 32ZM30 64a18 18 0 1 0 36 0a18 18 0 1 0 -36 0Z"} : {"on": "M46 36H82A28 28 0 0 1 82 92H46A28 28 0 0 1 46 36ZM65 64a17 17 0 1 0 34 0a17 17 0 1 0 -34 0Z", "off": "M46 36H82A28 28 0 0 1 82 92H46A28 28 0 0 1 46 36ZM29 64a17 17 0 1 0 34 0a17 17 0 1 0 -34 0Z"};
+return {
+pill: off ? P.off : P.on, ink: off ? '#9A9AA2' : '#FFFFFF', corner: small ? 32 : 28, edge: small ? 30.5 : 26.5,
+ring: small ? 31 : 21, dot: small ? 21 : 14,
+ringFill: st === 'idle' ? 'none' : '#1D1D20', dotFill: st === 'call' ? '#30D158' : off ? '#FFB224' : 'none',
+alt: { idle: 'Switchy, connected', call: 'Switchy, call active', off: 'Switchy, disconnected' }[st]
+};
+}
+}
+</script>
+</body>
+</html>
