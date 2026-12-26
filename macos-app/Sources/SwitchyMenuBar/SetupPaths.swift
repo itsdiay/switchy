@@ -32,6 +32,7 @@ enum SetupPaths {
     static func extensionFolder() -> URL? {
         let candidates = [
             installedExtension,
+            FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("code/switchy/extension"),
             bundledExtension,
             Bundle.main.bundleURL
                 .deletingLastPathComponent()
@@ -79,36 +80,58 @@ enum SetupPaths {
         return AXIsProcessTrustedWithOptions(options)
     }
 
-    static func watcherAccessibilityTrusted() -> Bool? {
+    /// Runs the installed SwitchyWatcher through launchd so macOS judges the
+    /// watcher's own Accessibility grant. A copy started by Switchy.app or a
+    /// terminal can inherit that parent's grant and report trusted wrongly.
+    private static func runWatcherViaLaunchd(_ argument: String, label: String, waitForExit: Bool) -> String? {
         let watcher = watcherURL
         guard FileManager.default.isExecutableFile(atPath: watcher.path) else { return nil }
-        let process = Process()
-        process.executableURL = watcher
-        process.arguments = ["--check-accessibility"]
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = Pipe()
-        do {
-            try process.run()
-            process.waitUntilExit()
-            let text = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8)?
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-                .lowercased()
-            if text == "true" { return true }
-            if text == "false" { return false }
-        } catch {
-            return nil
+        let output = supportDir.appendingPathComponent("\(label).txt")
+        try? FileManager.default.removeItem(at: output)
+        _ = launchctl(["remove", label])
+        guard launchctl(["submit", "-l", label, "-o", output.path, "--", watcher.path, argument]) else { return nil }
+        // Removing the job stops its process, so only the finished check is removed here.
+        defer { if waitForExit { _ = launchctl(["remove", label]) } }
+        guard waitForExit else { return nil }
+        let deadline = Date().addingTimeInterval(3)
+        while Date() < deadline {
+            if let text = try? String(contentsOf: output, encoding: .utf8),
+               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                return text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            }
+            Thread.sleep(forTimeInterval: 0.05)
         }
         return nil
     }
 
-    static func promptWatcherAccessibility() {
-        let watcher = watcherURL
-        guard FileManager.default.isExecutableFile(atPath: watcher.path) else { return }
+    private static func launchctl(_ arguments: [String]) -> Bool {
         let process = Process()
-        process.executableURL = watcher
-        process.arguments = ["--prompt-accessibility"]
-        try? process.run()
+        process.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+        process.arguments = arguments
+        process.standardOutput = Pipe()
+        process.standardError = Pipe()
+        do {
+            try process.run()
+            process.waitUntilExit()
+            return process.terminationStatus == 0
+        } catch {
+            return false
+        }
+    }
+
+    static func watcherAccessibilityTrusted() -> Bool? {
+        guard let text = runWatcherViaLaunchd("--check-accessibility", label: "com.switchy.axcheck", waitForExit: true) else {
+            return nil
+        }
+        if text == "true" { return true }
+        if text == "false" { return false }
+        return nil
+    }
+
+    /// Asks macOS to list SwitchyWatcher itself under Accessibility, then opens that pane.
+    static func promptWatcherAccessibility() {
+        _ = runWatcherViaLaunchd("--prompt-accessibility", label: "com.switchy.axprompt", waitForExit: false)
+        openSystemSettings("Privacy_Accessibility")
     }
 
     static func openSystemSettings(_ pane: String) {
@@ -126,16 +149,21 @@ enum SetupPaths {
     static func openSettings(for permission: PopoverState.Permission) {
         switch permission {
         case .accessibility:
-            openSystemSettings("Privacy_Accessibility")
+            // The daemon reports SwitchyWatcher's trust, so register the watcher, not Switchy.app.
+            promptWatcherAccessibility()
         case .calendar:
-            // The daemon still reads the calendar file itself. Change this to "Privacy_Calendars"
-            // when the app asks for Calendar access.
-            openSystemSettings("Privacy_AllFiles")
+            // Switchy.app asks for Calendar access through EventKit.
+            openSystemSettings("Privacy_Calendars")
         }
     }
 
     static func reveal(_ url: URL) {
         NSWorkspace.shared.activateFileViewerSelecting([url])
+        // An accessory (menu bar) app cannot always bring Finder forward, so activate it directly.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder")
+                .first?.activate(options: [.activateAllWindows])
+        }
     }
 
     static func copy(_ text: String) {
@@ -143,9 +171,33 @@ enum SetupPaths {
         NSPasteboard.general.setString(text, forType: .string)
     }
 
+    static func diaAppURL() -> URL? {
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "company.thebrowser.dia") {
+            return url
+        }
+        let fallback = URL(fileURLWithPath: "/Applications/Dia.app")
+        return FileManager.default.fileExists(atPath: fallback.path) ? fallback : nil
+    }
+
+    /// dia:// is not registered with Launch Services, so plain open fails.
+    /// Handing the URL to Dia.app directly opens its Extensions page.
     static func openDiaExtensions() -> Bool {
-        guard let url = URL(string: "dia://extensions") else { return false }
-        return NSWorkspace.shared.open(url)
+        guard let url = URL(string: "dia://extensions"), let dia = diaAppURL() else { return false }
+        let config = NSWorkspace.OpenConfiguration()
+        config.activates = true
+        NSWorkspace.shared.open([url], withApplicationAt: dia, configuration: config) { app, _ in
+            DispatchQueue.main.async {
+                if let app {
+                    app.activate(options: [.activateAllWindows])
+                } else {
+                    NSRunningApplication.runningApplications(withBundleIdentifier: "company.thebrowser.dia")
+                        .first?.activate(options: [.activateAllWindows])
+                }
+            }
+        }
+        NSRunningApplication.runningApplications(withBundleIdentifier: "company.thebrowser.dia")
+            .first?.activate(options: [.activateAllWindows])
+        return true
     }
 
     static func openStreamDeck() {

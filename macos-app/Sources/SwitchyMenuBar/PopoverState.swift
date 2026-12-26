@@ -24,6 +24,8 @@ struct PopoverState: Equatable {
     var callTile: CallTile
     var callDetail: String
     var mic: String
+    /// "start" while idle: the mic key shows how the next call will start.
+    var micMode = "call"
     var camera: String
     /// Outside a call the camera control chooses how the next call starts.
     var cameraDetail: String
@@ -57,6 +59,7 @@ struct PopoverState: Equatable {
         let callName = iphone ? "iPhone call" : callApp.callTitle
         let callTitle = snapshot.callTitle.flatMap { $0.isEmpty ? nil : $0 } ?? callName
         mic = snapshot.keys.mic
+        micMode = snapshot.micMode
         camera = snapshot.keys.camera
         let cameraOff = camera == "off"
         if camera == "idle" {
@@ -124,7 +127,8 @@ struct PopoverState: Equatable {
             HealthRow(glyph: .streamDeck, name: "Stream Deck plugin",
                       text: checks.plugin ? "Connected" : "Disconnected", dot: checks.plugin ? .good : .problem),
             HealthRow(glyph: .extensionPiece, name: "Browser extension",
-                      text: tab ?? "Waiting for call", dot: tab == nil ? .waiting : .good),
+                      text: tab ?? (checks.extensionConnected ? "Installed" : "Not connected"),
+                      dot: tab != nil || checks.extensionConnected ? .good : .problem),
             HealthRow(glyph: .calendarLine, name: "Calendar", text: checks.calendar ? "Granted" : "Needs permission",
                       dot: checks.calendar ? .good : .problem, fix: checks.calendar ? nil : .calendar),
             HealthRow(glyph: .accessibility, name: "Accessibility", text: checks.accessibility ? "Granted" : "Needs permission",

@@ -162,6 +162,8 @@ export interface Settings {
   defaultCallApp: DefaultCallApp;
   previewKeyStates: boolean;
   previewScene: PreviewScene;
+  /** Idle Mute button choice: whether the next call should start muted. */
+  preferredStartMuted: boolean;
   /** Camera key choice between calls: whether to turn the camera off when the next call starts. */
   preferredStartCameraOff: boolean;
 }
@@ -189,7 +191,7 @@ export interface AggregatedState {
   micMuted: boolean;
   cameraOff: boolean;
   cameraAvailable: boolean;
-  micMode: "call" | "system";
+  micMode: "call" | "system" | "start";
   smartCall: SmartCallKeyState;
   keys: {
     mic: MicKeyState;
@@ -221,6 +223,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultCallApp: "meet",
   previewKeyStates: false,
   previewScene: "idle",
+  preferredStartMuted: false,
   preferredStartCameraOff: false,
 };
 

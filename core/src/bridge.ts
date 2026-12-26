@@ -79,6 +79,11 @@ export class SwitchyBridge {
   private calendarTimer: NodeJS.Timeout | null = null;
   private micTimer: NodeJS.Timeout | null = null;
   private systemMic: SystemMicState = { muted: false, method: "unavailable", available: false };
+  private callSessionActive = false;
+  private startMuteApplied = false;
+  private userToggledThisCall = false;
+  private startMuteTimer: NodeJS.Timeout | null = null;
+  static readonly START_MUTE_SETTLE_MS = 1200;
   private cameraCallOwner: "web" | "native" | null = null;
   private cameraStartTimer: NodeJS.Timeout | null = null;
   /** Web call that vanished with the extension connection; it is not a new call when it returns. */
@@ -134,6 +139,7 @@ export class SwitchyBridge {
   async stop(): Promise<void> {
     if (this.tickTimer) clearInterval(this.tickTimer);
     if (this.calendarTimer) clearInterval(this.calendarTimer);
+    if (this.startMuteTimer) clearTimeout(this.startMuteTimer);
     if (this.micTimer) clearInterval(this.micTimer);
     this.cancelCameraStart();
     this.watcher.stop();
@@ -332,19 +338,68 @@ export class SwitchyBridge {
 
   private async toggleMic(): Promise<void> {
     const owner = activeCallOwner(this.meet, this.native, this.settings);
+    if (owner === "web" || owner === "native") {
+      // In a call, Mute only toggles that call. Never the macOS system mic.
+      this.userToggledThisCall = true;
+      this.sendCallMicToggle(owner);
+      return;
+    }
+    // Idle (or ringing): Mute chooses how the next call should start.
+    this.settings = mergeSettings(this.settings, {
+      preferredStartMuted: !this.settings.preferredStartMuted,
+    });
+    await saveSettings(this.settings);
+    this.broadcast();
+  }
+
+  private sendCallMicToggle(owner: "web" | "native"): void {
     if (owner === "web") {
       this.sendWebCommand("toggleMic");
       return;
     }
-    if (owner === "native") {
-      this.watcher.send("toggleMic");
-      this.sendToRole("watcher", { v: 1, type: "native.command", command: "toggleMic" });
+    this.watcher.send("toggleMic");
+    this.sendToRole("watcher", { v: 1, type: "native.command", command: "toggleMic" });
+  }
+
+  /**
+   * When a call starts, make its mic match preferredStartMuted.
+   * Runs once per call session, after a short settle delay so the call's
+   * initial mic state is reported before we decide whether to toggle.
+   */
+  private trackCallStart(): void {
+    const snapshot = this.buildSnapshot();
+    const inCall = snapshot.status === "in-call" && !snapshot.preview;
+    if (!inCall) {
+      if (this.callSessionActive) {
+        this.callSessionActive = false;
+        this.userToggledThisCall = false;
+        this.startMuteApplied = false;
+        if (this.startMuteTimer) clearTimeout(this.startMuteTimer);
+        this.startMuteTimer = null;
+      }
       return;
     }
-    if (this.settings.sources.systemMic) {
-      this.systemMic = await this.mic.toggle();
-      this.broadcast();
-    }
+    if (this.callSessionActive) return;
+    this.callSessionActive = true;
+    this.userToggledThisCall = false;
+    this.startMuteApplied = false;
+    if (this.startMuteTimer) clearTimeout(this.startMuteTimer);
+    this.startMuteTimer = setTimeout(() => {
+      this.startMuteTimer = null;
+      this.applyStartMute();
+    }, SwitchyBridge.START_MUTE_SETTLE_MS);
+  }
+
+  private applyStartMute(): void {
+    if (!this.callSessionActive || this.startMuteApplied) return;
+    this.startMuteApplied = true;
+    if (this.userToggledThisCall) return;
+    const snapshot = this.buildSnapshot();
+    if (snapshot.status !== "in-call" || snapshot.preview) return;
+    const owner = activeCallOwner(this.meet, this.native, this.settings);
+    if (owner !== "web" && owner !== "native") return;
+    if (snapshot.micMuted === this.settings.preferredStartMuted) return;
+    this.sendCallMicToggle(owner);
   }
 
   private async toggleCamera(): Promise<void> {
@@ -507,6 +562,7 @@ export class SwitchyBridge {
   }
 
   private broadcast(): void {
+    this.trackCallStart();
     this.trackCameraStart();
     const snapshot = this.buildSnapshot();
     const encoded = encodeMessage({ v: 1, type: "snapshot", snapshot });

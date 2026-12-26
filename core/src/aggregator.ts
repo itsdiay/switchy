@@ -84,9 +84,9 @@ function previewSnapshot(scene: PreviewScene, base: AggregatorInput): Aggregated
         micMuted: true,
         cameraOff: true,
         cameraAvailable: false,
-        micMode: "system",
+        micMode: "start",
         smartCall: "join",
-        keys: { mic: "system-muted", camera: startCameraKey(base.settings), smartCall: "join" },
+        keys: { mic: "muted", camera: startCameraKey(base.settings), smartCall: "join" },
       };
     case "meet-live":
       return livePreview(common, "meet", now, 12 * 60_000, false, false);
@@ -118,12 +118,12 @@ function previewSnapshot(scene: PreviewScene, base: AggregatorInput): Aggregated
         durationMs: null,
         startedAt: null,
         incoming: null,
-        micMuted: false,
+        micMuted: base.settings.preferredStartMuted,
         cameraOff: true,
         cameraAvailable: false,
-        micMode: "system",
+        micMode: "start",
         smartCall: "join",
-        keys: { mic: "unmuted", camera: startCameraKey(base.settings), smartCall: "join" },
+        keys: { mic: base.settings.preferredStartMuted ? "muted" : "unmuted", camera: startCameraKey(base.settings), smartCall: "join" },
       };
   }
 }
@@ -175,13 +175,13 @@ function incomingPreview(
     durationMs: null,
     startedAt: null,
     incoming: { app, label },
-    micMuted: base.systemMic.muted,
+    micMuted: base.settings.preferredStartMuted,
     cameraOff: true,
     cameraAvailable: false,
-    micMode: "system",
+    micMode: "start",
     smartCall: "answer",
     keys: {
-      mic: base.systemMic.muted ? "system-muted" : "unmuted",
+      mic: base.settings.preferredStartMuted ? "muted" : "unmuted",
       camera: startCameraKey(base.settings),
       smartCall: "answer",
     },
@@ -239,7 +239,7 @@ export function resolveState(input: AggregatorInput): AggregatedState {
   let micMuted = false;
   let cameraOff = true;
   let cameraAvailable = false;
-  let micMode: "call" | "system" = "system";
+  let micMode: AggregatedState["micMode"] = "start";
   let startedAt: number | null = null;
   let status: AggregatedState["status"] = "idle";
 
@@ -259,12 +259,13 @@ export function resolveState(input: AggregatorInput): AggregatedState {
     micMode = "call";
     startedAt = input.callStartedAt ?? web.state.updatedAt;
     status = "in-call";
-  } else if (settings.sources.systemMic && input.systemMic.available) {
-    source = "system";
-    micMuted = input.systemMic.muted;
+  } else {
+    // Idle: the mic key shows the starting mute state for the next call.
+    source = "none";
+    micMuted = settings.preferredStartMuted;
     cameraOff = true;
     cameraAvailable = false;
-    micMode = "system";
+    micMode = "start";
   }
 
   if (incoming) {
@@ -310,8 +311,7 @@ export function resolveState(input: AggregatorInput): AggregatedState {
       callTitle = webTitle || (iphone ? "iPhone call" : appLabel(displayedApp));
     }
   }
-  const micKey =
-    micMode === "system" ? (micMuted ? "system-muted" : "unmuted") : micMuted ? "muted" : "unmuted";
+  const micKey = micMuted ? "muted" : "unmuted";
   const cameraKey = iphone
     ? "idle"
     : cameraAvailable

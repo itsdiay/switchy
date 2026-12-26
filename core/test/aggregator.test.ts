@@ -4,15 +4,16 @@ import { resolveState } from "../src/aggregator";
 import { baseInput } from "./helpers";
 
 describe("state aggregator / priority resolver", () => {
-  it("uses system mic fallback when no call is active", () => {
+  it("shows the starting mute state instead of the system mic when no call is active", () => {
     const snapshot = resolveState(
       baseInput({
         systemMic: { muted: true, method: "mute", available: true },
+        settings: { preferredStartMuted: true } as never,
       }),
     );
     expect(snapshot.status).toBe("idle");
-    expect(snapshot.micMode).toBe("system");
-    expect(snapshot.keys.mic).toBe("system-muted");
+    expect(snapshot.micMode).toBe("start");
+    expect(snapshot.keys.mic).toBe("muted");
     expect(snapshot.keys.camera).toBe("on");
     expect(snapshot.cameraAvailable).toBe(false);
     const off = resolveState(baseInput({ settings: { ...DEFAULT_SETTINGS, preferredStartCameraOff: true } }));
@@ -165,7 +166,7 @@ describe("state aggregator / priority resolver", () => {
     );
     expect(snapshot.status).toBe("idle");
     expect(snapshot.keys.smartCall).toBe("start");
-    expect(snapshot.source).toBe("system");
+    expect(snapshot.source).toBe("none");
   });
 
   it("lets an active Discord call override the system mic fallback", () => {
@@ -253,7 +254,7 @@ describe("state aggregator / priority resolver", () => {
       }),
     );
     expect(snapshot.status).toBe("idle");
-    expect(snapshot.source).toBe("system");
+    expect(snapshot.source).toBe("none");
   });
 
   it("prefers an active native Teams call over Teams Web", () => {
@@ -304,7 +305,7 @@ describe("state aggregator / priority resolver", () => {
       }),
     );
     expect(snapshot.status).toBe("idle");
-    expect(snapshot.source).toBe("system");
+    expect(snapshot.source).toBe("none");
     expect(snapshot.keys.smartCall).toBe("start");
     expect(snapshot.health.extension).toBe(false);
   });

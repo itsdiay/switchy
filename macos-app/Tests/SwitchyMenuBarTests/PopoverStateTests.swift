@@ -38,7 +38,12 @@ final class PopoverStateTests: XCTestCase {
     func testExtensionRowNamesTheTabOnlyForWebCalls() {
         XCTAssertEqual(state("call").health[1].text, "Meet tab")
         XCTAssertEqual(state("call-zoom-web").health[1].text, "Zoom tab")
-        XCTAssertEqual(state("call-zoom-web") { $0.callLocation = "desktop" }.health[1].text, "Waiting for call")
+        let idle = state("call-zoom-web") { $0.callLocation = "desktop" }.health[1]
+        XCTAssertEqual(idle.text, "Installed")
+        XCTAssertEqual(idle.dot, .good)
+        let missing = state("free") { $0.health.extensionConnected = false }.health[1]
+        XCTAssertEqual(missing.text, "Not connected")
+        XCTAssertEqual(missing.dot, .problem)
     }
 
     func testMissingPermissionsOfferAFix() {

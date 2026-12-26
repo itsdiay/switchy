@@ -21,7 +21,11 @@ async function exists(path) {
   }
 }
 
-function rasterize(svgPath, pngPath, size) {
+const hasRsvg = spawnSync("rsvg-convert", ["--version"], { encoding: "utf8" }).status === 0;
+
+async function rasterize(svgPath, pngPath, size) {
+  // Keep committed PNGs when rsvg-convert is not installed (typical on a Mac without librsvg).
+  if (!hasRsvg && (await exists(pngPath))) return;
   const result = spawnSync("rsvg-convert", ["-w", String(size), "-h", String(size), "-o", pngPath, svgPath], {
     encoding: "utf8",
   });
@@ -38,7 +42,7 @@ await mkdir(extensionIcons, { recursive: true });
 const names = (await readdir(svgDir)).filter((file) => file.endsWith(".svg")).map((file) => file.slice(0, -4));
 for (const name of names) {
   const png = join(pngDir, `${name}.png`);
-  if (name === "app-icon" || !(await exists(png))) rasterize(join(svgDir, `${name}.svg`), png, 144);
+  if (name === "app-icon" || !(await exists(png))) await rasterize(join(svgDir, `${name}.svg`), png, 144);
 }
 
 const pluginNames = names.filter(
@@ -51,7 +55,7 @@ for (const name of pluginNames) {
 
 await copyFile(join(svgDir, "category-icon.svg"), join(pluginImg, "plugin", "category-icon.svg"));
 const categoryPng = join(pluginImg, "plugin", "category-icon.png");
-if (!(await exists(categoryPng))) rasterize(join(svgDir, "category-icon.svg"), categoryPng, 28);
+if (!(await exists(categoryPng))) await rasterize(join(svgDir, "category-icon.svg"), categoryPng, 28);
 
 // Plugin list icons include high-resolution variants used by Stream Deck.
 for (const name of ["plugin-icon", "category-icon", "mute-mic-icon", "smart-call-icon", "camera-icon"]) {
@@ -67,7 +71,7 @@ for (const name of ["plugin-icon", "category-icon", "mute-mic-icon", "smart-call
 for (const size of [16, 32, 48, 128]) {
   const target = join(extensionIcons, `icon-${size}.png`);
   if (await exists(join(svgDir, "app-icon.svg"))) {
-    rasterize(join(svgDir, "app-icon.svg"), target, size);
+    await rasterize(join(svgDir, "app-icon.svg"), target, size);
   }
 }
 

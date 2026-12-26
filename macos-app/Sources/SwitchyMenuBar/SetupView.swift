@@ -4,6 +4,8 @@ import SwiftUI
 struct SetupView: View {
     @ObservedObject var model: AppModel
     @State private var copiedMessage: String?
+    @State private var extensionMessage: String?
+    @State private var copiedDia = false
 
     var body: some View {
         ScrollView {
@@ -23,7 +25,6 @@ struct SetupView: View {
                     statusChip("SwitchyWatcher", ok: model.setup.watcherAccessibility)
                     HStack(spacing: 8) {
                         actionButton("Request approval") {
-                            _ = SetupPaths.appAccessibilityTrusted(prompt: true)
                             SetupPaths.promptWatcherAccessibility()
                             model.refreshSetup()
                         }
@@ -36,40 +37,29 @@ struct SetupView: View {
                     }
                 }
                 setupRow(
-                    title: "Calendar / Full Disk Access",
+                    title: "Calendar Access",
                     ready: model.setup.calendar,
                     readyLabel: "Granted",
                     missingLabel: "Needs approval",
-                    explanation: "Join Meeting reads the macOS Calendar database. That file is protected, so the Switchy background service needs Full Disk Access. Native Calendar permission for Switchy.app is not enough on its own, because the daemon is the process that opens Calendar."
+                    explanation: "Join Meeting looks up your current or upcoming calendar event to find the call link. Allow Calendar access and macOS will show its standard permission prompt for Switchy."
                 ) {
-                    if let node = SetupPaths.nodeBinary() {
-                        Text(node.path)
-                            .font(.system(size: 11, design: .monospaced))
-                            .foregroundStyle(.secondary)
-                            .textSelection(.enabled)
-                    }
                     HStack(spacing: 8) {
-                        actionButton("Open Full Disk Access") {
-                            SetupPaths.openSystemSettings("Privacy_AllFiles")
-                        }
-                        actionButton("Reveal node") {
-                            if let node = SetupPaths.nodeBinary() {
-                                SetupPaths.reveal(node)
+                        actionButton("Allow Calendar Access") {
+                            if CalendarSync.shared.denied {
+                                SetupPaths.openSystemSettings("Privacy_Calendars")
+                            } else {
+                                CalendarSync.shared.requestAccess { granted in
+                                    if !granted && CalendarSync.shared.denied {
+                                        SetupPaths.openSystemSettings("Privacy_Calendars")
+                                    }
+                                    model.refreshSetup()
+                                }
                             }
                         }
-                        actionButton("Copy node path") {
-                            if let node = SetupPaths.nodeBinary() {
-                                SetupPaths.copy(node.path)
-                                copiedMessage = "Copied node path"
-                            }
-                        }
-                        actionButton("Restart service") {
-                            SetupPaths.restartDaemon()
+                        actionButton("Open Calendar Privacy") {
+                            SetupPaths.openSystemSettings("Privacy_Calendars")
                         }
                     }
-                    Text("If Calendar stays blocked after you enable Full Disk Access, restart the Switchy service so it can reopen the Calendar database.")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
                 }
                 setupRow(
                     title: "Browser extension",
@@ -80,20 +70,34 @@ struct SetupView: View {
                 ) {
                     HStack(spacing: 8) {
                         actionButton("Open dia://extensions") {
-                            if !SetupPaths.openDiaExtensions() {
-                                SetupPaths.copy("dia://extensions")
-                                copiedMessage = "Copied dia://extensions"
+                            SetupPaths.copy("dia://extensions")
+                            if SetupPaths.openDiaExtensions() {
+                                extensionMessage = "Opening Dia Extensions. dia://extensions is also copied, so you can paste it in the address bar."
+                            } else {
+                                NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications/Dia.app"))
+                                extensionMessage = "Copied dia://extensions. Paste it in Dia's address bar."
                             }
                         }
-                        actionButton("Copy dia://extensions") {
+                        actionButton(copiedDia ? "Copied!" : "Copy dia://extensions") {
                             SetupPaths.copy("dia://extensions")
-                            copiedMessage = "Copied dia://extensions"
+                            copiedDia = true
+                            extensionMessage = "Copied dia://extensions"
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { copiedDia = false }
                         }
                         actionButton("Reveal extension folder") {
                             if let folder = SetupPaths.extensionFolder() {
                                 SetupPaths.reveal(folder)
+                                extensionMessage = "Revealed \(folder.path) in Finder"
+                            } else {
+                                extensionMessage = "Could not find the Switchy extension folder"
                             }
                         }
+                    }
+                    if let extensionMessage {
+                        Text(extensionMessage)
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(.green)
+                            .textSelection(.enabled)
                     }
                 }
                 setupRow(

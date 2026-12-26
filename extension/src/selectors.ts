@@ -35,7 +35,7 @@ export const IN_CALL_SELECTORS = [
 export function queryFirst(selectors: string[], root: ParentNode = document): HTMLElement | null {
   for (const selector of selectors) {
     const match = root.querySelector(selector);
-    if (match instanceof HTMLElement) return match;
+    if (match && typeof (match as HTMLElement).getAttribute === "function") return match as HTMLElement;
   }
   return null;
 }
@@ -53,9 +53,50 @@ export function readMuted(element: HTMLElement | null): boolean | null {
   return null;
 }
 
+/**
+ * Google Meet shows the same microphone and camera buttons on the pre-join
+ * lobby and in the waiting room as it does in the call. Those screens are not
+ * a call: only the Leave call button means the user has actually joined.
+ */
+export const MEET_PREJOIN_LABELS = [
+  "join now",
+  "ask to join",
+  "switch here",
+  "join here too",
+  "other ways to join",
+];
+
+export const MEET_WAITING_ROOM_PHRASES = [
+  "asking to be let in",
+  "asking to join",
+  "you'll join the call when someone lets you in",
+  "you will join the call when someone lets you in",
+  "please wait until a meeting host brings you into the call",
+  "someone in the call should let you in",
+  "waiting for the host",
+];
+
+function controlLabel(element: Element): string {
+  return ((element.getAttribute("aria-label") ?? "") + " " + (element.textContent ?? ""))
+    .replace(/[‘’]/g, "'")
+    .toLowerCase();
+}
+
+export function isMeetPrejoin(root: ParentNode = document): boolean {
+  const controls = root.querySelectorAll("button, [role='button']");
+  for (const control of Array.from(controls)) {
+    const label = controlLabel(control);
+    if (MEET_PREJOIN_LABELS.some((needle) => label.includes(needle))) return true;
+  }
+  const scope = root as ParentNode & { body?: HTMLElement | null };
+  const text = (scope.body?.textContent ?? (root as Element).textContent ?? "")
+    .replace(/[‘’]/g, "'")
+    .toLowerCase();
+  return MEET_WAITING_ROOM_PHRASES.some((phrase) => text.includes(phrase));
+}
+
 export function isInCall(root: ParentNode = document): boolean {
-  if (queryFirst(LEAVE_SELECTORS, root)) return true;
-  const mic = queryFirst(MIC_SELECTORS, root);
-  const camera = queryFirst(CAMERA_SELECTORS, root);
-  return Boolean(mic && camera);
+  if (isMeetPrejoin(root)) return false;
+  // The lobby has microphone and camera buttons but no Leave call button.
+  return Boolean(queryFirst(LEAVE_SELECTORS, root));
 }
