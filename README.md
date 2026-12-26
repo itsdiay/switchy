@@ -19,6 +19,7 @@ This is a code-only local tool. The daemon binds to `127.0.0.1`, makes no extern
 
 - macOS 14+ on Apple Silicon
 - Node.js 24+
+- pnpm 10 (the version is pinned in `package.json`; run `corepack enable pnpm`)
 - Stream Deck 7.1+
 - Dia with unpacked extension support
 - Accessibility permission for the supported desktop call apps and Notification Center
@@ -28,12 +29,13 @@ This is a code-only local tool. The daemon binds to `127.0.0.1`, makes no extern
 
 ```bash
 nvm use 24
-npm install
-npm test
-npm run build
+pnpm install --frozen-lockfile
+pnpm test
+pnpm run typecheck
+pnpm run build
 ```
 
-`npm test` covers the state aggregator, calendar link extraction, calendar selection, extension host/adapter matching, default-call fallback, and the extension/bridge message protocol.
+`pnpm test` covers the state aggregator, calendar link extraction, calendar selection, extension host/adapter matching, default-call fallback, and the extension/bridge message protocol.
 
 ## Install on a Mac
 
@@ -53,7 +55,7 @@ Manual pieces:
 
 ```bash
 # daemon only
-npm start
+pnpm start
 
 # Stream Deck plugin folder
 ~/Library/Application Support/com.elgato.StreamDeck/Plugins/com.switchy.controls.sdPlugin

@@ -4,7 +4,7 @@ Claude Design can replace the placeholder art without touching control logic.
 
 ## Stream Deck keys (144×144)
 
-Drop final files into `assets/icons/svg/` and `assets/icons/png/` using these names, then run `npm run icons` or copy them into `streamdeck-plugin/com.switchy.controls.sdPlugin/imgs/actions/`.
+Drop final files into `assets/icons/svg/` and `assets/icons/png/` using these names, then run `pnpm run icons` or copy them into `streamdeck-plugin/com.switchy.controls.sdPlugin/imgs/actions/`.
 
 | File | Key state |
 | --- | --- |

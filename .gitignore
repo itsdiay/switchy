@@ -11,3 +11,5 @@ streamdeck-plugin/com.switchy.controls.sdPlugin/logs/
 *.tsbuildinfo
 .vscode/
 .idea/
+
+.turbo/

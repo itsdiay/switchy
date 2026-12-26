@@ -1,0 +1,8 @@
+packages:
+  - protocol
+  - core
+  - extension
+  - streamdeck-plugin
+
+onlyBuiltDependencies:
+  - esbuild
