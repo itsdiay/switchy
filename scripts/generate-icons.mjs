@@ -68,11 +68,10 @@ for (const name of ["plugin-icon", "category-icon", "mute-mic-icon", "smart-call
   if (await exists(retina)) await copyFile(retina, join(targetDir, `${name}@2x.png`));
 }
 
+// 16 and 32 px use the simpler drawing made for small sizes, like the toolbar icons.
 for (const size of [16, 32, 48, 128]) {
-  const target = join(extensionIcons, `icon-${size}.png`);
-  if (await exists(join(svgDir, "app-icon.svg"))) {
-    await rasterize(join(svgDir, "app-icon.svg"), target, size);
-  }
+  const source = size <= 32 ? join(extensionIcons, "connected-small.svg") : join(svgDir, "app-icon.svg");
+  if (await exists(source)) await rasterize(source, join(extensionIcons, `icon-${size}.png`), size);
 }
 
 console.log(`Copied ${names.length} source icons`);

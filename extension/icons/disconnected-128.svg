@@ -1,7 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Switchy, disconnected">
-<rect width="128" height="128" rx="28" fill="#1D1D20"></rect>
-<rect x="1.5" y="1.5" width="125" height="125" rx="26.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="3"></rect>
-<path d="M46 36H82A28 28 0 0 1 82 92H46A28 28 0 0 1 46 36ZM29 64a17 17 0 1 0 34 0a17 17 0 1 0 -34 0Z" fill="#9A9AA2" fill-rule="evenodd"></path>
-<circle cx="101" cy="101" r="21" fill="#1D1D20"></circle>
-<circle cx="101" cy="101" r="14" fill="#FFB224"></circle>
+<defs><linearGradient id="fade" gradientUnits="userSpaceOnUse" x1="93.95" y1="51.02" x2="34.05" y2="67"><stop offset="0.12" stop-color="#F4F5F6"/><stop offset="0.95" stop-color="#F4F5F6" stop-opacity="0.42"/></linearGradient></defs>
+<rect width="128" height="128" rx="29.5" fill="#0C0E11"/>
+<path d="M47.53 35.05H80.47A22.46 22.46 0 0 1 80.47 79.97H59.51C55.01 79.97 52.62 81.37 49.62 84.37L41.44 92.55C39.24 94.75 35.65 93.25 35.65 90.16V80.97C35.65 78.18 34.65 76.18 32.45 74.18A22.46 22.46 0 0 1 47.53 35.05ZM29.95 57.51a17.57 17.57 0 1 0 35.14 0a17.57 17.57 0 1 0 -35.14 0Z" fill="url(#fade)" fill-rule="evenodd"/>
+<circle cx="47.53" cy="57.51" r="14.18" fill="#FFB224"/>
 </svg>

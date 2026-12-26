@@ -1,7 +1,7 @@
 import type { CallApp } from "@switchy/protocol";
 
 // SVG artwork from the Switchy design boards.
-export const MARK_PATH = "M48 32H80A32 32 0 0 1 80 96H48A32 32 0 0 1 48 32ZM62 64a18 18 0 1 0 36 0a18 18 0 1 0 -36 0Z";
+export const MARK_PATH = "M44.57 29.85H83.43A26.5 26.5 0 0 1 83.43 82.84H58.7C53.4 82.84 50.58 84.49 47.04 88.02L37.39 97.68C34.8 100.27 30.56 98.5 30.56 94.85V84.02C30.56 80.72 29.38 78.37 26.79 76.01A26.5 26.5 0 0 1 44.57 29.85ZM60.23 56.35a23.2 23.2 0 1 0 46.4 0a23.2 23.2 0 1 0 -46.4 0Z";
 export const FRONT_PATH = "M3.75 10.26v-4.5c0-1.114.896-2.003 2-2.003h13.5c1.104 0 2 .889 2 2.004v7.5a1.995 1.995 0 0 1-2 1.99h-4.5m-.5-7.499h3v3m0-3L14 11.004M9.25 21.252h-4.5c-1.104 0-2-.89-2-1.992v-3.504c0-1.102.896-2.004 2-2.004h4.5c1.105 0 2 .902 2 2.004v3.504a1.994 1.994 0 0 1-2 1.992";
 export const APP_ICONS: Record<CallApp, { color: string; place: string; glyph: string }> = {
   "meet": {
