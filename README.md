@@ -7,7 +7,7 @@ This is a code-only local tool. The daemon binds to `127.0.0.1`, makes no extern
 ## What v1.1 includes
 
 - Local core daemon and WebSocket bridge on `127.0.0.1:17890`
-- SwiftUI menu bar companion with a 340px dark popover, per-app badges, and source toggles
+- SwiftUI menu bar companion with a 340px dark popover, app logos on calls, and its own Settings view
 - Unpacked Manifest V3 extension for Google Meet, Zoom Web (`*.zoom.us/wc/*`, `app.zoom.us/wc/*`), and Teams Web (`teams.microsoft.com/*`, `teams.live.com/*`) in Dia
 - macOS Accessibility control for FaceTime (including iPhone Continuity calls), Slack, Zoom, Discord, Telegram, WhatsApp, and Microsoft Teams
 - Stream Deck+ plugin with Mute Mic, Smart Call, and Camera
@@ -44,7 +44,7 @@ pnpm run build
 bash scripts/install-macos.sh
 ```
 
-Then Switchy opens a Setup Checklist. Follow the live rows for Accessibility, Full Disk Access, the Dia extension, and Stream Deck. Reopen `Switchy.app` from Spotlight or Finder anytime to bring that window back. After setup, the same checklist stays available from the menu bar popover and Settings.
+Then Switchy opens a Setup Checklist. Follow the live rows for Accessibility, Full Disk Access, the Dia extension, and Stream Deck. Reopen `Switchy.app` from Spotlight or Finder anytime to bring that window back. After setup, that window has a Setup Checklist button.
 
 Manual pieces:
 

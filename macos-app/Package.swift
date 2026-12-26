@@ -22,5 +22,10 @@ let package = Package(
             name: "SwitchyAudio",
             path: "Sources/SwitchyAudio"
         ),
+        .testTarget(
+            name: "SwitchyMenuBarTests",
+            dependencies: ["SwitchyMenuBar"],
+            path: "Tests/SwitchyMenuBarTests"
+        ),
     ]
 )
