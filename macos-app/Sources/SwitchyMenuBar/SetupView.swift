@@ -25,7 +25,6 @@ struct SetupView: View {
                     statusChip("SwitchyWatcher", ok: model.setup.watcherAccessibility)
                     HStack(spacing: 8) {
                         actionButton("Request approval") {
-                            _ = SetupPaths.appAccessibilityTrusted(prompt: true)
                             SetupPaths.promptWatcherAccessibility()
                             model.refreshSetup()
                         }

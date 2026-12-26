@@ -36,8 +36,6 @@ final class AppModel: ObservableObject {
     private var pollTimer: Timer?
     private var started = false
     private var cancellables = Set<AnyCancellable>()
-    private var lastWatcherCheck = Date.distantPast
-    private var cachedWatcherAccessibility: Bool?
     private var launchDecisionPending = false
 
     func start() {
@@ -62,15 +60,9 @@ final class AppModel: ObservableObject {
         var next = SetupStatus()
         next.daemon = client.connected
         next.appAccessibility = SetupPaths.appAccessibilityTrusted(prompt: false)
-        if Date().timeIntervalSince(lastWatcherCheck) > 1.5 {
-            cachedWatcherAccessibility = SetupPaths.watcherAccessibilityTrusted()
-            lastWatcherCheck = Date()
-        }
-        if let liveWatcher = cachedWatcherAccessibility {
-            next.watcherAccessibility = liveWatcher
-        } else {
-            next.watcherAccessibility = client.snapshot?.health.accessibility == true
-        }
+        // The daemon's watcher runs under launchd, so its report is SwitchyWatcher's own
+        // Accessibility grant. A copy started by Switchy.app can inherit the app's grant.
+        next.watcherAccessibility = client.snapshot?.health.accessibility == true
         next.calendar = CalendarSync.shared.authorized
         next.extensionConnected = client.snapshot?.health.extensionConnected == true
         next.plugin = client.snapshot?.health.plugin == true

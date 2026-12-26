@@ -80,36 +80,32 @@ enum SetupPaths {
         return AXIsProcessTrustedWithOptions(options)
     }
 
-    static func watcherAccessibilityTrusted() -> Bool? {
-        let watcher = watcherURL
-        guard FileManager.default.isExecutableFile(atPath: watcher.path) else { return nil }
-        let process = Process()
-        process.executableURL = watcher
-        process.arguments = ["--check-accessibility"]
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = Pipe()
-        do {
-            try process.run()
-            process.waitUntilExit()
-            let text = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8)?
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-                .lowercased()
-            if text == "true" { return true }
-            if text == "false" { return false }
-        } catch {
-            return nil
-        }
-        return nil
-    }
-
-    static func promptWatcherAccessibility() {
+    /// Starts the installed SwitchyWatcher through launchd so macOS judges the
+    /// watcher itself. Started as a child of Switchy.app, the prompt would be
+    /// credited to Switchy.app and only add Switchy.app to Accessibility.
+    private static func promptWatcherViaLaunchd() {
         let watcher = watcherURL
         guard FileManager.default.isExecutableFile(atPath: watcher.path) else { return }
-        let process = Process()
-        process.executableURL = watcher
-        process.arguments = ["--prompt-accessibility"]
-        try? process.run()
+        let label = "com.switchy.axprompt"
+        for arguments in [["remove", label], ["submit", "-l", label, "--", watcher.path, "--prompt-accessibility"]] {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+            process.arguments = arguments
+            process.standardOutput = FileHandle.nullDevice
+            process.standardError = FileHandle.nullDevice
+            do {
+                try process.run()
+                process.waitUntilExit()
+            } catch {
+                return
+            }
+        }
+    }
+
+    /// Asks macOS to list SwitchyWatcher itself under Accessibility, then opens that pane.
+    static func promptWatcherAccessibility() {
+        promptWatcherViaLaunchd()
+        openSystemSettings("Privacy_Accessibility")
     }
 
     static func openSystemSettings(_ pane: String) {
@@ -127,7 +123,8 @@ enum SetupPaths {
     static func openSettings(for permission: PopoverState.Permission) {
         switch permission {
         case .accessibility:
-            openSystemSettings("Privacy_Accessibility")
+            // The daemon reports SwitchyWatcher's trust, so register the watcher, not Switchy.app.
+            promptWatcherAccessibility()
         case .calendar:
             // Switchy.app asks for Calendar access through EventKit.
             openSystemSettings("Privacy_Calendars")

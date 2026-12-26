@@ -45,6 +45,12 @@ cp -R "$ROOT/streamdeck-plugin/com.switchy.controls.sdPlugin" "$PLUGIN_DST"
 rm -rf "$APP_DST"
 cp -R "$ROOT/macos-app/Switchy.app" "$APP_DST"
 
+# Make Finder, Spotlight, and Raycast pick up the bundled AppIcon.icns.
+LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+"$LSREGISTER" -u "$ROOT/macos-app/Switchy.app" >/dev/null 2>&1 || true
+touch "$APP_DST" "$APP_DST/Contents/Info.plist" "$APP_DST/Contents/Resources/AppIcon.icns"
+"$LSREGISTER" -f "$APP_DST" >/dev/null 2>&1 || true
+
 cat > "$LAUNCH_AGENT" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
