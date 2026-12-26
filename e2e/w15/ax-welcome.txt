@@ -1,0 +1,12 @@
+*** Terminating app due to uncaught exception 'NSRangeException', reason: '*** -[__NSArray0 objectAtIndex:]: index 0 beyond bounds for empty array'
+*** First throw call stack:
+(
+	0   CoreFoundation                      0x000000018b6f03b0 __exceptionPreprocess + 176
+	1   libobjc.A.dylib                     0x000000018b1b2b90 objc_exception_throw + 88
+	2   CoreFoundation                      0x000000018b718a48 CFArrayApply + 0
+	3   libswiftCore.dylib                  0x000000019cd83abc $ss12_ArrayBufferV19_getElementSlowPathyyXlSiF + 240
+	4   libswiftCore.dylib                  0x000000019cd8926c $sSayxSicig + 216
+	5   ax                                  0x00000001009e9094 main + 220
+	6   dyld                                0x000000018b1f2b98 start + 6076
+)
+libc++abi: terminating due to uncaught exception of type NSException
