@@ -4,10 +4,11 @@ import SwiftUI
 struct PopoverSettingsView: View {
     @ObservedObject var client: BridgeClient
     var state: PopoverState
+    var screenHeight: CGFloat
     var close: () -> Void
 
     /// The board's height, used until the real one is measured.
-    @State private var contentHeight: CGFloat = 631
+    @State private var contentHeight: CGFloat = 632
 
     private var settings: SettingsState? { client.snapshot?.settings }
     private var sources: SourceToggles { settings?.sources ?? .allEnabled }
@@ -33,7 +34,8 @@ struct PopoverSettingsView: View {
                 })
             }
             .scrollBounceBehavior(.basedOnSize)
-            .scrollIndicators(contentHeight > availableHeight ? .automatic : .never)
+            // Always-visible scroll bars would take width from the rows and cut their text.
+            .scrollIndicators(.never)
             .frame(height: min(contentHeight, availableHeight))
             .onPreferenceChange(ContentHeight.self) { height in
                 if height > 0 { contentHeight = height }
@@ -44,9 +46,7 @@ struct PopoverSettingsView: View {
     }
 
     /// Room under the menu bar once the header and padding are taken off.
-    private var availableHeight: CGFloat {
-        (NSScreen.main?.visibleFrame.height ?? 900) - 92
-    }
+    private var availableHeight: CGFloat { screenHeight - 92 }
 
     // MARK: Sources
 
@@ -66,7 +66,8 @@ struct PopoverSettingsView: View {
             }
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 4)
+        .padding(.top, 5)
+        .padding(.bottom, 4)
         .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 

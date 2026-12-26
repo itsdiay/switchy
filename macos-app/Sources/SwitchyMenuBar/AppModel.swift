@@ -28,6 +28,7 @@ final class AppModel: ObservableObject {
     let client = BridgeClient()
     /// Replaced in tests so countdowns and times stay the same.
     var clock: () -> Date = { Date() }
+    var screenHeight: () -> CGFloat = { NSScreen.main?.visibleFrame.height ?? 900 }
     @Published var setup = SetupStatus()
     @Published var visibleWindow: CompanionWindow = .setup
 

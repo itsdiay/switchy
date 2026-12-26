@@ -20,7 +20,7 @@ struct PopoverView: View {
             let state = PopoverState(snapshot: client.snapshot, connected: client.connected, now: model.clock())
             ZStack(alignment: .top) {
                 if showsSettings {
-                    PopoverSettingsView(client: client, state: state) { show(settings: false) }
+                    PopoverSettingsView(client: client, state: state, screenHeight: model.screenHeight()) { show(settings: false) }
                         .transition(slide(from: .trailing))
                 } else {
                     PopoverMainView(client: client, state: state) { show(settings: true) }
@@ -203,7 +203,7 @@ struct PopoverMainView: View {
             VStack(alignment: .leading, spacing: 0) {
                 icon()
                 Spacer(minLength: 0)
-                Text(title).fontWeight(.semibold).frame(height: 17)
+                Text(title).fontWeight(.semibold).frame(height: 17).padding(.bottom, 3)
                 Text(detail)
                     .font(.system(size: 11))
                     .foregroundStyle(enabled ? detailColor ?? secondary : Palette.disabledInk)

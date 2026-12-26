@@ -36,9 +36,9 @@ final class BoardPicturesTests: XCTestCase {
             var pictures: [Picture] = []
             for (index, state) in shot.states.enumerated() {
                 let settings = state.props["view"] == "settings"
-                let size = NSSize(width: 340, height: settings ? 709 : 389)
+                let size = NSSize(width: 340, height: settings ? 710 : 389)
                 // Boards place four popovers in a row, 477 points apart.
-                let origin = NSPoint(x: 64 + 477 * (index % 4), y: 88 + 474 * (index / 4))
+                let origin = NSPoint(x: 64 + 477 * (index % 4), y: 89 + 474 * (index / 4))
                 var picture = Picture(label: state.label, design: NSRect(origin: origin, size: size))
                 // An open menu is a separate system window, so it cannot be drawn here.
                 if state.props["menu"] != "open" {
@@ -60,6 +60,7 @@ final class BoardPicturesTests: XCTestCase {
     private func draw(_ scenario: String, settings: Bool) -> NSBitmapImageRep {
         let model = AppModel()
         model.clock = { BoardFixtures.now }
+        model.screenHeight = { 900 }
         model.client.snapshot = BoardFixtures.snapshot(scenario)
         model.client.connected = model.client.snapshot != nil
         // Stand-in for the desktop behind the translucent popover.
