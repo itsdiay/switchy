@@ -115,7 +115,7 @@ export class SwitchyBridge {
     });
 
     this.tickTimer = setInterval(() => this.broadcast(), 1000);
-    this.calendarTimer = setInterval(() => this.refreshCalendar(), 30_000);
+    this.calendarTimer = setInterval(() => this.refreshCalendar(), 2_000);
     this.micTimer = setInterval(() => {
       void this.refreshMic();
     }, 1500);
@@ -176,6 +176,21 @@ export class SwitchyBridge {
     if (req.url === "/v1/snapshot") {
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify(this.buildSnapshot()));
+      return;
+    }
+
+    if (req.url === "/v1/setup") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          nodePath: process.execPath,
+          watcherPath: process.env.SWITCHY_WATCHER ?? null,
+          calendarOk: this.calendarOk,
+          accessibility: Boolean(this.native?.accessibilityTrusted),
+          extension: this.extensionConnected,
+          plugin: this.pluginConnected,
+        }),
+      );
       return;
     }
 
@@ -394,18 +409,13 @@ export class SwitchyBridge {
   }
 
   private refreshCalendar(): void {
-    if (!this.settings.sources.calendar) {
-      this.calendarOk = false;
-      this.nextMeeting = null;
-      return;
-    }
     const result = readNextMeeting(
       this.now(),
       this.settings.calendarLookaheadMinutes,
       this.calendarDbPath,
     );
     this.calendarOk = result.ok;
-    this.nextMeeting = result.meeting;
+    this.nextMeeting = this.settings.sources.calendar && result.ok ? result.meeting : null;
   }
 
   private async refreshMic(): Promise<void> {

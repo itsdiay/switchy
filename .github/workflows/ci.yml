@@ -60,6 +60,7 @@ jobs:
           MACOS_PATHS: |
             macos-app/**
             scripts/build-macos.sh
+            scripts/generate-macos-icons.sh
             .github/workflows/ci.yml
             .github/scripts/**
         run: node .github/scripts/macos-changes.mjs

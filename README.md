@@ -13,7 +13,8 @@ This is a code-only local tool. The daemon binds to `127.0.0.1`, makes no extern
 - Stream Deck+ plugin with Mute Mic, Smart Call, and Camera
 - Calendar join from the macOS Calendar database
 - Configurable **Default Call App** used when Smart Call is idle and no meeting link is found
-- Placeholder 144×144 SVG/PNG icons that can be swapped when final art is ready
+- Switchy logo on the macOS app, menu bar, and browser extension
+- Guided Setup Checklist for Accessibility, Full Disk Access, the Dia extension, and Stream Deck
 
 ## Requirements
 
@@ -43,13 +44,7 @@ pnpm run build
 bash scripts/install-macos.sh
 ```
 
-Then:
-
-1. Grant Accessibility to `SwitchyWatcher` and `Switchy.app`
-2. Grant Full Disk Access so the daemon can read Calendar
-3. In Dia, load unpacked `extension/`
-4. Restart Stream Deck if needed and add the three Switchy keys
-5. In the menu bar Settings, enable the call apps you use and pick a Default Call App
+Then Switchy opens a Setup Checklist. Follow the live rows for Accessibility, Full Disk Access, the Dia extension, and Stream Deck. Reopen `Switchy.app` from Spotlight or Finder anytime to bring that window back. After setup, the same checklist stays available from the menu bar popover and Settings.
 
 Manual pieces:
 

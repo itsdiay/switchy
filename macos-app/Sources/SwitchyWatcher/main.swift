@@ -386,6 +386,17 @@ func handleCommand(_ command: String) {
     }
 }
 
+if CommandLine.arguments.contains("--check-accessibility") {
+    print(AX.trusted(prompt: false) ? "true" : "false")
+    exit(0)
+}
+
+if CommandLine.arguments.contains("--prompt-accessibility") {
+    _ = AX.trusted(prompt: true)
+    print(AX.trusted(prompt: false) ? "true" : "false")
+    exit(0)
+}
+
 let trusted = AX.trusted(prompt: false)
 var lastJSON = ""
 

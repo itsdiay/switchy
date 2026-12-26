@@ -4,8 +4,14 @@
 <dict>
   <key>CFBundleDevelopmentRegion</key>
   <string>en</string>
+  <key>CFBundleDisplayName</key>
+  <string>Switchy</string>
   <key>CFBundleExecutable</key>
   <string>SwitchyMenuBar</string>
+  <key>CFBundleIconFile</key>
+  <string>AppIcon</string>
+  <key>CFBundleIconName</key>
+  <string>AppIcon</string>
   <key>CFBundleIdentifier</key>
   <string>com.switchy.menubar</string>
   <key>CFBundleInfoDictionaryVersion</key>
@@ -26,5 +32,7 @@
   <string>Switchy uses Accessibility to detect FaceTime and Slack huddle controls and Notification Center banners.</string>
   <key>NSAppleEventsUsageDescription</key>
   <string>Switchy uses Apple Events only as a fallback for system microphone mute.</string>
+  <key>NSCalendarsUsageDescription</key>
+  <string>Switchy reads Calendar so Join Meeting can open the current or upcoming call.</string>
 </dict>
 </plist>
