@@ -2,29 +2,27 @@
   "name": "switchy",
   "version": "0.1.1",
   "private": true,
+  "packageManager": "pnpm@10.33.4",
   "description": "Local macOS call-control daemon, menu bar companion, Dia call extension, and Stream Deck+ plugin.",
   "license": "MIT",
   "engines": {
     "node": ">=24"
   },
-  "workspaces": [
-    "protocol",
-    "core",
-    "extension",
-    "streamdeck-plugin"
-  ],
   "scripts": {
     "icons": "node scripts/generate-icons.mjs",
-    "build": "npm run icons && npm run build --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present",
-    "start": "npm run start --workspace core",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "build": "pnpm run icons && turbo run build",
+    "test": "turbo run test",
+    "start": "pnpm --filter @switchy/core start",
+    "typecheck": "turbo run typecheck",
+    "lint": "node scripts/check-css.mjs",
+    "verify": "pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build"
   },
   "devDependencies": {
     "@types/chrome": "^0.0.287",
     "@types/node": "^24.10.4",
     "@types/ws": "^8.18.1",
     "esbuild": "^0.27.2",
+    "turbo": "^2.11.17",
     "typescript": "^5.9.3",
     "vitest": "^3.2.4"
   }
