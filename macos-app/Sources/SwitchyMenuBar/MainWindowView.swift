@@ -40,7 +40,7 @@ struct MainWindowView: View {
             Spacer(minLength: 0)
         }
         .frame(minWidth: 360, idealWidth: 380, minHeight: 620, idealHeight: 700)
-        .background(Color(red: 0.11, green: 0.11, blue: 0.12))
+        .background(GlassBackground().ignoresSafeArea())
         .preferredColorScheme(.dark)
     }
 }
