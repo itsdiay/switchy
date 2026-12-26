@@ -5,7 +5,7 @@
   "Author": "Switchy",
   "UUID": "com.switchy.controls",
   "Description": "Local call controls for Meet, Zoom, Slack, FaceTime, Discord, Telegram, WhatsApp, Teams, and the macOS system mic.",
-  "Icon": "imgs/plugin/marketplace",
+  "Icon": "imgs/plugin/plugin-icon",
   "Category": "Switchy",
   "CategoryIcon": "imgs/plugin/category-icon",
   "CodePath": "bin/plugin.js",
@@ -30,9 +30,12 @@
       "Icon": "imgs/actions/mute-mic-icon",
       "Tooltip": "Toggle the active call microphone, or the macOS system mic when idle.",
       "Controllers": ["Keypad"],
+      "UserTitleEnabled": false,
       "States": [
         {
           "Image": "imgs/actions/mic-unmuted",
+          "Title": "",
+          "ShowTitle": false,
           "TitleAlignment": "bottom"
         }
       ]
@@ -41,11 +44,14 @@
       "Name": "Smart Call",
       "UUID": "com.switchy.controls.smart-call",
       "Icon": "imgs/actions/smart-call-icon",
-      "Tooltip": "Join a meeting, answer an incoming call, or leave the active call.",
+      "Tooltip": "Start a call, join a meeting, answer an incoming call, or leave the active call.",
       "Controllers": ["Keypad"],
+      "UserTitleEnabled": false,
       "States": [
         {
           "Image": "imgs/actions/call-join",
+          "Title": "",
+          "ShowTitle": false,
           "TitleAlignment": "bottom"
         }
       ]
@@ -54,11 +60,14 @@
       "Name": "Camera",
       "UUID": "com.switchy.controls.camera",
       "Icon": "imgs/actions/camera-icon",
-      "Tooltip": "Toggle camera while a call is active.",
+      "Tooltip": "Turn the camera on or off in a call, or choose how the next call starts.",
       "Controllers": ["Keypad"],
+      "UserTitleEnabled": false,
       "States": [
         {
-          "Image": "imgs/actions/camera-idle",
+          "Image": "imgs/actions/camera-on",
+          "Title": "",
+          "ShowTitle": false,
           "TitleAlignment": "bottom"
         }
       ]
