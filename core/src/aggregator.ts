@@ -2,6 +2,7 @@ import type {
   AggregatedState,
   CallApp,
   CallSource,
+  CameraKeyState,
   HealthState,
   MeetCallState,
   MeetingCandidate,
@@ -25,6 +26,11 @@ export interface AggregatorInput {
 
 function sourceEnabled(settings: Settings, app: CallApp): boolean {
   return settings.sources[app] !== false;
+}
+
+/** Outside a call the camera key shows how the next call should start. */
+function startCameraKey(settings: Settings): CameraKeyState {
+  return settings.preferredStartCameraOff ? "off" : "on";
 }
 
 function previewSnapshot(scene: PreviewScene, base: AggregatorInput): AggregatedState {
@@ -59,6 +65,7 @@ function previewSnapshot(scene: PreviewScene, base: AggregatorInput): Aggregated
         via: "iphone",
         callTitle: "iPhone call",
         incoming: { app: "facetime", label: "iPhone Call", via: "iphone" },
+        keys: { ...snapshot.keys, camera: "idle" },
       };
     }
     return snapshot;
@@ -79,7 +86,7 @@ function previewSnapshot(scene: PreviewScene, base: AggregatorInput): Aggregated
         cameraAvailable: false,
         micMode: "system",
         smartCall: "join",
-        keys: { mic: "system-muted", camera: "idle", smartCall: "join" },
+        keys: { mic: "system-muted", camera: startCameraKey(base.settings), smartCall: "join" },
       };
     case "meet-live":
       return livePreview(common, "meet", now, 12 * 60_000, false, false);
@@ -116,7 +123,7 @@ function previewSnapshot(scene: PreviewScene, base: AggregatorInput): Aggregated
         cameraAvailable: false,
         micMode: "system",
         smartCall: "join",
-        keys: { mic: "unmuted", camera: "idle", smartCall: "join" },
+        keys: { mic: "unmuted", camera: startCameraKey(base.settings), smartCall: "join" },
       };
   }
 }
@@ -175,7 +182,7 @@ function incomingPreview(
     smartCall: "answer",
     keys: {
       mic: base.systemMic.muted ? "system-muted" : "unmuted",
-      camera: "idle",
+      camera: startCameraKey(base.settings),
       smartCall: "answer",
     },
   };
@@ -305,7 +312,13 @@ export function resolveState(input: AggregatorInput): AggregatedState {
   }
   const micKey =
     micMode === "system" ? (micMuted ? "system-muted" : "unmuted") : micMuted ? "muted" : "unmuted";
-  const cameraKey = cameraAvailable ? (cameraOff ? "off" : "on") : "idle";
+  const cameraKey = iphone
+    ? "idle"
+    : cameraAvailable
+      ? cameraOff
+        ? "off"
+        : "on"
+      : startCameraKey(settings);
 
   return {
     status,

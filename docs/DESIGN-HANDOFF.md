@@ -11,12 +11,15 @@ Drop final files into `assets/icons/svg/` and `assets/icons/png/` using these na
 | `mic-unmuted` | Mic live |
 | `mic-muted` | Call mic muted, red |
 | `mic-system-muted` | System mic muted, amber, SYS badge |
-| `camera-on` | Camera on |
-| `camera-off` | Camera off, red |
-| `camera-idle` | No active call, dimmed |
+| `camera-on` | Camera on, or the next call starts as the app has it |
+| `camera-off` | Camera off, or the next call starts with it off |
+| `camera-idle` | iPhone call, no camera to control, dimmed |
 | `call-join` | Join Meeting |
-| `call-answer` | Answer, green |
+| `call-start-<app>` | Start, with the default call app |
+| `call-answer-<app>` | Answer, with the calling app |
 | `call-leave` | Leave, red |
+
+The label is part of the art. The plugin sends an empty title and the manifest turns Stream Deck titles off, so the words never appear twice.
 
 Keep SVG as the source of truth. The plugin loads SVG at runtime through `setImage`.
 

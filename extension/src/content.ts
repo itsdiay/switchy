@@ -2,7 +2,7 @@ import type { WebCallApp } from "@switchy/protocol";
 import { adapterForUrl, adapterInCall, adapterTitle, readAdapterMuted, selectorsFor } from "./adapters";
 import { queryFirst } from "./selectors";
 
-type CallCommand = "toggleMic" | "toggleCamera" | "leaveCall";
+type CallCommand = "toggleMic" | "toggleCamera" | "turnCameraOff" | "leaveCall";
 
 interface CallDomState {
   app: WebCallApp;
@@ -47,7 +47,13 @@ function runCommand(command: CallCommand): boolean {
   const selectors = selectorsFor(app);
   if (command === "toggleMic") return click(queryFirst(selectors.mic));
   if (command === "toggleCamera") return click(queryFirst(selectors.camera));
-  return click(queryFirst(selectors.leave));
+  if (command === "turnCameraOff") {
+    // Only press the button when it clearly says the camera is on.
+    const camera = queryFirst(selectors.camera);
+    return readAdapterMuted(camera) === false && click(camera);
+  }
+  if (command === "leaveCall") return click(queryFirst(selectors.leave));
+  return false;
 }
 
 let lastPayload = "";

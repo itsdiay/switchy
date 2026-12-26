@@ -64,6 +64,8 @@ let continuityBundles = [
     "com.apple.calls.CallNotifications",
 ]
 
+let turnCameraOffButtons = ["turn off camera", "turn camera off", "turn off video", "stop video"]
+
 let profiles: [AppProfile] = [
     AppProfile(
         id: "facetime",
@@ -371,6 +373,18 @@ func pressActive(_ needlesFor: (AppProfile) -> [String]) {
     }
 }
 
+/// Presses only a button whose label says it turns the camera off, and only in
+/// the app that has the call, so it can never turn a camera on.
+func turnActiveCameraOff() {
+    guard let item = profile(for: lastActiveApp) else { return }
+    for root in appRoots(item) {
+        if let button = AX.findButton(in: root, matching: turnCameraOffButtons) {
+            _ = AX.press(button)
+            return
+        }
+    }
+}
+
 func handleCommand(_ command: String) {
     switch command {
     case "answerCall":
@@ -379,6 +393,8 @@ func handleCommand(_ command: String) {
         pressActive { $0.muteButtons }
     case "toggleCamera":
         pressActive { $0.cameraButtons }
+    case "turnCameraOff":
+        turnActiveCameraOff()
     case "leaveCall":
         pressActive { $0.leaveButtons }
     default:
