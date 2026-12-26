@@ -57,6 +57,17 @@ for (const name of ["marketplace", "category-icon"]) {
   else if (!(await exists(target))) rasterize(join(svgDir, `${name}.svg`), target, 28);
 }
 
+// Plugin list icons include high-resolution variants used by Stream Deck.
+for (const name of ["plugin-icon", "category-icon", "mute-mic-icon", "smart-call-icon", "camera-icon"]) {
+  const targetDir = join(pluginImg, name === "plugin-icon" || name === "category-icon" ? "plugin" : "actions");
+  if (name === "plugin-icon" && (await exists(join(svgDir, `${name}.svg`)))) {
+    await copyFile(join(svgDir, `${name}.svg`), join(targetDir, `${name}.svg`));
+    await copyFile(join(pngDir, `${name}.png`), join(targetDir, `${name}.png`));
+  }
+  const retina = join(pngDir, `${name}@2x.png`);
+  if (await exists(retina)) await copyFile(retina, join(targetDir, `${name}@2x.png`));
+}
+
 for (const size of [16, 32, 48, 128]) {
   const target = join(extensionIcons, `icon-${size}.png`);
   if (!(await exists(target)) && (await exists(join(svgDir, "app-icon.svg")))) {

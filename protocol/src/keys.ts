@@ -19,7 +19,7 @@ export const KEY_ASSET_FILES = {
   smartCall: {
     join: "call-join",
     start: "call-start-meet",
-    answer: "call-answer",
+    answer: "call-answer-meet",
     leave: "call-leave",
   },
 } as const;

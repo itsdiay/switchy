@@ -5,7 +5,7 @@
   "Author": "Switchy",
   "UUID": "com.switchy.controls",
   "Description": "Local call controls for Meet, Zoom, Slack, FaceTime, Discord, Telegram, WhatsApp, Teams, and the macOS system mic.",
-  "Icon": "imgs/plugin/marketplace",
+  "Icon": "imgs/plugin/plugin-icon",
   "Category": "Switchy",
   "CategoryIcon": "imgs/plugin/category-icon",
   "CodePath": "bin/plugin.js",
@@ -33,6 +33,7 @@
       "States": [
         {
           "Image": "imgs/actions/mic-unmuted",
+          "Title": "",
           "TitleAlignment": "bottom"
         }
       ]
@@ -41,11 +42,12 @@
       "Name": "Smart Call",
       "UUID": "com.switchy.controls.smart-call",
       "Icon": "imgs/actions/smart-call-icon",
-      "Tooltip": "Join a meeting, answer an incoming call, or leave the active call.",
+      "Tooltip": "Start a call, join a meeting, answer an incoming call, or leave the active call.",
       "Controllers": ["Keypad"],
       "States": [
         {
           "Image": "imgs/actions/call-join",
+          "Title": "",
           "TitleAlignment": "bottom"
         }
       ]
@@ -59,6 +61,7 @@
       "States": [
         {
           "Image": "imgs/actions/camera-idle",
+          "Title": "",
           "TitleAlignment": "bottom"
         }
       ]
