@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/github-script@v8
+      - uses: actions/github-script@v9
         env:
           PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
           DEFAULT_THEME: dark
