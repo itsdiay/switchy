@@ -1,6 +1,7 @@
 #!/bin/bash
+defaults read com.apple.universalaccess reduceTransparency > /tmp/rt.txt 2>&1; system_profiler SPDisplaysDataType >> /tmp/rt.txt 2>&1
 # runs on the mac runner
-O=$PWD/e2e/$(sw_vers -productVersion | cut -d. -f1); mkdir -p $O
+O=$PWD/e2e/w$(sw_vers -productVersion | cut -d. -f1); mkdir -p $O
 S="$HOME/Library/Application Support/Switchy"; mkdir -p "$S"
 echo '{"previewKeyStates":true,"previewScene":"meet-muted"}' > "$S/settings.json"
 bash scripts/install-macos.sh > $O/install.log 2>&1 || tail -30 $O/install.log
@@ -38,7 +39,7 @@ sleep 7
 shot() { sleep ${2:-2}; screencapture -x $O/$1.png; }
 press() { osascript -e "tell application \"System Events\" to tell process \"SwitchyMenuBar\" to click (first button of window 1 whose value of attribute \"AXIdentifier\" is \"$1\")" >> $O/press.txt 2>&1 || osascript -e "tell application \"System Events\" to tell process \"SwitchyMenuBar\" to perform action \"AXPress\" of (first UI element of entire contents of window 1 whose value of attribute \"AXIdentifier\" is \"$1\")" >> $O/press.txt 2>&1; }
 snap() { curl -s http://127.0.0.1:17890/v1/snapshot | python3 -c 'import json,sys; print("'$1'", json.load(sys.stdin)["health"])' >> $O/health.txt 2>&1; }
-shot w1-welcome 0; /tmp/ax > $O/ax-welcome.txt 2>&1; snap welcome
+cp /tmp/rt.txt $O/; shot w1-welcome 0; /tmp/ax > $O/ax-welcome.txt 2>&1; snap welcome
 ps -axo pid,ppid,command | grep -i -E "switchy|node " | grep -v grep > $O/ps.txt
 sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "select service,client,auth_value from access where service like '%Accessib%' or service like '%Calen%'" > $O/tcc.txt 2>&1
 press setup-primary; shot w2-access; press setup-primary; shot w3-access-wait 4; snap access
