@@ -57,6 +57,25 @@ final class BoardPicturesTests: XCTestCase {
         XCTAssertEqual(drawn, 19)
     }
 
+    /// The window has no board. It shows the popover's content and nothing else, so it must hug it.
+    func testMainWindowHugsThePopover() throws {
+        CallAppIcon.usesInstalledIcons = false
+        defer { CallAppIcon.usesInstalledIcons = true }
+        let model = AppModel()
+        model.clock = { BoardFixtures.now }
+        model.client.snapshot = BoardFixtures.snapshot("free")
+        model.client.connected = true
+        model.refreshSetup()
+        let app = draw(MainWindowView(model: model).background(Color(hex: 0x24425F)))
+        XCTAssertEqual(app.size.width, 340, accuracy: 1)
+        XCTAssertEqual(app.size.height, 389 + MainWindowView.titleBarHeight, accuracy: 3)
+        if let folder = ProcessInfo.processInfo.environment["SWITCHY_SHOTS_DIR"] {
+            let url = URL(fileURLWithPath: folder)
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            try XCTUnwrap(app.representation(using: .png, properties: [:])).write(to: url.appendingPathComponent("MainWindow.png"))
+        }
+    }
+
     private func draw(_ scenario: String, settings: Bool) -> NSBitmapImageRep {
         let model = AppModel()
         model.clock = { BoardFixtures.now }
@@ -64,7 +83,10 @@ final class BoardPicturesTests: XCTestCase {
         model.client.snapshot = BoardFixtures.snapshot(scenario)
         model.client.connected = model.client.snapshot != nil
         // Stand-in for the desktop behind the translucent popover.
-        let view = PopoverView(model: model, showsSettings: settings).background(Color(hex: 0x24425F))
+        return draw(PopoverView(model: model, showsSettings: settings).background(Color(hex: 0x24425F)))
+    }
+
+    private func draw(_ view: some View) -> NSBitmapImageRep {
         let host = NSHostingView(rootView: view)
         let window = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false

@@ -1,46 +1,40 @@
 import SwiftUI
 
+/// The popover's content in a window of its own, for opening Switchy from Finder or Spotlight.
 struct MainWindowView: View {
     @ObservedObject var model: AppModel
 
+    /// Room for the window buttons. The title bar is see-through and has no text.
+    static let titleBarHeight: CGFloat = 28
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Spacer()
-                Button("Setup Checklist") {
-                    model.showSetup()
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 14)
-            .padding(.bottom, 4)
+        VStack(spacing: 0) {
             if !model.setup.requiredComplete {
                 Button {
                     model.showSetup()
                 } label: {
-                    HStack {
-                        Circle().fill(Color.orange).frame(width: 7, height: 7)
-                        Text("Some setup steps still need approval")
-                            .font(.system(size: 12, weight: .medium))
-                        Spacer()
-                        Text("Open")
-                            .font(.system(size: 12, weight: .semibold))
+                    HStack(spacing: 10) {
+                        Circle().fill(Palette.systemMuted).frame(width: 8, height: 8)
+                        Text("Some setup steps are left")
+                        Spacer(minLength: 0)
+                        Text("Open").fontWeight(.semibold)
                     }
-                    .padding(10)
-                    .background(Color.orange.opacity(0.14))
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .font(.system(size: 13))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 14)
+                    .frame(height: 36)
+                    .background(Color.white.opacity(0.08), in: Capsule())
+                    .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 8)
+                .buttonStyle(PressStyle())
+                .accessibilityIdentifier("open-setup")
+                .padding(.horizontal, 12)
+                .padding(.top, 8)
             }
-            PopoverView(model: model, fillsWindow: true)
-            Spacer(minLength: 0)
+            PopoverView(model: model, inWindow: true)
         }
-        .frame(minWidth: 360, idealWidth: 380, minHeight: 620, idealHeight: 700)
-        .background(GlassBackground().ignoresSafeArea())
+        .padding(.top, Self.titleBarHeight)
+        .background(GlassBackground())
         .preferredColorScheme(.dark)
     }
 }
