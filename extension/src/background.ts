@@ -5,19 +5,30 @@ import {
   helloMessage,
   meetStateMessage,
   parseMessage,
+  type AggregatedState,
   type MeetCallState,
   type WebCallApp,
   webCallApp,
 } from "@switchy/protocol";
 import { matchWebAdapter, WEB_TAB_PATTERNS, webAppTitle } from "./hosts";
+import type { PopupConnection, PopupRequest, PopupResponse, PopupState } from "./popup-protocol";
 
 const BRIDGE_HTTP = `http://${DEFAULT_HOST}:${DEFAULT_PORT}`;
 const RECONNECT_ALARM = "switchy-reconnect";
+const CONNECT_TIMEOUT_MS = 5000;
 
 let socket: WebSocket | null = null;
 let token: string | null = null;
-let connecting = false;
+let connection: PopupConnection = "connecting";
+let port: number | null = null;
+let tokenRejected = false;
+let connectionAttempt: Promise<void> | null = null;
+let detachConnection: (() => void) | null = null;
 let lastState: MeetCallState | null = null;
+let refreshSequence = 0;
+let appliedRefresh = 0;
+let daemonCall: { tabId: number; startedAt: number | null; title: string | null } | null = null;
+const localCallStarts = new Map<number, number>();
 
 interface TabDomState {
   app?: WebCallApp;
@@ -28,12 +39,64 @@ interface TabDomState {
   url: string;
 }
 
-async function fetchSession(): Promise<{ token: string; port: number }> {
-  const response = await fetch(`${BRIDGE_HTTP}/v1/local-session`);
-  if (!response.ok) {
-    throw new Error(`Switchy daemon session failed: ${response.status}`);
+function isConnected(): boolean {
+  return connection === "connected" && socket?.readyState === WebSocket.OPEN;
+}
+
+let toolbarState: string | null = null;
+let toolbarQueue: Promise<void> = Promise.resolve();
+
+function updateToolbar(force = false): void {
+  const state = !isConnected() ? "disconnected" : lastState?.inCall ? "in-call" : "connected";
+  if (!force && state === toolbarState) return;
+  toolbarState = state;
+  const title = {
+    connected: "Switchy, connected",
+    "in-call": "Switchy, call active",
+    disconnected: "Switchy, disconnected",
+  }[state];
+  toolbarQueue = toolbarQueue
+    .then(async () => {
+      await chrome.action.setIcon({
+        path: {
+          16: `icons/${state}-16.png`,
+          24: `icons/${state}-24.png`,
+          32: `icons/${state}-32.png`,
+        },
+      });
+      await chrome.action.setTitle({ title });
+    })
+    .catch(() => {
+      toolbarState = null;
+    });
+}
+
+const restoredPort: Promise<void> = chrome.storage.session
+  .get("switchyPort")
+  .then((stored) => {
+    const value: unknown = stored.switchyPort;
+    if (port === null && isPort(value)) port = value;
+  })
+  .catch(() => undefined);
+
+function isPort(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value > 0 && value <= 65535;
+}
+
+class SessionError extends Error {
+  constructor(readonly rejected: boolean) {
+    super("Switchy daemon session failed");
   }
-  return (await response.json()) as { token: string; port: number };
+}
+
+async function fetchSession(signal: AbortSignal): Promise<{ token: string; port: number }> {
+  const response = await fetch(`${BRIDGE_HTTP}/v1/local-session`, { signal, cache: "no-store" });
+  if (!response.ok) {
+    throw new SessionError(response.status === 401 || response.status === 403);
+  }
+  const session = (await response.json()) as { token: string; port: number };
+  if (!isPort(session.port)) throw new Error("Switchy daemon session has no valid port");
+  return session;
 }
 
 async function matchingTabs(): Promise<chrome.tabs.Tab[]> {
@@ -51,9 +114,23 @@ async function sendToTab(tabId: number, message: unknown): Promise<unknown> {
 
 function publishState(state: MeetCallState | null): void {
   lastState = state;
-  if (socket?.readyState === WebSocket.OPEN) {
+  updateToolbar();
+  if (isConnected() && socket) {
     socket.send(encodeMessage(meetStateMessage(state)));
   }
+}
+
+function sameCallState(a: MeetCallState | null, b: MeetCallState | null): boolean {
+  if (!a || !b) return a === b;
+  return (
+    a.app === b.app &&
+    a.tabId === b.tabId &&
+    a.url === b.url &&
+    a.title === b.title &&
+    a.inCall === b.inCall &&
+    a.micMuted === b.micMuted &&
+    a.cameraOff === b.cameraOff
+  );
 }
 
 function toCallState(tab: chrome.tabs.Tab, state: TabDomState): MeetCallState | null {
@@ -78,7 +155,8 @@ function pickBestState(states: MeetCallState[]): MeetCallState | null {
   return pool.sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? null;
 }
 
-async function refreshFromTabs(): Promise<void> {
+async function refreshFromTabs(onlyPublishChanges = false): Promise<void> {
+  const sequence = ++refreshSequence;
   const tabs = await matchingTabs();
   const states: MeetCallState[] = [];
   for (const tab of tabs) {
@@ -88,7 +166,19 @@ async function refreshFromTabs(): Promise<void> {
     const callState = toCallState(tab, state);
     if (callState) states.push(callState);
   }
-  publishState(pickBestState(states));
+  if (sequence < appliedRefresh) return;
+  appliedRefresh = sequence;
+  const active = new Set(states.filter((state) => state.inCall).map((state) => state.tabId));
+  for (const tabId of localCallStarts.keys()) {
+    if (!active.has(tabId)) localCallStarts.delete(tabId);
+  }
+  for (const tabId of active) {
+    if (!localCallStarts.has(tabId)) localCallStarts.set(tabId, Date.now());
+  }
+  if (daemonCall && !active.has(daemonCall.tabId)) daemonCall = null;
+  const next = pickBestState(states);
+  if (onlyPublishChanges && sameCallState(lastState, next)) return;
+  publishState(next);
 }
 
 async function tabForCommand(app?: WebCallApp): Promise<chrome.tabs.Tab | null> {
@@ -105,78 +195,352 @@ async function tabForCommand(app?: WebCallApp): Promise<chrome.tabs.Tab | null> 
   return ranked.find((tab) => tab.active) ?? ranked[0] ?? null;
 }
 
-async function connect(): Promise<void> {
-  if (connecting || socket?.readyState === WebSocket.OPEN) return;
-  connecting = true;
-  try {
-    const session = await fetchSession();
-    token = session.token;
-    const ws = new WebSocket(`ws://${DEFAULT_HOST}:${session.port || DEFAULT_PORT}`);
-    socket = ws;
-    ws.addEventListener("open", () => {
-      if (!token) return;
-      ws.send(encodeMessage(helloMessage("extension", token, "meet-extension")));
-      if (lastState) ws.send(encodeMessage(meetStateMessage(lastState)));
-      void refreshFromTabs();
-    });
-    ws.addEventListener("message", (event) => {
-      try {
-        const message = parseMessage(String(event.data));
-        if (message.type === "meet.command") {
-          void tabForCommand(message.app).then((tab) => {
-            if (!tab?.id) return;
-            return sendToTab(tab.id, { type: "meet.command", command: message.command }).then(() => {
-              setTimeout(() => void refreshFromTabs(), 200);
-            });
-          });
-        }
-      } catch {
-        // Ignore malformed daemon messages.
-      }
-    });
-    ws.addEventListener("close", () => {
-      socket = null;
-    });
-    ws.addEventListener("error", () => {
-      ws.close();
-    });
-  } catch {
-    socket = null;
-  } finally {
-    connecting = false;
+function receiveSnapshot(snapshot: AggregatedState): void {
+  if (snapshot.preview || !lastState?.inCall) return;
+  const app = webCallApp(lastState);
+  if (
+    snapshot.status === "in-call" &&
+    snapshot.callLocation === "web" &&
+    snapshot.source === app
+  ) {
+    daemonCall = {
+      tabId: lastState.tabId,
+      startedAt:
+        typeof snapshot.startedAt === "number" && Number.isFinite(snapshot.startedAt)
+          ? snapshot.startedAt
+          : null,
+      title: typeof snapshot.callTitle === "string" && snapshot.callTitle ? snapshot.callTitle : null,
+    };
   }
+}
+
+function connect(): Promise<void> {
+  if (connectionAttempt) return connectionAttempt;
+  if (isConnected()) return Promise.resolve();
+
+  connection = "connecting";
+  tokenRejected = false;
+  updateToolbar();
+
+  const attempt = new Promise<void>((resolve) => {
+    const controller = new AbortController();
+    let ws: WebSocket | null = null;
+    let settled = false;
+    let ended = false;
+
+    const settle = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (connectionAttempt === attempt) connectionAttempt = null;
+      resolve();
+    };
+
+    const fail = (rejected = false) => {
+      if (ended) return;
+      ended = true;
+      controller.abort();
+      if (ws) {
+        if (socket === ws) socket = null;
+        try {
+          ws.close();
+        } catch {
+          // The socket may already be closed.
+        }
+      }
+      connection = "disconnected";
+      tokenRejected = rejected;
+      daemonCall = null;
+      updateToolbar();
+      settle();
+    };
+
+    const timer = setTimeout(() => fail(), CONNECT_TIMEOUT_MS);
+    detachConnection = () => {
+      ended = true;
+      controller.abort();
+      settle();
+    };
+
+    void (async () => {
+      try {
+        const session = await fetchSession(controller.signal);
+        if (ended) return;
+        token = session.token;
+        port = session.port;
+        void chrome.storage.session.set({ switchyPort: session.port }).catch(() => undefined);
+        const current = new WebSocket(`ws://${DEFAULT_HOST}:${session.port}`);
+        ws = current;
+        socket = current;
+
+        current.addEventListener("open", () => {
+          if (ended || socket !== current) return;
+          if (!token) {
+            fail();
+            return;
+          }
+          try {
+            current.send(encodeMessage(helloMessage("extension", token, "meet-extension")));
+          } catch {
+            fail();
+          }
+        });
+
+        current.addEventListener("message", (event) => {
+          if (ended || socket !== current) return;
+          try {
+            const message = parseMessage(String(event.data));
+            if (message.type === "error" && connection !== "connected") {
+              fail(message.error === "invalid token");
+              return;
+            }
+            if (message.type === "ack" && connection !== "connected") {
+              if (!message.ok) {
+                fail(true);
+                return;
+              }
+              connection = "connected";
+              tokenRejected = false;
+              updateToolbar();
+              settle();
+              if (lastState) current.send(encodeMessage(meetStateMessage(lastState)));
+              void refreshFromTabs();
+              return;
+            }
+            if (connection !== "connected") return;
+            if (message.type === "error" && message.error === "invalid token") {
+              fail(true);
+              return;
+            }
+            if (message.type === "snapshot") {
+              receiveSnapshot(message.snapshot);
+            }
+            if (message.type === "meet.command") {
+              void tabForCommand(message.app).then((tab) => {
+                if (!tab?.id) return;
+                return sendToTab(tab.id, { type: "meet.command", command: message.command }).then(() => {
+                  setTimeout(() => void refreshFromTabs(), 200);
+                });
+              });
+            }
+          } catch {
+            // Ignore malformed daemon messages.
+          }
+        });
+        current.addEventListener("close", () => fail());
+        current.addEventListener("error", () => fail());
+      } catch (error) {
+        fail(error instanceof SessionError && error.rejected);
+      }
+    })();
+  });
+
+  connectionAttempt = attempt;
+  void attempt.finally(() => {
+    if (connectionAttempt === attempt) connectionAttempt = null;
+  });
+  return attempt;
+}
+
+async function reconnect(): Promise<void> {
+  if (connectionAttempt) return connectionAttempt;
+  if (socket) {
+    const previous = socket;
+    detachConnection?.();
+    detachConnection = null;
+    socket = null;
+    connection = "connecting";
+    daemonCall = null;
+    updateToolbar();
+    // Wait for the old connection to close so the daemon cannot clear the new session.
+    await new Promise<void>((resolve) => {
+      const done = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      const timer = setTimeout(done, 500);
+      previous.addEventListener("close", done, { once: true });
+      try {
+        previous.close();
+      } catch {
+        done();
+      }
+      if (previous.readyState === WebSocket.CLOSED) done();
+    });
+  }
+  return connect();
+}
+
+let reconnecting: Promise<void> | null = null;
+
+function reconnectNow(): Promise<void> {
+  if (reconnecting) return reconnecting;
+  reconnecting = reconnect().finally(() => {
+    reconnecting = null;
+  });
+  return reconnecting;
+}
+
+async function isTabInFront(tab: chrome.tabs.Tab): Promise<boolean> {
+  if (!tab.active) return false;
+  try {
+    const window = await chrome.windows.getLastFocused();
+    return window.id === tab.windowId && window.state !== "minimized";
+  } catch {
+    return false;
+  }
+}
+
+async function readPopupState(refresh = true): Promise<PopupState> {
+  await restoredPort;
+  if (refresh) await refreshFromTabs(true);
+  const current = lastState;
+  let call: PopupState["call"] = null;
+  if (isConnected() && current?.inCall) {
+    try {
+      const tab = await chrome.tabs.get(current.tabId);
+      const app = webCallApp(current);
+      const daemon = daemonCall?.tabId === current.tabId ? daemonCall : null;
+      call = {
+        app,
+        tabId: current.tabId,
+        title: daemon?.title || current.title || webAppTitle(app),
+        micMuted: current.micMuted,
+        cameraOff: current.cameraOff,
+        startedAt: daemon?.startedAt ?? localCallStarts.get(current.tabId) ?? null,
+        inFront: await isTabInFront(tab),
+      };
+    } catch {
+      call = null;
+    }
+  }
+  const visibleConnection: PopupConnection =
+    reconnecting || connection === "connecting"
+      ? "connecting"
+      : isConnected()
+        ? "connected"
+        : "disconnected";
+  return {
+    connection: visibleConnection,
+    port,
+    tokenRejected,
+    call: visibleConnection === "connected" ? call : null,
+  };
+}
+
+async function handlePopupMessage(message: PopupRequest): Promise<PopupResponse> {
+  let ok = true;
+  let error: string | undefined;
+  try {
+    switch (message.type) {
+      case "popup.state":
+        break;
+      case "popup.reconnect":
+        await reconnectNow();
+        ok = isConnected();
+        break;
+      case "popup.toggleMic":
+      case "popup.toggleCamera":
+      case "popup.front": {
+        await refreshFromTabs(true);
+        const current = lastState;
+        if (
+          !isConnected() ||
+          !current?.inCall ||
+          typeof message.tabId !== "number" ||
+          current.tabId !== message.tabId
+        ) {
+          ok = false;
+          error = "The call is no longer available.";
+          break;
+        }
+        if (message.type === "popup.front") {
+          const tab = await chrome.tabs.update(current.tabId, { active: true });
+          const windowId = tab?.windowId ?? (await chrome.tabs.get(current.tabId)).windowId;
+          const window = await chrome.windows.get(windowId);
+          if (window.state === "minimized") {
+            await chrome.windows.update(windowId, { state: "normal", focused: true });
+          } else {
+            await chrome.windows.update(windowId, { focused: true });
+          }
+        } else {
+          const command = message.type === "popup.toggleMic" ? "toggleMic" : "toggleCamera";
+          const result = (await sendToTab(current.tabId, { type: "meet.command", command })) as {
+            ok?: boolean;
+          } | null;
+          ok = result?.ok === true;
+          if (!ok) error = "Could not change the call controls.";
+          await new Promise((resolve) => setTimeout(resolve, 200));
+          await refreshFromTabs(true);
+        }
+        break;
+      }
+      default:
+        ok = false;
+        error = "Unknown popup request.";
+    }
+    const state = await readPopupState(message.type === "popup.state");
+    return error ? { ok, state, error } : { ok, state };
+  } catch {
+    const state: PopupState = {
+      connection: isConnected() ? "connected" : connection === "connecting" ? "connecting" : "disconnected",
+      port,
+      tokenRejected,
+      call: null,
+    };
+    return { ok: false, state, error: "Could not read the extension state." };
+  }
+}
+
+function isPopupSender(sender: chrome.runtime.MessageSender): boolean {
+  if (sender.id !== chrome.runtime.id || !sender.url) return false;
+  const popup = chrome.runtime.getURL("popup.html");
+  return sender.url === popup || sender.url.startsWith(`${popup}?`) || sender.url.startsWith(`${popup}#`);
 }
 
 chrome.runtime.onInstalled.addListener(() => {
   void chrome.alarms.create(RECONNECT_ALARM, { periodInMinutes: 0.5 });
+  updateToolbar(true);
   void connect();
 });
 
 chrome.runtime.onStartup.addListener(() => {
+  updateToolbar(true);
   void connect();
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === RECONNECT_ALARM) {
-    void connect();
+    updateToolbar(true);
+    if (!reconnecting) void connect();
     void refreshFromTabs();
   }
 });
 
-chrome.runtime.onMessage.addListener((message, sender) => {
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (typeof message?.type === "string" && message.type.startsWith("popup.")) {
+    if (!isPopupSender(sender)) return false;
+    void handlePopupMessage(message as PopupRequest).then(sendResponse);
+    return true;
+  }
   if (message?.type !== "meet.dom" || !sender.tab?.id) return;
   void refreshFromTabs();
+  return false;
 });
 
 chrome.tabs.onRemoved.addListener(() => {
   void refreshFromTabs();
 });
 
-chrome.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
-  if (matchWebAdapter(tab.url) && (changeInfo.status === "complete" || changeInfo.url)) {
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (
+    (matchWebAdapter(tab.url) || tabId === lastState?.tabId) &&
+    (changeInfo.status === "complete" || changeInfo.url)
+  ) {
     void refreshFromTabs();
   }
 });
 
+updateToolbar(true);
 void chrome.alarms.create(RECONNECT_ALARM, { periodInMinutes: 0.5 });
 void connect();

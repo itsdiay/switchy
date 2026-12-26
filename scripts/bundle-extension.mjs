@@ -27,3 +27,13 @@ await esbuild.build({
   target: "chrome116",
   sourcemap: true,
 });
+
+await esbuild.build({
+  entryPoints: [join(root, "extension", "src", "popup.ts")],
+  outfile: join(outdir, "popup.js"),
+  bundle: true,
+  platform: "browser",
+  format: "iife",
+  target: "chrome116",
+  sourcemap: true,
+});
