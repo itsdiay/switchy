@@ -103,9 +103,13 @@ describe("extension background popup messages", () => {
     const stored: Record<string, unknown> = {};
     chromeMock = {
       action: {
+        onClicked: new ChromeEvent(),
+        setPopup: vi.fn(async () => undefined),
+        openPopup: vi.fn(async () => undefined),
         setIcon: vi.fn(async () => undefined),
         setTitle: vi.fn(async () => undefined),
       },
+      scripting: { executeScript: vi.fn(async () => [{ documentId: "doc-1", frameId: 0 }]) },
       alarms: { create: vi.fn(async () => undefined), onAlarm: new ChromeEvent() },
       storage: {
         session: {
@@ -250,6 +254,25 @@ describe("extension background popup messages", () => {
     ).toBeUndefined();
     expect(await request({ type: "popup.state" }, { id: "other", url: POPUP })).toBeUndefined();
     expect(states.get(2).micMuted).toBe(false);
+  });
+
+  it("accepts popup actions only from the page the panel was opened in", async () => {
+    await authenticate();
+    const sender = { id: "switchy", url: "https://docs.example.com/", documentId: "doc-1", tab: { id: 1 } };
+    expect(await request({ type: "popup.state" }, sender)).toBeUndefined();
+
+    chromeMock.action.onClicked.emit(tabs[0]);
+    expect((await request({ type: "popup.state" }, sender))?.state.connection).toBe("connected");
+    expect(await request({ type: "popup.state" }, { ...sender, documentId: "doc-2" })).toBeUndefined();
+    expect(chromeMock.action.openPopup).not.toHaveBeenCalled();
+  });
+
+  it("falls back to the browser popup where the panel cannot be injected", async () => {
+    chromeMock.scripting.executeScript.mockRejectedValueOnce(new Error("Cannot access chrome:// URL"));
+    chromeMock.action.onClicked.emit({ id: 1, url: "chrome://extensions" });
+    await flush();
+    expect(chromeMock.action.openPopup).toHaveBeenCalledOnce();
+    expect(chromeMock.action.setPopup).toHaveBeenLastCalledWith({ popup: "" });
   });
 
   it("reconnects immediately, reports failures, and detects a rejected token", async () => {

@@ -4,7 +4,7 @@
   "version": "0.1.1",
   "description": "Local Google Meet, Zoom Web, and Teams Web bridge for Switchy. Talks only to 127.0.0.1. No analytics.",
   "minimum_chrome_version": "116",
-  "permissions": ["tabs", "alarms", "storage"],
+  "permissions": ["tabs", "alarms", "storage", "activeTab", "scripting"],
   "host_permissions": [
     "https://meet.google.com/*",
     "https://zoom.us/wc/*",
@@ -34,7 +34,6 @@
   ],
   "action": {
     "default_title": "Switchy",
-    "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/connected-16.png",
       "24": "icons/connected-24.png",
