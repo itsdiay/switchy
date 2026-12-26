@@ -163,7 +163,7 @@ final class BoardPicturesTests: XCTestCase {
     /// Labelled pictures of the app in rows, each as high as its tallest picture.
     private func sheet(_ pictures: [(String, NSBitmapImageRep)], columns: Int, columnWidth: CGFloat) -> NSBitmapImageRep {
         let rows = stride(from: 0, to: pictures.count, by: columns).map { Array(pictures[$0..<min($0 + columns, pictures.count)]) }
-        let heights = rows.map { row in (row.map(\.1.size.height).max() ?? 0) + 64 }
+        let heights = rows.map { row in (row.map { $0.1.size.height }.max() ?? 0) + 64 }
         let sheet = Self.bitmap(NSSize(width: columnWidth * CGFloat(columns) + 40, height: heights.reduce(20, +)))
         NSGraphicsContext.saveGraphicsState()
         defer { NSGraphicsContext.restoreGraphicsState() }
