@@ -1,6 +1,7 @@
 import ApplicationServices
 import AppKit
 import Foundation
+import SwitchyWatcherCore
 
 enum AX {
     static func trusted(prompt: Bool) -> Bool {
@@ -61,13 +62,40 @@ enum AX {
         return AXUIElementCreateApplication(app.processIdentifier)
     }
 
-    static func findButton(in root: AXUIElement, matching needles: [String]) -> AXUIElement? {
+    static func buttonLabels(in root: AXUIElement) -> [String] {
+        var found: [String] = []
+        walk(root) { element in
+            let role = role(element)
+            guard role == (kAXButtonRole as String) || role == "AXButton" else { return false }
+            let label = combinedLabel(element)
+            if !label.isEmpty { found.append(label) }
+            return false
+        }
+        return found
+    }
+
+    static func treeLabels(in root: AXUIElement) -> [String] {
+        var found: [String] = []
+        walk(root) { element in
+            let label = combinedLabel(element)
+            if !label.isEmpty { found.append(label) }
+            return false
+        }
+        return found
+    }
+
+    static func findButton(
+        in root: AXUIElement,
+        matching needles: [String],
+        skippingInitiation: Bool = true
+    ) -> AXUIElement? {
         var found: AXUIElement?
         walk(root) { element in
             let role = role(element)
             guard role == (kAXButtonRole as String) || role == "AXButton" else { return false }
             let label = combinedLabel(element)
-            if needles.contains(where: { label.contains($0.lowercased()) }) {
+            if skippingInitiation && CallMatching.isCallStartingLabel(label) { return false }
+            if needles.contains(where: { CallMatching.label(label, matches: $0) }) {
                 found = element
                 return true
             }
@@ -80,7 +108,7 @@ enum AX {
         var matched = false
         walk(root) { element in
             let label = combinedLabel(element)
-            if needles.contains(where: { label.contains($0.lowercased()) }) {
+            if needles.contains(where: { CallMatching.label(label, matches: $0) }) {
                 matched = true
                 return true
             }
