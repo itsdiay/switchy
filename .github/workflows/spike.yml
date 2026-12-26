@@ -5,21 +5,6 @@ on:
 permissions:
   contents: write
 jobs:
-  tests:
-    runs-on: macos-15
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - run: |
-          mkdir -p e2e/pics; set -o pipefail
-          SWITCHY_SHOTS_DIR="$PWD/e2e/pics" swift test --package-path macos-app 2>&1 | tail -150 | tee e2e/swift.txt
-      - name: Save
-        if: always()
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f e2e; git commit -m "Spike: pictures"
-          for i in 1 2 3 4; do git pull -q --rebase && git push && break; sleep 3; done
   app:
     strategy:
       fail-fast: false

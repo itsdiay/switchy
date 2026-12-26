@@ -16,12 +16,12 @@ const connect = () => new Promise((done) => { ws = new WebSocket("ws://127.0.0.1
 const start = () => { call = { app: "meet", tabId: 1, url: "https://meet.google.com/abc", title: "Weekly sync", inCall: true, micMuted: false, cameraOff: false }; say(); };
 const end = () => { call = null; say(); };
 let bad = 0; const check = (name, ok, extra) => { if (!ok) bad++; console.log(ok ? "PASS" : "FAIL", name, ok ? "" : JSON.stringify(extra)); };
-const banner = (l) => l.ids["banner-open"]; const popover = (l) => l.ids["open-settings"];
+const banner = (l) => l.ids["banner-open"]; const popover = (l) => l.windows.some((w) => w.bounds.Width === 340 && w.bounds.Y < 40);
 let l;
 const part = async (name, f) => { try { await f(); } catch (e) { bad++; console.log("FAIL", name, "threw", e.message); } if (call) end(); ax("mouse", "300", "500"); await sleep(4); };
 ax("mouse", "300", "500"); await connect(); await sleep(6);
 
-await part("show", async () => {
+await part("show", async () => { ax("mouse", "200", "300", "click"); await sleep(1);
   start(); await sleep(0.7); check("waits for the starting mute", !banner(look())); await sleep(2.3); l = look(); shot("1-banner");
   check("banner shows", banner(l), l); check("mic shows the real, muted state", l.ids["banner-mic"]?.value === "Muted", l.ids["banner-mic"]);
   check("camera on", l.ids["banner-camera"]?.value === "On"); check("TextEdit stays in front", l.front === "TextEdit", l.front); console.log("   windows", JSON.stringify(l.windows));
@@ -32,15 +32,15 @@ await part("show", async () => {
   await sleep(7); check("stays while pointed at", banner(look())); ax("mouse", "300", "500"); await sleep(4.5); check("still there 4.5 s after", banner(look()));
   await sleep(3); check("gone after 6 s", !banner(look())); start(); await sleep(3); check("not shown twice", !banner(look())); });
 await part("own time", async () => { start(); await sleep(3); check("second call shows", banner(look())); await sleep(5.5); check("leaves by itself", !banner(look())); });
-await part("open", async () => { start(); await sleep(3); l = look(); ax("mouse", ...mid(l.ids["banner-open"].frame), "click"); await sleep(1.5); l = look(); shot("3-opened");
-  check("banner closes", !banner(l)); check("popover opens", popover(l), l);
+await part("open", async () => { start(); await sleep(3); l = look(); const before = popover(l); ax("mouse", ...mid(l.ids["banner-open"].frame), "click"); await sleep(1.5); l = look(); shot("3-opened");
+  check("banner closes", !banner(l)); check("popover opens", popover(l), l.windows); check("popover was closed before", !before);
   ax("press", "open-settings"); await sleep(1); shot("4-settings"); ax("press", "call-start-banner"); await sleep(1); shot("5-settings-off");
-  check("setting saved as off", (await snapshot()).settings.callStartBanner === false); check("popover still open", look().ids["settings-back"]);
+  check("setting saved as off", (await snapshot()).settings.callStartBanner === false); check("popover still open", popover(look()));
   ax("press", "settings-back"); ax("mouse", "300", "500", "click"); });
 await part("off", async () => { start(); await sleep(3.5); check("off means no banner", !banner(look())); });
 const send = (settings) => new Promise((done) => { const c = new WebSocket("ws://127.0.0.1:17890"); c.on("open", () => { c.send(JSON.stringify({ v: 1, type: "hello", role: "cli", token })); c.send(JSON.stringify({ v: 1, type: "command", command: "updateSettings", settings })); setTimeout(() => { c.close(); done(); }, 500); }); });
 await send({ callStartBanner: true });
-await part("close", async () => { start(); await sleep(3); l = look(); ax("mouse", ...mid(l.ids["banner-mic"].frame)); await sleep(0.5); ax("mouse", ...mid(l.ids["banner-close"].frame), "click"); await sleep(1); check("X closes it", !banner(look()));
+await part("close", async () => { start(); await sleep(3); l = look(); ax("mouse", ...mid(l.ids["banner-mic"].frame)); await sleep(0.5); ax("mouse", ...mid(look().ids["banner-close"].frame), "click"); await sleep(1); check("X closes it", !banner(look()));
   ws.terminate(); await sleep(3); await connect(); await sleep(4); check("quiet when the extension reconnects", !banner(look())); });
 await part("end", async () => { start(); await sleep(3); check("shows again", banner(look())); end(); await sleep(1); check("leaves when the call ends", !banner(look())); });
 await part("restart", async () => { start(); await sleep(9); execFileSync("killall", ["SwitchyMenuBar"]); await sleep(1.5); execFileSync("open", ["-g", process.env.HOME + "/Applications/Switchy.app"]); await sleep(5); check("quiet when Switchy opens mid-call", !banner(look())); });
