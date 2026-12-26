@@ -1,12 +1,20 @@
 import SwiftUI
 
 struct PopoverView: View {
-    @ObservedObject var client: BridgeClient
+    @ObservedObject var model: AppModel
+    var fillsWindow = false
+
+    private var client: BridgeClient { model.client }
 
     var body: some View {
+        // MenuBarExtra proposes an unspecified height. A ScrollView with only
+        // maxHeight collapses to a thin bar, so the popover needs a definite size.
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 header
+                if !model.setup.requiredComplete {
+                    setupBanner
+                }
                 statusPill
                 appBadges
                 controls
@@ -15,11 +23,23 @@ struct PopoverView: View {
                 settings
             }
             .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(width: 340)
-        .frame(maxHeight: 560)
+        .frame(width: fillsWindow ? nil : 340)
+        .frame(
+            minWidth: fillsWindow ? 340 : 340,
+            idealWidth: fillsWindow ? 380 : 340,
+            maxWidth: fillsWindow ? .infinity : 340,
+            minHeight: fillsWindow ? 480 : 560,
+            idealHeight: fillsWindow ? 560 : 560,
+            maxHeight: fillsWindow ? .infinity : 560
+        )
         .background(Color(red: 0.11, green: 0.11, blue: 0.12))
         .preferredColorScheme(.dark)
+        .onAppear {
+            model.start()
+            model.refreshSetup()
+        }
     }
 
     private var snapshot: Snapshot? { client.snapshot }
@@ -29,10 +49,36 @@ struct PopoverView: View {
             Text("Switchy")
                 .font(.system(size: 15, weight: .semibold))
             Spacer()
+            Button("Setup") {
+                model.showSetup()
+            }
+            .buttonStyle(.plain)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(.secondary)
             Text(client.connected ? "Local" : "Offline")
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(client.connected ? Color.green : Color.orange)
         }
+    }
+
+    private var setupBanner: some View {
+        Button {
+            model.showSetup()
+        } label: {
+            HStack {
+                Circle().fill(Color.orange).frame(width: 7, height: 7)
+                Text("Finish Switchy setup")
+                    .font(.system(size: 12, weight: .semibold))
+                Spacer()
+                Text("Open checklist")
+                    .font(.system(size: 11, weight: .medium))
+            }
+            .padding(10)
+            .background(Color.orange.opacity(0.14))
+            .foregroundStyle(Color.orange)
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+        .buttonStyle(.plain)
     }
 
     private var statusPill: some View {
@@ -188,6 +234,12 @@ struct PopoverView: View {
             healthLine("Browser Extension", ok: snapshot?.health.extensionConnected == true)
             healthLine("macOS Accessibility", ok: snapshot?.health.accessibility == true)
             healthLine("Calendar Access", ok: snapshot?.health.calendar == true)
+            Button("Open Setup Checklist") {
+                model.showSetup()
+            }
+            .buttonStyle(.plain)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(Color.white.opacity(0.8))
         }
     }
 
@@ -231,6 +283,10 @@ struct PopoverView: View {
                 value: lookaheadBinding,
                 in: 1...60
             )
+            Button("Setup Checklist") {
+                model.showSetup()
+            }
+            .buttonStyle(.bordered)
             Toggle("Test Key States preview", isOn: previewBinding)
             if snapshot?.settings.previewKeyStates == true {
                 Picker("Preview scene", selection: previewSceneBinding) {

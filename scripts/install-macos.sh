@@ -17,16 +17,19 @@ LAUNCH_AGENT="$HOME/Library/LaunchAgents/com.switchy.core.plist"
 NODE_BIN="$(command -v node)"
 
 mkdir -p "$SUPPORT" "$RUNTIME" "$HOME/Applications" "$HOME/Library/LaunchAgents"
-rm -rf "$RUNTIME/core" "$RUNTIME/protocol"
+rm -rf "$RUNTIME/core" "$RUNTIME/protocol" "$SUPPORT/extension"
 mkdir -p "$RUNTIME/core"
 cp -R "$ROOT/core/dist/." "$RUNTIME/core/"
 cp "$ROOT/macos-app/Switchy.app/Contents/MacOS/SwitchyWatcher" "$RUNTIME/SwitchyWatcher"
 cp "$ROOT/macos-app/Switchy.app/Contents/MacOS/SwitchyAudio" "$RUNTIME/SwitchyAudio"
+cp -R "$ROOT/extension" "$SUPPORT/extension"
 
 cat > "$SUPPORT/runtime.json" <<EOF
 {
   "watcherPath": "$RUNTIME/SwitchyWatcher",
   "audioHelperPath": "$RUNTIME/SwitchyAudio",
+  "nodePath": "$NODE_BIN",
+  "extensionPath": "$SUPPORT/extension",
   "port": 17890
 }
 EOF
@@ -78,14 +81,10 @@ cat <<EOF
 Switchy is installed locally.
 
 Next steps on this Mac:
-1. Grant Accessibility to SwitchyWatcher and Switchy.app
-   System Settings → Privacy & Security → Accessibility
-2. Grant Full Disk Access to node (or Terminal) so Switchy can read Calendar.sqlitedb
-3. In Dia, open chrome://extensions or dia://extensions, enable Developer Mode,
-   and Load unpacked: $ROOT/extension
-4. Restart Stream Deck if the Switchy plugin does not appear, then add:
-   Mute Mic, Smart Call, Camera
-5. Confirm the menu bar icon is visible and the popover shows integration health
+1. Switchy opens a Setup Checklist. Follow the live rows for Accessibility,
+   Full Disk Access, the Dia extension, and Stream Deck.
+2. Load unpacked extension from: $SUPPORT/extension
+3. Reopen Switchy from Spotlight or Finder anytime to bring the window back.
 
 Daemon log: $SUPPORT/core.log
 EOF

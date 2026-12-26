@@ -38,7 +38,7 @@ await mkdir(extensionIcons, { recursive: true });
 const names = (await readdir(svgDir)).filter((file) => file.endsWith(".svg")).map((file) => file.slice(0, -4));
 for (const name of names) {
   const png = join(pngDir, `${name}.png`);
-  if (!(await exists(png))) rasterize(join(svgDir, `${name}.svg`), png, 144);
+  if (name === "app-icon" || !(await exists(png))) rasterize(join(svgDir, `${name}.svg`), png, 144);
 }
 
 const pluginNames = names.filter(
@@ -59,7 +59,7 @@ for (const name of ["marketplace", "category-icon"]) {
 
 for (const size of [16, 32, 48, 128]) {
   const target = join(extensionIcons, `icon-${size}.png`);
-  if (!(await exists(target)) && (await exists(join(svgDir, "app-icon.svg")))) {
+  if (await exists(join(svgDir, "app-icon.svg"))) {
     rasterize(join(svgDir, "app-icon.svg"), target, size);
   }
 }

@@ -6,6 +6,9 @@ dist/
 coverage/
 macos-app/.build/
 macos-app/Switchy.app/
+macos-app/Resources/AppIcon.iconset/
+macos-app/Resources/AppIcon.icns
+
 streamdeck-plugin/com.switchy.controls.sdPlugin/bin/
 streamdeck-plugin/com.switchy.controls.sdPlugin/logs/
 *.tsbuildinfo
