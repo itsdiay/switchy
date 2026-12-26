@@ -11,7 +11,7 @@ struct PopoverSettingsView: View {
     var close: () -> Void
 
     /// The board's height, used until the real one is measured.
-    @State private var contentHeight: CGFloat = 684
+    @State private var contentHeight: CGFloat = 716
 
     private var settings: SettingsState? { client.snapshot?.settings }
     private var sources: SourceToggles { settings?.sources ?? .allEnabled }
@@ -31,6 +31,7 @@ struct PopoverSettingsView: View {
                     sourceList
                     defaultAppPicker
                     joinWindow
+                    callStartBanner
                     keyTests
                     if let openSetup { setupRow(openSetup) }
                 }
@@ -178,20 +179,10 @@ struct PopoverSettingsView: View {
 
     private var joinWindow: some View {
         VStack(spacing: 8) {
-            HStack {
-                Text("Show Join before a meeting")
-                Spacer()
-                Toggle("Show Join before a meeting", isOn: Binding(
-                    get: { sources.calendar },
-                    set: { on in update { $0.calendar = on } }
-                ))
-                .labelsHidden()
-                .toggleStyle(CapsuleSwitchStyle())
-                .accessibilityIdentifier("source-calendar")
-            }
-            .frame(height: 20)
-            .padding(.leading, 8)
-            .padding(.trailing, 12)
+            switchRow("Show Join before a meeting", id: "source-calendar", isOn: Binding(
+                get: { sources.calendar },
+                set: { on in update { $0.calendar = on } }
+            ))
             SegmentRow(
                 items: [5, 10, 15, 30].map { ($0, "\($0) min", "lookahead-\($0)") },
                 selected: settings?.calendarLookaheadMinutes,
@@ -206,6 +197,29 @@ struct PopoverSettingsView: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Minutes before a meeting")
         }
+    }
+
+    private func switchRow(_ title: String, id: String, isOn: Binding<Bool>) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Toggle(title, isOn: isOn)
+                .labelsHidden()
+                .toggleStyle(CapsuleSwitchStyle())
+                .accessibilityIdentifier(id)
+        }
+        .frame(height: 20)
+        .padding(.leading, 8)
+        .padding(.trailing, 12)
+    }
+
+    // MARK: Call start banner
+
+    private var callStartBanner: some View {
+        switchRow("Show a banner when a call starts", id: "call-start-banner", isOn: Binding(
+            get: { settings?.callStartBanner ?? true },
+            set: { client.send(command: "updateSettings", settings: ["callStartBanner": $0]) }
+        ))
     }
 
     // MARK: Setup

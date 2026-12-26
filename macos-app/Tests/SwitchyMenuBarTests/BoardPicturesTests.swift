@@ -45,8 +45,8 @@ final class BoardPicturesTests: XCTestCase {
                 if state.props["menu"] != "open" {
                     let app = draw(state.props["scenario"] ?? "free", page: .settings)
                     XCTAssertEqual(app.size.width, size.width, accuracy: 1, state.label)
-                    // The status card on top is newer than the board: 40 points and a 12 point gap.
-                    XCTAssertEqual(app.size.height, size.height + 52, accuracy: 3, state.label)
+                    // Newer than the board: the status card (40 points and a 12 point gap) and the call start banner's switch (32).
+                    XCTAssertEqual(app.size.height, size.height + 84, accuracy: 3, state.label)
                     picture.app = app
                     drawn += 1
                 }
@@ -83,9 +83,9 @@ final class BoardPicturesTests: XCTestCase {
             ("Apps: extension not connected", "noext", .detected, 206),
             ("Apps: nothing open", "none", .detected, 118),
             ("Apps: more than fits, on a 700 point screen", "many", .detected, 684),
-            ("Settings, everything ready", "free", .settings, 760),
-            ("Settings, one item needs attention", "noext", .settings, 888),
-            ("Settings, not running", "offline", .settings, 760),
+            ("Settings, everything ready", "free", .settings, 792),
+            ("Settings, one item needs attention", "noext", .settings, 920),
+            ("Settings, not running", "offline", .settings, 792),
         ]
         try save(sheet(states.map { state in
             let app = draw(state.scenario, page: state.page, screenHeight: state.scenario == "many" ? 700 : 1000)
@@ -228,7 +228,7 @@ final class BoardPicturesTests: XCTestCase {
 
     private func save(_ pictures: [Picture], preview: String, in folder: URL) throws {
         let design = try XCTUnwrap(NSImage(contentsOf: handoff.appendingPathComponent(preview)))
-        let cell = NSSize(width: 720, height: pictures[0].design.height + 116)
+        let cell = NSSize(width: 720, height: pictures[0].design.height + 148)
         let rows = (pictures.count + 1) / 2
         let sheet = Self.bitmap(NSSize(width: cell.width * 2 + 20, height: cell.height * CGFloat(rows) + 20))
         NSGraphicsContext.saveGraphicsState()

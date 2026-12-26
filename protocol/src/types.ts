@@ -189,6 +189,8 @@ export interface Settings {
   preferredStartMuted: boolean;
   /** Camera key choice between calls: whether to turn the camera off when the next call starts. */
   preferredStartCameraOff: boolean;
+  /** Whether the Mac app shows a banner when a call starts. */
+  callStartBanner: boolean;
 }
 
 export interface HealthState {
@@ -249,6 +251,7 @@ export const DEFAULT_SETTINGS: Settings = {
   previewScene: "idle",
   preferredStartMuted: false,
   preferredStartCameraOff: false,
+  callStartBanner: true,
 };
 
 export const PREVIEW_SCENES: PreviewScene[] = [
