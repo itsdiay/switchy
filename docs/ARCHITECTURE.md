@@ -41,7 +41,7 @@ Each app has its own enable/disable toggle in Settings.
 1. Incoming native call → Smart Call = Answer
 2. Active native call → call mic/camera, Smart Call = Leave
 3. Active Meet, Zoom Web, or Teams Web call → call mic/camera, Smart Call = Leave
-4. Idle → system mic fallback, camera key chooses whether the next call starts with its camera off, Smart Call = Join Meeting or Start
+4. Idle → mic and camera keys choose whether the next call starts muted or with its camera off (Switchy never unmutes or turns a camera on), Smart Call = Join Meeting or Start
 
 If the browser extension disconnects, web call state is cleared and the daemon falls back to native calls or the system mic.
 

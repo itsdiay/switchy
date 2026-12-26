@@ -64,6 +64,8 @@ let continuityBundles = [
     "com.apple.calls.CallNotifications",
 ]
 
+let muteMicLabels = ["mute mic", "mute audio", "mute my audio", "mute my mic", "turn off mic"]
+
 let turnCameraOffButtons = ["turn off camera", "turn camera off", "turn off video", "stop video"]
 
 let profiles: [AppProfile] = [
@@ -385,12 +387,40 @@ func turnActiveCameraOff() {
     }
 }
 
+/// True for a button that mutes the mic: "Mute", "Mute (⌘D)", "Mute mic".
+/// "Unmute", "Mute notifications" and "Mute all" are not.
+func isMuteMicLabel(_ label: String) -> Bool {
+    let text = label.lowercased()
+    let name = text.prefix { $0 != "(" && $0 != "," }.trimmingCharacters(in: .whitespaces)
+    return name == "mute" || muteMicLabels.contains { text.hasPrefix($0) }
+}
+
+/// Presses only a button that mutes the mic, and only in the app that has the
+/// call, so it can never unmute.
+func muteActiveMic() {
+    guard let item = profile(for: lastActiveApp) else { return }
+    for root in appRoots(item) {
+        var button: AXUIElement?
+        AX.walk(root) { element in
+            guard AX.role(element) == "AXButton", AX.labels(element).contains(where: isMuteMicLabel) else { return false }
+            button = element
+            return true
+        }
+        if let button {
+            _ = AX.press(button)
+            return
+        }
+    }
+}
+
 func handleCommand(_ command: String) {
     switch command {
     case "answerCall":
         pressIncoming()
     case "toggleMic":
         pressActive { $0.muteButtons }
+    case "muteMic":
+        muteActiveMic()
     case "toggleCamera":
         pressActive { $0.cameraButtons }
     case "turnCameraOff":
