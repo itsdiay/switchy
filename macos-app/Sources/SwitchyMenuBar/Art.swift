@@ -24,6 +24,7 @@ enum Glyph: String {
     case chevronDown
     case check
     case arrowUp
+    case cross
 
     /// Shapes inside a 24 by 24 box, drawn in black so they can be tinted.
     fileprivate var shapes: String {
@@ -70,6 +71,8 @@ enum Glyph: String {
             return Self.stroke("M4 13l5.5 5.5L20 6.5", 3.4)
         case .arrowUp:
             return Self.stroke("M12 20V5m0 0-6 6m6-6 6 6", 2.2)
+        case .cross:
+            return Self.stroke("m6 6 12 12M18 6 6 18", 2.5)
         }
     }
 

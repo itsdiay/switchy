@@ -14,6 +14,7 @@ This is a code-only local tool. The daemon binds to `127.0.0.1`, makes no extern
 - Calendar join from the macOS Calendar database
 - Configurable **Default Call App** used when Smart Call is idle and no meeting link is found
 - Switchy logo on the macOS app, menu bar, and browser extension
+- Banner when a call starts, with its real mic and camera state. Turn it off in Settings
 - Four-step setup for Accessibility, Calendar, the browser extension, and Stream Deck
 
 ## Requirements

@@ -37,6 +37,8 @@ final class BoardPicturesTests: XCTestCase {
             for (index, state) in shot.states.enumerated() {
                 let settings = state.props["view"] == "settings"
                 let size = NSSize(width: 340, height: settings ? 710 : 389)
+                // The boards are from before the call start banner's switch.
+                let bannerSwitch: CGFloat = settings ? 32 : 0
                 // Boards place four popovers in a row, 477 points apart.
                 let origin = NSPoint(x: 64 + 477 * (index % 4), y: 89 + 474 * (index / 4))
                 var picture = Picture(label: state.label, design: NSRect(origin: origin, size: size))
@@ -44,7 +46,7 @@ final class BoardPicturesTests: XCTestCase {
                 if state.props["menu"] != "open" {
                     let app = draw(state.props["scenario"] ?? "free", settings: settings)
                     XCTAssertEqual(app.size.width, size.width, accuracy: 1, state.label)
-                    XCTAssertEqual(app.size.height, size.height, accuracy: 3, state.label)
+                    XCTAssertEqual(app.size.height, size.height + bannerSwitch, accuracy: 3, state.label)
                     picture.app = app
                     drawn += 1
                 }
