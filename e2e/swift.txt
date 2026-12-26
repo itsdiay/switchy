@@ -1,0 +1,150 @@
+23 |     }
+24 | 
+[37/54] Compiling SwitchyMenuBar CallStart.swift
+[38/54] Compiling SwitchyMenuBar MainWindowView.swift
+[39/54] Compiling SwitchyMenuBar Models.swift
+[40/54] Compiling SwitchyMenuBar PopoverSettingsView.swift
+[41/54] Compiling SwitchyMenuBar PopoverState.swift
+[42/54] Compiling SwitchyMenuBar PopoverStyle.swift
+[43/54] Compiling SwitchyMenuBar PopoverView.swift
+[44/54] Compiling SwitchyMenuBar SetupArt.swift
+[45/54] Compiling SwitchyMenuBar SetupFlow.swift
+[46/54] Compiling SwitchyMenuBar SetupPaths.swift
+[47/54] Compiling SwitchyMenuBar SetupView.swift
+[48/54] Compiling SwitchyMenuBar SetupWizard.swift
+[49/54] Compiling SwitchyMenuBar SwitchyMenuBarApp.swift
+[49/54] Write Objects.LinkFileList
+[50/54] Linking SwitchyMenuBar
+[51/54] Applying SwitchyMenuBar
+[53/59] Compiling SwitchyMenuBarTests CallStartTests.swift
+[54/59] Compiling SwitchyMenuBarTests PopoverStateTests.swift
+[55/60] Emitting module SwitchyMenuBarTests
+[56/60] Compiling SwitchyMenuBarTests BoardFixtures.swift
+[57/60] Compiling SwitchyMenuBarTests BoardPicturesTests.swift
+[58/60] Compiling SwitchyMenuBarTests SetupFlowTests.swift
+[59/62] Compiling SwitchyPackageTests runner.swift
+[60/62] Emitting module SwitchyPackageTests
+[60/62] Write Objects.LinkFileList
+[61/62] Linking SwitchyPackageTests
+Build complete! (24.19s)
+Test Suite 'All tests' started at 2026-12-26 19:52:28.290.
+Test Suite 'SwitchyPackageTests.xctest' started at 2026-12-26 19:52:28.290.
+Test Suite 'BoardPicturesTests' started at 2026-12-26 19:52:28.290.
+Test Case '-[SwitchyMenuBarTests.BoardPicturesTests testEveryBoardState]' started.
+Test Case '-[SwitchyMenuBarTests.BoardPicturesTests testEveryBoardState]' passed (12.243 seconds).
+Test Case '-[SwitchyMenuBarTests.BoardPicturesTests testEverySetupState]' started.
+Test Case '-[SwitchyMenuBarTests.BoardPicturesTests testEverySetupState]' passed (14.359 seconds).
+Test Case '-[SwitchyMenuBarTests.BoardPicturesTests testMainWindowHugsThePopover]' started.
+Test Case '-[SwitchyMenuBarTests.BoardPicturesTests testMainWindowHugsThePopover]' passed (0.579 seconds).
+Test Suite 'BoardPicturesTests' passed at 2026-12-26 19:52:55.472.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 27.181 (27.182) seconds
+Test Suite 'CallStartTests' started at 2026-12-26 19:52:55.472.
+Test Case '-[SwitchyMenuBarTests.CallStartTests testACallIsNotNewWhenTheExtensionComesBack]' started.
+Test Case '-[SwitchyMenuBarTests.CallStartTests testACallIsNotNewWhenTheExtensionComesBack]' passed (0.001 seconds).
+Test Case '-[SwitchyMenuBarTests.CallStartTests testACallReportedJustAfterOpeningIsNotNew]' started.
+Test Case '-[SwitchyMenuBarTests.CallStartTests testACallReportedJustAfterOpeningIsNotNew]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.CallStartTests testACallThatBlinksIsNotNew]' started.
+Test Case '-[SwitchyMenuBarTests.CallStartTests testACallThatBlinksIsNotNew]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.CallStartTests testACallThatWasOnWhenSwitchyOpenedIsNotNew]' started.
+Test Case '-[SwitchyMenuBarTests.CallStartTests testACallThatWasOnWhenSwitchyOpenedIsNotNew]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.CallStartTests testADeclinedCallDuringACallChangesNothing]' started.
+Test Case '-[SwitchyMenuBarTests.CallStartTests testADeclinedCallDuringACallChangesNothing]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.CallStartTests testAKeyTestIsNotACall]' started.
+Test Case '-[SwitchyMenuBarTests.CallStartTests testAKeyTestIsNotACall]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.CallStartTests testANewCallStartsOnceAndEnds]' started.
+Test Case '-[SwitchyMenuBarTests.CallStartTests testANewCallStartsOnceAndEnds]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.CallStartTests testAnotherAppsCallIsNew]' started.
+Test Case '-[SwitchyMenuBarTests.CallStartTests testAnotherAppsCallIsNew]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.CallStartTests testAnsweringACall]' started.
+Test Case '-[SwitchyMenuBarTests.CallStartTests testAnsweringACall]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.CallStartTests testBannerPictures]' started.
+Test Case '-[SwitchyMenuBarTests.CallStartTests testBannerPictures]' passed (0.639 seconds).
+Test Case '-[SwitchyMenuBarTests.CallStartTests testWhatTheBannerSays]' started.
+Test Case '-[SwitchyMenuBarTests.CallStartTests testWhatTheBannerSays]' passed (0.000 seconds).
+Test Suite 'CallStartTests' passed at 2026-12-26 19:52:56.114.
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.642 (0.642) seconds
+Test Suite 'MatchingTests' started at 2026-12-26 19:52:56.114.
+Test Case '-[SwitchyWatcherTests.MatchingTests testActiveDiscordVoice]' started.
+Test Case '-[SwitchyWatcherTests.MatchingTests testActiveDiscordVoice]' passed (0.012 seconds).
+Test Case '-[SwitchyWatcherTests.MatchingTests testActiveSlackHuddle]' started.
+Test Case '-[SwitchyWatcherTests.MatchingTests testActiveSlackHuddle]' passed (0.001 seconds).
+Test Case '-[SwitchyWatcherTests.MatchingTests testActiveTeamsCall]' started.
+Test Case '-[SwitchyWatcherTests.MatchingTests testActiveTeamsCall]' passed (0.001 seconds).
+Test Case '-[SwitchyWatcherTests.MatchingTests testActiveTelegramCall]' started.
+Test Case '-[SwitchyWatcherTests.MatchingTests testActiveTelegramCall]' passed (0.003 seconds).
+Test Case '-[SwitchyWatcherTests.MatchingTests testActiveWhatsAppCallUsesLeaveAndMuteLabels]' started.
+Test Case '-[SwitchyWatcherTests.MatchingTests testActiveWhatsAppCallUsesLeaveAndMuteLabels]' passed (0.002 seconds).
+Test Case '-[SwitchyWatcherTests.MatchingTests testActiveZoomMeeting]' started.
+Test Case '-[SwitchyWatcherTests.MatchingTests testActiveZoomMeeting]' passed (0.002 seconds).
+Test Case '-[SwitchyWatcherTests.MatchingTests testCameraPressSkipsStartVideoCall]' started.
+Test Case '-[SwitchyWatcherTests.MatchingTests testCameraPressSkipsStartVideoCall]' passed (0.002 seconds).
+Test Case '-[SwitchyWatcherTests.MatchingTests testFaceTimeEndButton]' started.
+Test Case '-[SwitchyWatcherTests.MatchingTests testFaceTimeEndButton]' passed (0.001 seconds).
+Test Case '-[SwitchyWatcherTests.MatchingTests testIdleDiscordChatIsNotACall]' started.
+Test Case '-[SwitchyWatcherTests.MatchingTests testIdleDiscordChatIsNotACall]' passed (0.001 seconds).
+Test Case '-[SwitchyWatcherTests.MatchingTests testIdleTeamsChatIsNotACall]' started.
+Test Case '-[SwitchyWatcherTests.MatchingTests testIdleTeamsChatIsNotACall]' passed (0.001 seconds).
+Test Case '-[SwitchyWatcherTests.MatchingTests testIdleTelegramChatIsNotACall]' started.
+Test Case '-[SwitchyWatcherTests.MatchingTests testIdleTelegramChatIsNotACall]' passed (0.002 seconds).
+Test Case '-[SwitchyWatcherTests.MatchingTests testIdleWhatsAppChatIsNotACall]' started.
+Test Case '-[SwitchyWatcherTests.MatchingTests testIdleWhatsAppChatIsNotACall]' passed (0.002 seconds).
+Test Case '-[SwitchyWatcherTests.MatchingTests testMuteMicIgnoresNotificationMute]' started.
+Test Case '-[SwitchyWatcherTests.MatchingTests testMuteMicIgnoresNotificationMute]' passed (0.004 seconds).
+Test Case '-[SwitchyWatcherTests.MatchingTests testSendDoesNotMatchEnd]' started.
+Test Case '-[SwitchyWatcherTests.MatchingTests testSendDoesNotMatchEnd]' passed (0.001 seconds).
+Test Case '-[SwitchyWatcherTests.MatchingTests testSlackLeaveChannelIsNotAHuddle]' started.
+Test Case '-[SwitchyWatcherTests.MatchingTests testSlackLeaveChannelIsNotAHuddle]' passed (0.002 seconds).
+Test Case '-[SwitchyWatcherTests.MatchingTests testWhatsAppEndCallControlsStillCount]' started.
+Test Case '-[SwitchyWatcherTests.MatchingTests testWhatsAppEndCallControlsStillCount]' passed (0.002 seconds).
+Test Case '-[SwitchyWatcherTests.MatchingTests testZoomPrejoinIsNotACall]' started.
+Test Case '-[SwitchyWatcherTests.MatchingTests testZoomPrejoinIsNotACall]' passed (0.002 seconds).
+Test Suite 'MatchingTests' passed at 2026-12-26 19:52:56.158.
+	 Executed 17 tests, with 0 failures (0 unexpected) in 0.042 (0.044) seconds
+Test Suite 'PopoverStateTests' started at 2026-12-26 19:52:56.158.
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testCameraOutsideACallSaysHowTheNextOneStarts]' started.
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testCameraOutsideACallSaysHowTheNextOneStarts]' passed (0.001 seconds).
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testExtensionRowNamesTheTabOnlyForWebCalls]' started.
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testExtensionRowNamesTheTabOnlyForWebCalls]' passed (0.001 seconds).
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testIPhoneCallIsNamedAndHasNoCamera]' started.
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testIPhoneCallIsNamedAndHasNoCamera]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testJoinCountsDownToTheMeeting]' started.
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testJoinCountsDownToTheMeeting]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testLongCallsShowHours]' started.
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testLongCallsShowHours]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testLosingTheDaemonHidesTheLastSnapshot]' started.
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testLosingTheDaemonHidesTheLastSnapshot]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testMissingPermissionsOfferAFix]' started.
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testMissingPermissionsOfferAFix]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testPressingATestTabAgainStepsThroughItsScenes]' started.
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testPressingATestTabAgainStepsThroughItsScenes]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testStartNamesTheDefaultApp]' started.
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testStartNamesTheDefaultApp]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testSwitchingOffTheDefaultMovesIt]' started.
+Test Case '-[SwitchyMenuBarTests.PopoverStateTests testSwitchingOffTheDefaultMovesIt]' passed (0.000 seconds).
+Test Suite 'PopoverStateTests' passed at 2026-12-26 19:52:56.164.
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.005 (0.005) seconds
+Test Suite 'SetupFlowTests' started at 2026-12-26 19:52:56.164.
+Test Case '-[SwitchyMenuBarTests.SetupFlowTests testAStepOpenedFromTheListGoesBackToIt]' started.
+Test Case '-[SwitchyMenuBarTests.SetupFlowTests testAStepOpenedFromTheListGoesBackToIt]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.SetupFlowTests testAStepTicksItselfOffAndNoticesWhenItIsLost]' started.
+Test Case '-[SwitchyMenuBarTests.SetupFlowTests testAStepTicksItselfOffAndNoticesWhenItIsLost]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.SetupFlowTests testCalendarAnswers]' started.
+Test Case '-[SwitchyMenuBarTests.SetupFlowTests testCalendarAnswers]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.SetupFlowTests testReturnsToTheSameStepAfterTheServiceRestarts]' started.
+Test Case '-[SwitchyMenuBarTests.SetupFlowTests testReturnsToTheSameStepAfterTheServiceRestarts]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.SetupFlowTests testReviewNamesWhatWasLost]' started.
+Test Case '-[SwitchyMenuBarTests.SetupFlowTests testReviewNamesWhatWasLost]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.SetupFlowTests testStreamDeckAppInstalledDuringSetup]' started.
+Test Case '-[SwitchyMenuBarTests.SetupFlowTests testStreamDeckAppInstalledDuringSetup]' passed (0.000 seconds).
+Test Case '-[SwitchyMenuBarTests.SetupFlowTests testWalksThroughEveryStepAndStopsAtTheEnds]' started.
+Test Case '-[SwitchyMenuBarTests.SetupFlowTests testWalksThroughEveryStepAndStopsAtTheEnds]' passed (0.000 seconds).
+Test Suite 'SetupFlowTests' passed at 2026-12-26 19:52:56.167.
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'SwitchyPackageTests.xctest' passed at 2026-12-26 19:52:56.167.
+	 Executed 48 tests, with 0 failures (0 unexpected) in 27.871 (27.877) seconds
+Test Suite 'All tests' passed at 2026-12-26 19:52:56.167.
+	 Executed 48 tests, with 0 failures (0 unexpected) in 27.871 (27.877) seconds
+◇ Test run started.
+↳ Testing Library Version: 124.4
+↳ Target Platform: arm64e-apple-macos14.0
+✔ Test run with 0 tests passed after 0.001 seconds.
