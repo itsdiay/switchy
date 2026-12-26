@@ -127,3 +127,6 @@ jobs:
       - uses: actions/checkout@v7
       - name: Build Swift app
         run: bash scripts/build-macos.sh
+      - name: Test Swift app
+        working-directory: macos-app
+        run: swift test
