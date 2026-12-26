@@ -38,7 +38,7 @@ await part("open", async () => { start(); await sleep(3); l = look(); ax("mouse"
   check("setting saved as off", (await snapshot()).settings.callStartBanner === false); check("popover still open", look().ids["settings-back"]);
   ax("press", "settings-back"); ax("mouse", "300", "500", "click"); });
 await part("off", async () => { start(); await sleep(3.5); check("off means no banner", !banner(look())); });
-const send = (settings) => new Promise((done) => { const c = new WebSocket("ws://127.0.0.1:17890"); c.on("open", () => { c.send(JSON.stringify({ v: 1, type: "hello", role: "ui", token })); c.send(JSON.stringify({ v: 1, type: "command", command: "updateSettings", settings })); setTimeout(() => { c.close(); done(); }, 500); }); });
+const send = (settings) => new Promise((done) => { const c = new WebSocket("ws://127.0.0.1:17890"); c.on("open", () => { c.send(JSON.stringify({ v: 1, type: "hello", role: "cli", token })); c.send(JSON.stringify({ v: 1, type: "command", command: "updateSettings", settings })); setTimeout(() => { c.close(); done(); }, 500); }); });
 await send({ callStartBanner: true });
 await part("close", async () => { start(); await sleep(3); l = look(); ax("mouse", ...mid(l.ids["banner-mic"].frame)); await sleep(0.5); ax("mouse", ...mid(l.ids["banner-close"].frame), "click"); await sleep(1); check("X closes it", !banner(look()));
   ws.terminate(); await sleep(3); await connect(); await sleep(4); check("quiet when the extension reconnects", !banner(look())); });
