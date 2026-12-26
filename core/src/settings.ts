@@ -47,6 +47,7 @@ export function normalizeSettings(input: Partial<Settings> | null | undefined): 
       : DEFAULT_SETTINGS.defaultCallApp,
     previewKeyStates: asBoolean(input?.previewKeyStates, DEFAULT_SETTINGS.previewKeyStates),
     previewScene,
+    preferredStartMuted: asBoolean(input?.preferredStartMuted, DEFAULT_SETTINGS.preferredStartMuted),
   };
 }
 

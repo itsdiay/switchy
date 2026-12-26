@@ -32,6 +32,7 @@ enum SetupPaths {
     static func extensionFolder() -> URL? {
         let candidates = [
             installedExtension,
+            FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("code/switchy/extension"),
             bundledExtension,
             Bundle.main.bundleURL
                 .deletingLastPathComponent()
@@ -125,6 +126,11 @@ enum SetupPaths {
 
     static func reveal(_ url: URL) {
         NSWorkspace.shared.activateFileViewerSelecting([url])
+        // An accessory (menu bar) app cannot always bring Finder forward, so activate it directly.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder")
+                .first?.activate(options: [.activateAllWindows])
+        }
     }
 
     static func copy(_ text: String) {
@@ -132,9 +138,33 @@ enum SetupPaths {
         NSPasteboard.general.setString(text, forType: .string)
     }
 
+    static func diaAppURL() -> URL? {
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "company.thebrowser.dia") {
+            return url
+        }
+        let fallback = URL(fileURLWithPath: "/Applications/Dia.app")
+        return FileManager.default.fileExists(atPath: fallback.path) ? fallback : nil
+    }
+
+    /// dia:// is not registered with Launch Services, so plain open fails.
+    /// Handing the URL to Dia.app directly opens its Extensions page.
     static func openDiaExtensions() -> Bool {
-        guard let url = URL(string: "dia://extensions") else { return false }
-        return NSWorkspace.shared.open(url)
+        guard let url = URL(string: "dia://extensions"), let dia = diaAppURL() else { return false }
+        let config = NSWorkspace.OpenConfiguration()
+        config.activates = true
+        NSWorkspace.shared.open([url], withApplicationAt: dia, configuration: config) { app, _ in
+            DispatchQueue.main.async {
+                if let app {
+                    app.activate(options: [.activateAllWindows])
+                } else {
+                    NSRunningApplication.runningApplications(withBundleIdentifier: "company.thebrowser.dia")
+                        .first?.activate(options: [.activateAllWindows])
+                }
+            }
+        }
+        NSRunningApplication.runningApplications(withBundleIdentifier: "company.thebrowser.dia")
+            .first?.activate(options: [.activateAllWindows])
+        return true
     }
 
     static func openStreamDeck() {

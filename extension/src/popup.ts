@@ -80,6 +80,8 @@ let state: PopupState = {
   port: null,
   tokenRejected: false,
   call: null,
+  preferredStartMuted: false,
+  idle: true,
 };
 let renderedApp: WebCallApp | null = null;
 let actionPending = false;
@@ -153,7 +155,11 @@ const callCard = el(
 );
 const emptyTitle = el("span", "empty-title");
 const emptyText = el("span", "empty-text");
-const empty = el("div", "empty", emptyTitle, emptyText);
+const startMute = button("start-mute", "ext-start-mute", "Next call starts unmuted");
+startMute.addEventListener("click", () => {
+  void act({ type: "popup.toggleStartMute" });
+});
+const empty = el("div", "empty", emptyTitle, emptyText, startMute);
 const footerText = el("span", "footer-text");
 const reconnect = button("reconnect", "ext-reconnect", "Reconnect");
 reconnect.addEventListener("click", () => {
@@ -235,6 +241,11 @@ function render(next: PopupState): void {
     );
   }
 
+  startMute.hidden = !(connected && !call);
+  startMute.classList.toggle("muted", next.preferredStartMuted === true);
+  setText(startMute, next.preferredStartMuted ? "Next call starts muted" : "Next call starts unmuted");
+  startMute.setAttribute("aria-pressed", String(next.preferredStartMuted === true));
+
   const connectionText = connected
     ? "Token accepted"
     : connecting
@@ -253,7 +264,7 @@ async function send(request: PopupRequest): Promise<PopupResponse> {
 }
 
 function unavailable(): PopupState {
-  return { connection: "disconnected", port: state.port, tokenRejected: false, call: null };
+  return { connection: "disconnected", port: state.port, tokenRejected: false, call: null, preferredStartMuted: state.preferredStartMuted, idle: true };
 }
 
 async function act(request: PopupRequest): Promise<void> {

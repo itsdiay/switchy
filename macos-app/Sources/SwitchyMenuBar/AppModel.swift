@@ -41,6 +41,7 @@ final class AppModel: ObservableObject {
         guard !started else { return }
         started = true
         client.start()
+        CalendarSync.shared.start()
         client.objectWillChange
             .sink { [weak self] _ in
                 Task { @MainActor in self?.refreshSetup() }
@@ -67,7 +68,7 @@ final class AppModel: ObservableObject {
         } else {
             next.watcherAccessibility = client.snapshot?.health.accessibility == true
         }
-        next.calendar = client.snapshot?.health.calendar == true
+        next.calendar = CalendarSync.shared.authorized
         next.extensionConnected = client.snapshot?.health.extensionConnected == true
         next.plugin = client.snapshot?.health.plugin == true
         setup = next

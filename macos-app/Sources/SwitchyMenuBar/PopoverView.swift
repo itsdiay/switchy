@@ -146,7 +146,7 @@ struct PopoverView: View {
         HStack(spacing: 8) {
             controlButton(
                 title: micTitle,
-                subtitle: "Mic",
+                subtitle: micSubtitle,
                 color: micColor,
                 enabled: true
             ) { client.send(command: "toggleMic") }
@@ -185,11 +185,18 @@ struct PopoverView: View {
     }
 
     private var micTitle: String {
+        if snapshot?.micMode == "start" {
+            return snapshot?.keys.mic == "muted" ? "START MUTED" : "START UNMUTED"
+        }
         switch snapshot?.keys.mic {
         case "muted": return "MUTED"
         case "system-muted": return "SYS MUTED"
         default: return "LIVE"
         }
+    }
+
+    private var micSubtitle: String {
+        snapshot?.micMode == "start" ? "Next call" : "Mic"
     }
 
     private var micColor: Color {
@@ -232,7 +239,7 @@ struct PopoverView: View {
         VStack(alignment: .leading, spacing: 6) {
             healthLine("Stream Deck Plugin", ok: snapshot?.health.plugin == true)
             healthLine("Browser Extension", ok: snapshot?.health.extensionConnected == true)
-            healthLine("macOS Accessibility", ok: snapshot?.health.accessibility == true)
+            healthLine("macOS Accessibility", ok: model.setup.accessibilityReady)
             healthLine("Calendar Access", ok: snapshot?.health.calendar == true)
             Button("Open Setup Checklist") {
                 model.showSetup()
@@ -271,7 +278,6 @@ struct PopoverView: View {
             Toggle("Telegram", isOn: sourceBinding(\.telegram))
             Toggle("WhatsApp", isOn: sourceBinding(\.whatsapp))
             Toggle("Microsoft Teams", isOn: sourceBinding(\.teams))
-            Toggle("System mic fallback", isOn: sourceBinding(\.systemMic))
             Toggle("Calendar join", isOn: sourceBinding(\.calendar))
             Picker("Default call app", selection: defaultCallAppBinding) {
                 ForEach(DefaultCallApp.allCases) { app in

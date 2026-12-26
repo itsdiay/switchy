@@ -198,6 +198,8 @@ describe("extension background popup messages", () => {
       connection: "connected",
       port: 17891,
       tokenRejected: false,
+      preferredStartMuted: false,
+      idle: false,
       call: {
         app: "zoom",
         tabId: 2,
