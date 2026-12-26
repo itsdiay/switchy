@@ -1,16 +1,14 @@
 import SwiftUI
 
-/// One row that says whether Switchy is ready. It opens to the four parts it depends on and what it detects.
+/// One row that says whether Switchy is ready. It opens to the four parts it depends on.
 struct StatusSection: View {
     var state: PopoverState
     @Binding var isOpen: Bool
     var fix: (SetupItem) -> Void
-    var openDetected: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
 
-    private var dead: Bool { state.phase == .notRunning }
     private var secondary: Color { Palette.label(contrast == .increased ? 1 : 0.7) }
 
     var body: some View {
@@ -19,13 +17,8 @@ struct StatusSection: View {
             if isOpen {
                 VStack(spacing: 0) {
                     ForEach(state.health) { healthRow($0) }
-                    Rectangle()
-                        .fill(Palette.label(contrast == .increased ? 0.4 : 0.13))
-                        .frame(height: 1)
-                        .padding(.vertical, 4)
                 }
                 .padding(.horizontal, 8)
-                detected
             }
         }
     }
@@ -48,23 +41,6 @@ struct StatusSection: View {
         .accessibilityLabel(state.summary)
         .accessibilityValue(isOpen ? "Expanded" : "Collapsed")
         .accessibilityIdentifier("status-toggle")
-    }
-
-    private var detected: some View {
-        Button(action: openDetected) {
-            HStack(spacing: 10) {
-                GlyphView(glyph: .windows, size: 18).foregroundStyle(Palette.label(0.75))
-                Text("Detected apps & tabs").foregroundStyle(dead ? Palette.disabledInk : .white)
-                Spacer(minLength: 0)
-                Text(state.detectedCount).foregroundStyle(secondary)
-                GlyphView(glyph: .chevron, size: 16).foregroundStyle(secondary).padding(.leading, -6)
-            }
-        }
-        .buttonStyle(RowStyle())
-        .disabled(dead)
-        .accessibilityLabel("Detected apps and tabs")
-        .accessibilityValue(state.detectedCount)
-        .accessibilityIdentifier("open-detected")
     }
 
     private func healthRow(_ row: PopoverState.HealthRow) -> some View {
@@ -108,7 +84,7 @@ struct StatusSection: View {
 }
 
 /// A full-width row that lights up under the pointer.
-private struct RowStyle: ButtonStyle {
+struct RowStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View { Row(configuration: configuration) }
 
     private struct Row: View {
