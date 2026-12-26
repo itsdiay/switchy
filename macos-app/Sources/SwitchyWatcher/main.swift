@@ -416,8 +416,8 @@ func standForItself() {
     defer { posix_spawnattr_destroy(&attributes) }
     posix_spawnattr_setflags(&attributes, Int16(POSIX_SPAWN_SETEXEC))
     guard unsafeBitCast(symbol, to: Disclaim.self)(&attributes, 1) == 0 else { return }
-    setenv(mark, "1", 1)
-    posix_spawn(nil, path, nil, &attributes, CommandLine.unsafeArgv, _NSGetEnviron().pointee)
+    let surroundings = ProcessInfo.processInfo.environment.merging([mark: "1"]) { _, new in new }
+    posix_spawn(nil, path, nil, &attributes, CommandLine.unsafeArgv, surroundings.map { strdup("\($0)=\($1)") } + [nil])
 }
 
 standForItself()
