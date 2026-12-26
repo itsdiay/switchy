@@ -74,17 +74,19 @@ struct PopoverSettingsView: View {
     private func sourceRow<Icon: View>(
         _ title: String, note: String?, id: String, isOn: Binding<Bool>, @ViewBuilder icon: () -> Icon
     ) -> some View {
-        HStack(spacing: 10) {
-            icon().frame(width: 20, height: 20)
-            Text(title).layoutPriority(1)
-            if let note {
-                Text(note).font(.system(size: 11)).foregroundStyle(Palette.label(0.66)).minimumScaleFactor(0.9)
+        HStack(spacing: 6) {
+            HStack(spacing: 10) {
+                icon().frame(width: 20, height: 20)
+                Text(title).layoutPriority(1)
+                if let note {
+                    Text(note).font(.system(size: 11)).foregroundStyle(Palette.label(0.66)).minimumScaleFactor(0.9)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             Toggle(title, isOn: isOn)
                 .labelsHidden()
                 .toggleStyle(CapsuleSwitchStyle())
                 .accessibilityIdentifier(id)
-                .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .lineLimit(1)
         .frame(height: 33)
@@ -325,6 +327,7 @@ struct KeyPreview: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(art.title) key")
+        .accessibilityAddTraits(.isImage)
     }
 
     private func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * scale, y: y * scale) }
