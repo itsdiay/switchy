@@ -1,0 +1,16 @@
+AXWindow |  |  | Switchy | 
+ AXGroup |  |  |  | 
+  AXButton | detected-back | Back |  | 
+  AXStaticText |  |  |  | Detected apps & tabs
+  AXScrollArea |  |  |  | 
+   AXHeading |  | Desktop apps |  | 
+   AXStaticText | detected-app-facetime |  |  | FaceTime, Idle
+   AXHeading |  | Browser tabs |  | 
+   AXStaticText | detected-tab-meet |  |  | Design review, Google Meet, Lobby
+   AXButton | tab-front-meet | Bring Design review to front |  | 
+   AXStaticText | detected-tab-zoom |  |  | Zoom, Zoom Web, Idle
+   AXButton | tab-front-zoom | Bring Zoom to front |  | 
+ AXButton |  |  |  | 
+ AXButton |  |  |  | 
+  AXGroup |  |  |  | 
+ AXButton |  |  |  | 
