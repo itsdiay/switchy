@@ -7,22 +7,18 @@ permissions:
 jobs:
   shots:
     runs-on: macos-15
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - name: Draw the popover
+      - name: Draw
         run: |
-          mkdir -p spike/mac-ui-shots/out
-          S=macos-app/Sources/SwitchyMenuBar
-          swiftc -o /tmp/shots spike/mac-ui-shots/main.swift \
-            $S/PopoverView.swift $S/AppModel.swift $S/BridgeClient.swift $S/Models.swift \
-            $S/SetupPaths.swift $S/SetupView.swift $S/MainWindowView.swift 2>&1 | tee spike/mac-ui-shots/out/log.txt
-          /tmp/shots spike/mac-ui-shots/out 2>&1 | tee -a spike/mac-ui-shots/out/log.txt
-      - name: Save the pictures on this branch
+          mkdir -p out; cd macos-app
+          set -o pipefail
+          SWITCHY_SHOTS_DIR="$PWD/../out" swift test 2>&1 | tail -150 | tee ../out/log.txt
+      - name: Save
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add spike/mac-ui-shots/out
-          git commit -m "Spike: popover pictures"
+          git add -f out; git commit -m "Spike: pictures"
           git push

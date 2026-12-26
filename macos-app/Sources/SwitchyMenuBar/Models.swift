@@ -49,6 +49,14 @@ struct SourceToggles: Codable {
         self.calendar = calendar
     }
 
+    /// The shape `updateSettings` expects.
+    var payload: [String: Bool] {
+        [
+            "meet": meet, "slack": slack, "facetime": facetime, "zoom": zoom, "discord": discord,
+            "telegram": telegram, "whatsapp": whatsapp, "teams": teams, "systemMic": systemMic, "calendar": calendar,
+        ]
+    }
+
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         meet = try container.decodeIfPresent(Bool.self, forKey: .meet) ?? true
@@ -141,6 +149,10 @@ struct Snapshot: Codable {
     var durationMs: Double?
     var startedAt: Double?
     var incoming: IncomingState?
+    var via: String?
+    var callLocation: String?
+    var callTitle: String?
+    var callEndsAt: Double?
     var micMuted: Bool
     var cameraOff: Bool
     var cameraAvailable: Bool
@@ -161,15 +173,16 @@ struct SnapshotEnvelope: Codable {
     var error: String?
 }
 
-enum DefaultCallApp: String, CaseIterable, Identifiable {
+/// The eight call apps, in the order the design lists them.
+enum CallApp: String, CaseIterable, Identifiable {
     case meet
     case zoom
-    case facetime
-    case slack
-    case discord
     case teams
-    case whatsapp
+    case slack
+    case facetime
+    case discord
     case telegram
+    case whatsapp
 
     var id: String { rawValue }
 
@@ -177,46 +190,64 @@ enum DefaultCallApp: String, CaseIterable, Identifiable {
         switch self {
         case .meet: return "Google Meet"
         case .zoom: return "Zoom"
-        case .facetime: return "FaceTime"
-        case .slack: return "Slack"
-        case .discord: return "Discord"
         case .teams: return "Microsoft Teams"
-        case .whatsapp: return "WhatsApp"
+        case .slack: return "Slack"
+        case .facetime: return "FaceTime"
+        case .discord: return "Discord"
         case .telegram: return "Telegram"
+        case .whatsapp: return "WhatsApp"
         }
     }
-}
 
-enum PreviewScene: String, CaseIterable, Identifiable {
-    case idle
-    case idleSystemMuted = "idle-system-muted"
-    case meetLive = "meet-live"
-    case meetMuted = "meet-muted"
-    case incomingFaceTime = "incoming-facetime"
-    case incomingSlack = "incoming-slack"
-    case incomingZoom = "incoming-zoom"
-    case faceTimeLive = "facetime-live"
-    case slackLive = "slack-live"
-    case zoomLive = "zoom-live"
-    case discordLive = "discord-live"
-    case teamsLive = "teams-live"
+    /// How a call in this app is named in the status pill.
+    var callTitle: String { self == .slack ? "Slack huddle" : title }
 
-    var id: String { rawValue }
+    /// The name on the call tile, where space is short.
+    var tileTitle: String { self == .teams ? "Teams" : callTitle }
 
-    var title: String {
+    var sourceTitle: String { self == .slack ? "Slack huddles" : title }
+
+    var sourceNote: String? {
         switch self {
-        case .idle: return "Idle"
-        case .idleSystemMuted: return "System muted"
-        case .meetLive: return "Meet live"
-        case .meetMuted: return "Meet muted"
-        case .incomingFaceTime: return "Incoming FaceTime"
-        case .incomingSlack: return "Incoming Slack"
-        case .incomingZoom: return "Incoming Zoom"
-        case .faceTimeLive: return "FaceTime live"
-        case .slackLive: return "Slack live"
-        case .zoomLive: return "Zoom live"
-        case .discordLive: return "Discord live"
-        case .teamsLive: return "Teams live"
+        case .meet: return "Web"
+        case .zoom, .teams: return "Desktop and web"
+        case .facetime: return "and iPhone calls"
+        default: return nil
+        }
+    }
+
+    var leaveNoun: String {
+        switch self {
+        case .meet, .zoom, .teams: return "meeting"
+        case .slack: return "huddle"
+        default: return "call"
+        }
+    }
+
+    var source: WritableKeyPath<SourceToggles, Bool> {
+        switch self {
+        case .meet: return \.meet
+        case .zoom: return \.zoom
+        case .teams: return \.teams
+        case .slack: return \.slack
+        case .facetime: return \.facetime
+        case .discord: return \.discord
+        case .telegram: return \.telegram
+        case .whatsapp: return \.whatsapp
+        }
+    }
+
+    /// Google Meet has no Mac app, so it always uses the drawn logo.
+    var bundleIdentifiers: [String] {
+        switch self {
+        case .meet: return []
+        case .zoom: return ["us.zoom.xos"]
+        case .teams: return ["com.microsoft.teams2", "com.microsoft.teams"]
+        case .slack: return ["com.tinyspeck.slackmacgap"]
+        case .facetime: return ["com.apple.FaceTime"]
+        case .discord: return ["com.hnc.Discord"]
+        case .telegram: return ["ru.keepcoder.Telegram", "com.tdesktop.Telegram", "org.telegram.desktop"]
+        case .whatsapp: return ["net.whatsapp.WhatsApp", "WhatsApp"]
         }
     }
 }
