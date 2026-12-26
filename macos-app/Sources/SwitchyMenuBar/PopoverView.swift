@@ -6,12 +6,12 @@ struct PopoverView: View {
     @State private var showsSettings: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private let fillsWindow: Bool
+    private let inWindow: Bool
 
-    init(model: AppModel, fillsWindow: Bool = false, showsSettings: Bool = false) {
+    init(model: AppModel, inWindow: Bool = false, showsSettings: Bool = false) {
         self.model = model
         client = model.client
-        self.fillsWindow = fillsWindow
+        self.inWindow = inWindow
         _showsSettings = State(initialValue: showsSettings)
     }
 
@@ -29,15 +29,14 @@ struct PopoverView: View {
             }
         }
         .padding(12)
-        .frame(width: fillsWindow ? nil : 340)
-        .frame(maxWidth: fillsWindow ? .infinity : nil)
+        .frame(width: 340)
         // MenuBarExtra proposes no height, so the content has to ask for its own.
         .fixedSize(horizontal: false, vertical: true)
         .clipped()
         .font(.system(size: 13))
         .foregroundStyle(.white)
         .background {
-            if !fillsWindow { GlassBackground().ignoresSafeArea() }
+            if !inWindow { GlassBackground().ignoresSafeArea() }
         }
         .background(WindowHiddenReader {
             endKeyTest()

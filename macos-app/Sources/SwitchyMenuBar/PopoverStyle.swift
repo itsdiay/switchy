@@ -179,7 +179,9 @@ struct SegmentRow<Value: Hashable>: View {
 
 /// Dark glass: the blurred desktop under a cool tint, with a faint warm-to-blue glow along the bottom.
 struct GlassBackground: View {
-    private let glow: [(color: UInt32, x: CGFloat)] = [(0xFFD24A, 0.24), (0xFF5A8C, 0.52), (0x4DA8FF, 0.82)]
+    private let glow: [(color: UInt32, x: CGFloat, opacity: Double)] = [
+        (0xFFD24A, 0.24, 0.08), (0xFF5A8C, 0.52, 0.05), (0x4DA8FF, 0.82, 0.08),
+    ]
 
     var body: some View {
         DesktopBlur()
@@ -188,7 +190,7 @@ struct GlassBackground: View {
             .overlay(alignment: .bottom) {
                 GeometryReader { proxy in
                     ForEach(glow, id: \.color) { spot in
-                        EllipticalGradient(colors: [Color(hex: spot.color, opacity: 0.08), .clear])
+                        EllipticalGradient(colors: [Color(hex: spot.color, opacity: spot.opacity), .clear])
                             .frame(width: proxy.size.width * 0.9, height: 170)
                             .position(x: proxy.size.width * spot.x, y: proxy.size.height - 38)
                     }

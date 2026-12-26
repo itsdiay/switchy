@@ -17,7 +17,7 @@ struct SetupStatus {
 
     var accessibilityReady: Bool { watcherAccessibility }
     var requiredComplete: Bool {
-        daemon && accessibilityReady && calendar && extensionConnected && plugin
+        daemon
     }
 }
 
@@ -102,27 +102,34 @@ final class AppModel: ObservableObject {
 
     private func show(_ kind: CompanionWindow) {
         visibleWindow = kind
-        let root: AnyView = kind == .setup
-            ? AnyView(SetupView(model: self))
-            : AnyView(MainWindowView(model: self))
-        let hosting = NSHostingController(rootView: root)
-        if window == nil {
-            let created = NSWindow(contentViewController: hosting)
-            created.styleMask = [.titled, .closable, .miniaturizable, .resizable]
-            created.isReleasedWhenClosed = false
-            created.title = kind == .setup ? "Set up Switchy" : "Switchy"
-            created.setContentSize(NSSize(width: kind == .setup ? 560 : 380, height: kind == .setup ? 720 : 700))
-            created.minSize = NSSize(width: kind == .setup ? 540 : 360, height: kind == .setup ? 640 : 620)
-            created.center()
-            window = created
-        } else {
-            window?.contentViewController = hosting
-            window?.title = kind == .setup ? "Set up Switchy" : "Switchy"
-            window?.minSize = NSSize(width: kind == .setup ? 540 : 360, height: kind == .setup ? 640 : 620)
-            window?.setContentSize(NSSize(width: kind == .setup ? 560 : 380, height: kind == .setup ? 720 : 700))
+        let window = self.window ?? NSWindow(contentRect: .zero, styleMask: .titled, backing: .buffered, defer: false)
+        let isNew = self.window == nil
+        self.window = window
+        window.isReleasedWhenClosed = false
+        switch kind {
+        case .main:
+            window.title = "Switchy"
+            window.styleMask = [.titled, .closable, .miniaturizable, .fullSizeContentView]
+            window.titleVisibility = .hidden
+            window.titlebarAppearsTransparent = true
+            window.contentMinSize = .zero
+            let hosting = NSHostingController(rootView: MainWindowView(model: self))
+            // The view leaves room for the title bar itself, so the window can be exactly its size.
+            hosting.safeAreaRegions = []
+            hosting.sizingOptions = .preferredContentSize
+            window.contentViewController = hosting
+        case .setup:
+            window.title = "Set up Switchy"
+            window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+            window.titleVisibility = .visible
+            window.titlebarAppearsTransparent = false
+            window.contentViewController = NSHostingController(rootView: SetupView(model: self))
+            window.contentMinSize = NSSize(width: 540, height: 640)
+            window.setContentSize(NSSize(width: 560, height: 720))
         }
+        if isNew { window.center() }
         NSApp.activate(ignoringOtherApps: true)
-        window?.makeKeyAndOrderFront(nil)
-        window?.orderFrontRegardless()
+        window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
     }
 }

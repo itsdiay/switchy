@@ -14,8 +14,14 @@ make("/tmp/color.png", [.systemOrange, .systemPink, .systemBlue, .systemTeal]); 
 try! NSWorkspace.shared.setDesktopImageURL(URL(fileURLWithPath: CommandLine.arguments[1]), for: NSScreen.main!, options: [:])
 A
 swiftc -o /tmp/wall /tmp/wall.swift; /tmp/wall /tmp/color.png
-sleep 4
-osascript -e 'tell application "System Events" to tell process "SwitchyMenuBar" to click button 1 of window 1' 2>&1 | head -2
+sleep 5
+screencapture -x $O/0-window.png
+osascript -e 'tell application "System Events" to tell process "SwitchyMenuBar" to get {position, size} of window 1' > $O/window.txt 2>&1
+osascript -e 'tell application "System Events" to tell process "SwitchyMenuBar" to click (first button of window 1 whose description is "Settings")' >> $O/window.txt 2>&1
+sleep 2; screencapture -x $O/0-window-settings.png
+osascript -e 'tell application "System Events" to tell process "SwitchyMenuBar" to get {position, size} of window 1' >> $O/window.txt 2>&1
+osascript -e 'tell application "System Events" to tell process "SwitchyMenuBar" to click (first button of window 1 whose subrole is "AXCloseButton")' 2>&1 | head -2
+true || osascript -e 'tell application "System Events" to tell process "SwitchyMenuBar" to click button 1 of window 1' 2>&1 | head -2
 sleep 1; screencapture -x $O/1-bar.png
 osascript -e 'tell application "System Events" to tell process "SwitchyMenuBar" to click menu bar item 1 of menu bar 2' 2>&1 | head -2
 sleep 2; screencapture -x $O/2-open.png
@@ -45,6 +51,6 @@ swiftc -o /tmp/click /tmp/click.swift
 /tmp/click 706 437; sleep 1; screencapture -x $O/5-menu.png
 osascript -e 'tell application "System Events" to key code 53'; sleep 1
 /tmp/click 100 400; sleep 2; screencapture -x $O/6-closed.png; cat "$S/settings.json" > $O/s-closed.json
-/tmp/wall /tmp/white.png; sleep 3; osascript -e 'tell application "System Events" to tell process "SwitchyMenuBar" to click menu bar item 1 of menu bar 2' >/dev/null; sleep 2; screencapture -x $O/7-white.png
+/tmp/wall /tmp/white.png; sleep 8; osascript -e 'tell application "System Events" to tell process "SwitchyMenuBar" to click menu bar item 1 of menu bar 2' >/dev/null; sleep 2; screencapture -x $O/7-white.png
 tail -5 "$S/core.err.log" > $O/core.err.txt
 for f in $O/*.png; do sips -Z 1600 $f >/dev/null; done; sw_vers > $O/os.txt; rm -f $O/install.log

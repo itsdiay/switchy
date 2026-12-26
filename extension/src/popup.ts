@@ -84,6 +84,7 @@ let state: PopupState = {
 let renderedApp: WebCallApp | null = null;
 let actionPending = false;
 let revision = 0;
+let onFront: (() => void) | undefined;
 
 const announcement = el("span", "sr-only");
 announcement.setAttribute("role", "status");
@@ -162,14 +163,13 @@ reconnect.addEventListener("click", () => {
   void act({ type: "popup.reconnect" });
 });
 
-const root = document.getElementById("popup")!;
-root.append(
+const content = [
   el("div", "header", el("span", "mark", mark), el("span", "name", "Switchy"), status),
   callCard,
   empty,
   el("div", "footer", footerText, reconnect),
   announcement,
-);
+];
 
 function updateClock(): void {
   const startedAt = state.call?.startedAt;
@@ -265,6 +265,7 @@ async function act(request: PopupRequest): Promise<void> {
     const response = await send(request);
     render(response.state);
     if (response.error) setText(announcement, response.error);
+    else if (request.type === "popup.front") onFront?.();
   } catch {
     render(unavailable());
   } finally {
@@ -288,12 +289,19 @@ async function poll(): Promise<void> {
   }
 }
 
-render(state);
-void poll();
-const pollTimer = window.setInterval(() => void poll(), 500);
-const clockTimer = window.setInterval(updateClock, 250);
-window.addEventListener("pagehide", () => {
-  window.clearInterval(pollTimer);
-  window.clearInterval(clockTimer);
-});
-window.addEventListener("focus", () => void poll());
+/** Shows the popup in `root` and keeps it current. Returns a function that stops the updates. */
+export function startPopup(root: HTMLElement, options: { onFront?: () => void } = {}): () => void {
+  onFront = options.onFront;
+  root.append(...content);
+  render(state);
+  void poll();
+  const onFocus = () => void poll();
+  const pollTimer = window.setInterval(() => void poll(), 500);
+  const clockTimer = window.setInterval(updateClock, 250);
+  window.addEventListener("focus", onFocus);
+  return () => {
+    window.clearInterval(pollTimer);
+    window.clearInterval(clockTimer);
+    window.removeEventListener("focus", onFocus);
+  };
+}
