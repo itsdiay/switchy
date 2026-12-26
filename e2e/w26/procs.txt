@@ -1,5 +1,0 @@
-Finder
-81:85: execution error: System Events got an error: Can’t get process "UserNotificationCenter". (-1728)
-77:121: execution error: System Events got an error: Can’t get process "UserNotificationCenter". (-1728)
-78:82: execution error: System Events got an error: Can’t get process "Notification Center". (-1728)
-74:118: execution error: System Events got an error: Can’t get process "Notification Center". (-1728)

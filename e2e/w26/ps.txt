@@ -1,3 +1,0 @@
- 2788     1 /Users/runner/hostedtoolcache/node/24.24.0/arm64/bin/node /Users/runner/Library/Application Support/Switchy/runtime/core/index.js
- 2794     1 /Users/runner/Applications/Switchy.app/Contents/MacOS/SwitchyMenuBar
- 2806  2788 /Users/runner/Library/Application Support/Switchy/runtime/SwitchyWatcher

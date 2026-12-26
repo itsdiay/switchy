@@ -1,7 +1,0 @@
-welcome {'daemon': True, 'plugin': False, 'extension': False, 'accessibility': False, 'calendar': True, 'watcher': True}
-access {'daemon': True, 'plugin': False, 'extension': False, 'accessibility': False, 'calendar': True, 'watcher': True}
-granted {'daemon': True, 'plugin': False, 'extension': False, 'accessibility': False, 'calendar': True, 'watcher': True}
-cat: /Users/runner/Library/Application Support/Switchy/com.switchy.ax*.txt: No such file or directory
-2788	0	com.switchy.core
-2794	0	application.com.switchy.menubar.3107717.3107720
-calendar {'daemon': True, 'plugin': False, 'extension': False, 'accessibility': False, 'calendar': True, 'watcher': True}
