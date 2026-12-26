@@ -93,6 +93,10 @@ describe("starting mute state", () => {
     return received.filter((m) => m.type === "meet.command" && m.command === "toggleMic").length;
   }
 
+  function startMutes(): number {
+    return received.filter((m) => m.type === "meet.command" && m.command === "muteMic").length;
+  }
+
   it("idle mute toggles preferredStartMuted without touching system audio", async () => {
     await start(false);
     expect(bridge!.getSnapshot().micMode).toBe("start");
@@ -111,15 +115,17 @@ describe("starting mute state", () => {
     meet(true, false);
     await waitFor(() => bridge!.getSnapshot().status === "in-call");
     await sleep(SwitchyBridge.START_MUTE_SETTLE_MS + 400);
-    expect(micToggles()).toBe(1);
+    expect(startMutes()).toBe(1);
+    expect(micToggles()).toBe(0);
   });
 
-  it("unmutes a call that starts muted when start unmuted is chosen", async () => {
+  it("never unmutes a call that starts muted when start unmuted is chosen", async () => {
     await start(false);
     meet(true, true);
     await waitFor(() => bridge!.getSnapshot().status === "in-call");
     await sleep(SwitchyBridge.START_MUTE_SETTLE_MS + 400);
-    expect(micToggles()).toBe(1);
+    expect(startMutes()).toBe(0);
+    expect(micToggles()).toBe(0);
   });
 
   it("does not toggle when the call already matches the starting mute state", async () => {
@@ -128,7 +134,7 @@ describe("starting mute state", () => {
     await waitFor(() => bridge!.getSnapshot().status === "in-call");
     meet(true, true);
     await sleep(SwitchyBridge.START_MUTE_SETTLE_MS + 1500);
-    expect(micToggles()).toBe(0);
+    expect(startMutes()).toBe(0);
   });
 
   it("in a call, mute toggles only the call and keeps the starting preference", async () => {
@@ -154,7 +160,7 @@ describe("starting mute state", () => {
     expect(bridge!.getSnapshot().status).toBe("idle");
     expect(bridge!.getSnapshot().startedAt).toBeNull();
     await sleep(SwitchyBridge.START_MUTE_SETTLE_MS + 300);
-    expect(micToggles()).toBe(0);
+    expect(startMutes()).toBe(0);
 
     const joinedAt = Date.now();
     meet(true, false);
@@ -163,6 +169,23 @@ describe("starting mute state", () => {
     expect(startedAt).toBeGreaterThanOrEqual(joinedAt - 50);
     expect(Date.now() - startedAt).toBeLessThan(1500);
     await sleep(SwitchyBridge.START_MUTE_SETTLE_MS + 400);
-    expect(micToggles()).toBe(1);
+    expect(startMutes()).toBe(1);
+  });
+
+  it("does not mute again when the extension reconnects during the call", async () => {
+    const port = await start(true);
+    meet(true, false);
+    await sleep(SwitchyBridge.START_MUTE_SETTLE_MS + 300);
+    expect(startMutes()).toBe(1);
+
+    extension!.close();
+    await waitFor(() => bridge!.getSnapshot().health.extension === false);
+    extension = new WebSocket("ws://127.0.0.1:" + port);
+    await new Promise<void>((resolve) => extension!.once("open", () => resolve()));
+    extension.on("message", (data) => received.push(parseMessage(String(data))));
+    extension.send(encodeMessage(helloMessage("extension", "test-token")));
+    meet(true, false);
+    await sleep(SwitchyBridge.START_MUTE_SETTLE_MS + 300);
+    expect(startMutes()).toBe(1);
   });
 });

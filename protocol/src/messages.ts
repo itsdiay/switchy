@@ -100,9 +100,10 @@ const COMMANDS: CommandName[] = [
   "updateSettings",
   "setPreview",
 ];
-const MEET_COMMANDS: MeetCommandName[] = ["toggleMic", "toggleCamera", "turnCameraOff", "leaveCall"];
+const MEET_COMMANDS: MeetCommandName[] = ["toggleMic", "muteMic", "toggleCamera", "turnCameraOff", "leaveCall"];
 const NATIVE_COMMANDS: NativeCommandName[] = [
   "toggleMic",
+  "muteMic",
   "toggleCamera",
   "turnCameraOff",
   "leaveCall",
