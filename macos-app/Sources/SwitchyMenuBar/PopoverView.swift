@@ -114,11 +114,12 @@ struct PopoverMainView: View {
             .padding(.top, 2)
             .accessibilityElement(children: .combine)
             VStack(spacing: 6) {
-                Rectangle()
-                    .fill(Palette.label(contrast == .increased ? 0.4 : 0.13))
-                    .frame(height: 1)
-                    .padding(.horizontal, 8)
-                StatusSection(state: state, isOpen: $statusOpen, fix: fix) { open(.detected) }
+                hairline
+                VStack(spacing: 0) {
+                    detectedRow
+                    hairline.padding(.vertical, 4)
+                    StatusSection(state: state, isOpen: $statusOpen, fix: fix)
+                }
             }
         }
     }
@@ -158,6 +159,32 @@ struct PopoverMainView: View {
         .background(Color.white.opacity(0.08), in: Capsule())
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("call-status")
+    }
+
+    private var hairline: some View {
+        Rectangle()
+            .fill(Palette.label(contrast == .increased ? 0.4 : 0.13))
+            .frame(height: 1)
+            .padding(.horizontal, 8)
+    }
+
+    private var detectedRow: some View {
+        Button {
+            open(.detected)
+        } label: {
+            HStack(spacing: 10) {
+                GlyphView(glyph: .windows, size: 18).foregroundStyle(Palette.label(0.75))
+                Text("Detected apps & tabs").foregroundStyle(dead ? Palette.disabledInk : .white)
+                Spacer(minLength: 0)
+                Text(state.detectedCount).foregroundStyle(secondary)
+                GlyphView(glyph: .chevron, size: 16).foregroundStyle(secondary).padding(.leading, -6)
+            }
+        }
+        .buttonStyle(RowStyle())
+        .disabled(dead)
+        .accessibilityLabel("Detected apps and tabs")
+        .accessibilityValue(state.detectedCount)
+        .accessibilityIdentifier("open-detected")
     }
 
     // MARK: Controls

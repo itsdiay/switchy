@@ -61,7 +61,7 @@ final class BoardPicturesTests: XCTestCase {
     func testEveryPopoverState() throws {
         CallAppIcon.usesInstalledIcons = false
         defer { CallAppIcon.usesInstalledIcons = true }
-        let closed: CGFloat = 287, open: CGFloat = 456
+        let closed: CGFloat = 328, open: CGFloat = 456
         let states: [(label: String, scenario: String, page: PopoverView.Page, statusOpen: Bool?, height: CGFloat)] = [
             ("Everything ready, a meeting coming up", "ready", .main, nil, closed),
             ("Nothing on, starts the default app", "free", .main, nil, closed),
@@ -108,7 +108,7 @@ final class BoardPicturesTests: XCTestCase {
         model.client.connected = true
         let app = draw(MainWindowView(model: model).background(Color(hex: 0x24425F)))
         XCTAssertEqual(app.size.width, 340, accuracy: 1)
-        XCTAssertEqual(app.size.height, 287 + MainWindowView.titleBarHeight, accuracy: 3)
+        XCTAssertEqual(app.size.height, 328 + MainWindowView.titleBarHeight, accuracy: 3)
         try save(app, as: "MainWindow")
     }
 
