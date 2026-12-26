@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { DEFAULT_SETTINGS, PREVIEW_SCENES, type PreviewScene, type Settings } from "@calldeck/protocol";
+import { DEFAULT_SETTINGS, PREVIEW_SCENES, type PreviewScene, type Settings } from "@switchy/protocol";
 import { appSupportDir, settingsPath } from "./paths";
 
 function clampLookahead(value: unknown): number {

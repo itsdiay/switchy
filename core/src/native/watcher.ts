@@ -1,6 +1,6 @@
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { existsSync } from "node:fs";
-import type { NativeCallState, NativeCommandName } from "@calldeck/protocol";
+import type { NativeCallState, NativeCommandName } from "@switchy/protocol";
 
 export interface NativeWatcher {
   start(): void;

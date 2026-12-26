@@ -10,15 +10,15 @@ import {
   parseMessage,
   type AggregatedState,
   type CommandName,
-} from "@calldeck/protocol";
+} from "@switchy/protocol";
 
 type SnapshotListener = (snapshot: AggregatedState | null, connected: boolean) => void;
 
 function tokenPath(): string {
   if (process.platform === "darwin") {
-    return join(homedir(), "Library", "Application Support", "CallDeck", "bridge.token");
+    return join(homedir(), "Library", "Application Support", "Switchy", "bridge.token");
   }
-  return join(homedir(), ".calldeck", "bridge.token");
+  return join(homedir(), ".switchy", "bridge.token");
 }
 
 export class PluginBridge {

@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct CallDeckMenuBarApp: App {
+struct SwitchyMenuBarApp: App {
     @StateObject private var client = BridgeClient()
 
     var body: some Scene {

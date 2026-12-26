@@ -7,7 +7,7 @@ import { spawnSync } from "node:child_process";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const svgDir = join(root, "assets", "icons", "svg");
 const pngDir = join(root, "assets", "icons", "png");
-const pluginImg = join(root, "streamdeck-plugin", "com.calldeck.controls.sdPlugin", "imgs");
+const pluginImg = join(root, "streamdeck-plugin", "com.switchy.controls.sdPlugin", "imgs");
 const extensionIcons = join(root, "extension", "icons");
 
 const BG = "#111318";

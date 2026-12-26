@@ -1,5 +1,5 @@
-import { DEFAULT_PORT } from "@calldeck/protocol";
-import { CallDeckBridge } from "./bridge";
+import { DEFAULT_PORT } from "@switchy/protocol";
+import { SwitchyBridge } from "./bridge";
 import { createMicController } from "./mic/controller";
 import { createNativeWatcher } from "./native/watcher";
 import { loadRuntimeConfig } from "./runtime";
@@ -12,12 +12,12 @@ async function main(): Promise<void> {
   const runtime = await loadRuntimeConfig();
   const mic = createMicController(runtime.audioHelperPath);
 
-  let bridge: CallDeckBridge | undefined;
+  let bridge: SwitchyBridge | undefined;
   const watcher = createNativeWatcher(runtime.watcherPath, (state) => {
     bridge?.applyNativeState(state);
   });
 
-  bridge = new CallDeckBridge({
+  bridge = new SwitchyBridge({
     token,
     port: runtime.port ?? DEFAULT_PORT,
     settings,
@@ -30,7 +30,7 @@ async function main(): Promise<void> {
   console.log(
     JSON.stringify({
       ok: true,
-      service: "calldeck",
+      service: "switchy",
       port: runtime.port ?? DEFAULT_PORT,
       status: snapshot.status,
     }),

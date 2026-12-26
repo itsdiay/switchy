@@ -2,7 +2,7 @@ import { action, type KeyDownEvent, SingletonAction, type WillAppearEvent } from
 import { bridge } from "../bridge";
 import { smartCallImage } from "../render";
 
-@action({ UUID: "com.calldeck.controls.smart-call" })
+@action({ UUID: "com.switchy.controls.smart-call" })
 export class SmartCallAction extends SingletonAction {
   constructor() {
     super();

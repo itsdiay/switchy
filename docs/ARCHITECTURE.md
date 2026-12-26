@@ -1,14 +1,14 @@
-# CallDeck architecture
+# Switchy architecture
 
-CallDeck is a local-only call control stack. Nothing leaves the Mac.
+Switchy is a local-only call control stack. Nothing leaves the Mac.
 
 ```
 Dia Meet extension ─┐
-Stream Deck plugin ─┼─ WebSocket ─ 127.0.0.1:17890 ─ CallDeck core daemon
+Stream Deck plugin ─┼─ WebSocket ─ 127.0.0.1:17890 ─ Switchy core daemon
 Menu bar app ───────┘                      │
                                            ├─ Calendar.sqlitedb reader
-                                           ├─ CallDeckWatcher (AX)
-                                           └─ CallDeckAudio (CoreAudio)
+                                           ├─ SwitchyWatcher (AX)
+                                           └─ SwitchyAudio (CoreAudio)
 ```
 
 ## Packages
@@ -31,6 +31,6 @@ If the Meet extension disconnects, Meet state is cleared and the daemon falls ba
 ## Security
 
 - Bind address is `127.0.0.1` only
-- WebSocket clients must present the local token from `~/Library/Application Support/CallDeck/bridge.token`
+- WebSocket clients must present the local token from `~/Library/Application Support/Switchy/bridge.token`
 - Browser origins other than `chrome-extension://` are rejected
 - No analytics, no remote APIs, no microphone or camera capture

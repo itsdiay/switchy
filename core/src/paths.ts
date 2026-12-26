@@ -5,13 +5,13 @@ import {
   RUNTIME_FILENAME,
   SETTINGS_FILENAME,
   TOKEN_FILENAME,
-} from "@calldeck/protocol";
+} from "@switchy/protocol";
 
 export function appSupportDir(): string {
   if (process.platform === "darwin") {
     return join(homedir(), "Library", "Application Support", APP_SUPPORT_DIRNAME);
   }
-  return join(homedir(), ".calldeck");
+  return join(homedir(), ".switchy");
 }
 
 export function tokenPath(): string {
@@ -37,6 +37,6 @@ export function streamDeckPluginDir(): string {
     "Application Support",
     "com.elgato.StreamDeck",
     "Plugins",
-    "com.calldeck.controls.sdPlugin",
+    "com.switchy.controls.sdPlugin",
   );
 }

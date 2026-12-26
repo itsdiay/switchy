@@ -1,5 +1,5 @@
 {
-  "name": "calldeck",
+  "name": "switchy",
   "version": "0.1.0",
   "private": true,
   "description": "Local macOS call-control daemon, menu bar companion, Dia Meet extension, and Stream Deck+ plugin.",

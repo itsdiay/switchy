@@ -2,7 +2,7 @@ import { action, type KeyDownEvent, SingletonAction, type WillAppearEvent } from
 import { bridge } from "../bridge";
 import { cameraImage } from "../render";
 
-@action({ UUID: "com.calldeck.controls.camera" })
+@action({ UUID: "com.switchy.controls.camera" })
 export class CameraAction extends SingletonAction {
   constructor() {
     super();

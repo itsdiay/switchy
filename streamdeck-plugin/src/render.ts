@@ -7,7 +7,7 @@ import {
   micAssetName,
   smartCallAssetName,
   type AggregatedState,
-} from "@calldeck/protocol";
+} from "@switchy/protocol";
 
 const pluginRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 

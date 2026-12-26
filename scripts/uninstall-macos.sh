@@ -6,10 +6,10 @@ if [ "$(uname -s)" != "Darwin" ]; then
   exit 1
 fi
 
-LAUNCH_AGENT="$HOME/Library/LaunchAgents/com.calldeck.core.plist"
+LAUNCH_AGENT="$HOME/Library/LaunchAgents/com.switchy.core.plist"
 launchctl unload "$LAUNCH_AGENT" >/dev/null 2>&1 || true
 rm -f "$LAUNCH_AGENT"
-rm -rf "$HOME/Applications/CallDeck.app"
-rm -rf "$HOME/Library/Application Support/com.elgato.StreamDeck/Plugins/com.calldeck.controls.sdPlugin"
-echo "Removed CallDeck launch agent, menu bar app, and Stream Deck plugin."
-echo "Left $HOME/Library/Application Support/CallDeck in place (token and settings)."
+rm -rf "$HOME/Applications/Switchy.app"
+rm -rf "$HOME/Library/Application Support/com.elgato.StreamDeck/Plugins/com.switchy.controls.sdPlugin"
+echo "Removed Switchy launch agent, menu bar app, and Stream Deck plugin."
+echo "Left $HOME/Library/Application Support/Switchy in place (token and settings)."

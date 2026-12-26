@@ -1,6 +1,6 @@
-# CallDeck
+# Switchy
 
-Local macOS call control for Stream Deck+. CallDeck watches Google Meet in Dia, Slack huddles, FaceTime, and the system mic, then drives three Stream Deck keys: mute, smart call, and camera.
+Local macOS call control for Stream Deck+. Switchy watches Google Meet in Dia, Slack huddles, FaceTime, and the system mic, then drives three Stream Deck keys: mute, smart call, and camera.
 
 This is a code-only local tool. The daemon binds to `127.0.0.1`, makes no external network requests, and does not capture microphone or camera audio.
 
@@ -41,10 +41,10 @@ bash scripts/install-macos.sh
 
 Then:
 
-1. Grant Accessibility to `CallDeckWatcher` and `CallDeck.app`
+1. Grant Accessibility to `SwitchyWatcher` and `Switchy.app`
 2. Grant Full Disk Access so the daemon can read Calendar
 3. In Dia, load unpacked `extension/`
-4. Restart Stream Deck if needed and add the three CallDeck keys
+4. Restart Stream Deck if needed and add the three Switchy keys
 
 Manual pieces:
 
@@ -53,7 +53,7 @@ Manual pieces:
 npm start
 
 # Stream Deck plugin folder
-~/Library/Application Support/com.elgato.StreamDeck/Plugins/com.calldeck.controls.sdPlugin
+~/Library/Application Support/com.elgato.StreamDeck/Plugins/com.switchy.controls.sdPlugin
 ```
 
 ## Repo layout
@@ -72,7 +72,7 @@ scripts/               build, icon generation, macOS install
 
 - Incoming FaceTime or Slack huddle wins the Smart Call key and shows Answer
 - An active call overrides the system mic fallback
-- If the Meet extension disconnects, CallDeck drops Meet state and falls back cleanly
+- If the Meet extension disconnects, Switchy drops Meet state and falls back cleanly
 - Join Meeting reads Calendar for events active now or starting within the lookahead window, skips all-day / holiday / cancelled / declined events, and opens Meet, Zoom, Slack, Teams, Webex, Whereby, Jitsi, or FaceTime links
 - If nothing joinable is scheduled, Join opens `https://meet.google.com/new` in Dia
 
@@ -82,4 +82,4 @@ Placeholder icons live in `assets/icons/`. See `docs/DESIGN-HANDOFF.md` for the 
 
 ## Privacy
 
-See `docs/ARCHITECTURE.md` and `docs/PERMISSIONS.md`. CallDeck talks only to local processes and local Apple APIs.
+See `docs/ARCHITECTURE.md` and `docs/PERMISSIONS.md`. Switchy talks only to local processes and local Apple APIs.

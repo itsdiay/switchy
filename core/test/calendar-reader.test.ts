@@ -2,7 +2,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { APPLE_EPOCH_OFFSET_SECONDS } from "@calldeck/protocol";
+import { APPLE_EPOCH_OFFSET_SECONDS } from "@switchy/protocol";
 import { describe, expect, it } from "vitest";
 import { readCalendarEvents, selectJoinableMeeting } from "../src/calendar/reader";
 
@@ -11,7 +11,7 @@ function apple(ms: number): number {
 }
 
 function createModernDb(): string {
-  const dir = mkdtempSync(join(tmpdir(), "calldeck-cal-"));
+  const dir = mkdtempSync(join(tmpdir(), "switchy-cal-"));
   const dbPath = join(dir, "Calendar.sqlitedb");
   const db = new DatabaseSync(dbPath);
   db.exec(`

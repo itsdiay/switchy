@@ -1,5 +1,5 @@
 {
-  "name": "@calldeck/core",
+  "name": "@switchy/core",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
     "status": "node dist/cli.js status"
   },
   "dependencies": {
-    "@calldeck/protocol": "*",
+    "@switchy/protocol": "*",
     "ws": "^8.18.3"
   },
   "devDependencies": {

@@ -94,7 +94,7 @@ func writeVolume(_ device: AudioDeviceID, volume: Float32) -> Bool {
 
 func supportDir() -> URL {
     let base = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Application Support/CallDeck", isDirectory: true)
+        .appendingPathComponent("Library/Application Support/Switchy", isDirectory: true)
     try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
     return base
 }
@@ -161,7 +161,7 @@ do {
         let status = try currentStatus()
         printJSON(try applyMute(!status.muted))
     default:
-        fputs("usage: CallDeckAudio status|mute|unmute|toggle\n", stderr)
+        fputs("usage: SwitchyAudio status|mute|unmute|toggle\n", stderr)
         exit(2)
     }
 } catch {

@@ -2,25 +2,25 @@
 import PackageDescription
 
 let package = Package(
-    name: "CallDeck",
+    name: "Switchy",
     platforms: [.macOS(.v14)],
     products: [
-        .executable(name: "CallDeckMenuBar", targets: ["CallDeckMenuBar"]),
-        .executable(name: "CallDeckWatcher", targets: ["CallDeckWatcher"]),
-        .executable(name: "CallDeckAudio", targets: ["CallDeckAudio"]),
+        .executable(name: "SwitchyMenuBar", targets: ["SwitchyMenuBar"]),
+        .executable(name: "SwitchyWatcher", targets: ["SwitchyWatcher"]),
+        .executable(name: "SwitchyAudio", targets: ["SwitchyAudio"]),
     ],
     targets: [
         .executableTarget(
-            name: "CallDeckMenuBar",
-            path: "Sources/CallDeckMenuBar"
+            name: "SwitchyMenuBar",
+            path: "Sources/SwitchyMenuBar"
         ),
         .executableTarget(
-            name: "CallDeckWatcher",
-            path: "Sources/CallDeckWatcher"
+            name: "SwitchyWatcher",
+            path: "Sources/SwitchyWatcher"
         ),
         .executableTarget(
-            name: "CallDeckAudio",
-            path: "Sources/CallDeckAudio"
+            name: "SwitchyAudio",
+            path: "Sources/SwitchyAudio"
         ),
     ]
 )

@@ -1,11 +1,11 @@
 export const PROTOCOL_VERSION = 1;
 export const DEFAULT_HOST = "127.0.0.1";
 export const DEFAULT_PORT = 17890;
-export const APP_SUPPORT_DIRNAME = "CallDeck";
+export const APP_SUPPORT_DIRNAME = "Switchy";
 export const TOKEN_FILENAME = "bridge.token";
 export const SETTINGS_FILENAME = "settings.json";
 export const RUNTIME_FILENAME = "runtime.json";
-export const PLUGIN_UUID = "com.calldeck.controls";
+export const PLUGIN_UUID = "com.switchy.controls";
 export const MEET_ORIGIN = "https://meet.google.com";
 export const FALLBACK_MEET_URL = "https://meet.google.com/new";
 export const APPLE_EPOCH_OFFSET_SECONDS = 978307200;

@@ -12,9 +12,9 @@ export interface RuntimeConfig {
 
 export async function loadRuntimeConfig(): Promise<RuntimeConfig> {
   const fromEnv: RuntimeConfig = {
-    watcherPath: process.env.CALLDECK_WATCHER,
-    audioHelperPath: process.env.CALLDECK_AUDIO,
-    port: process.env.CALLDECK_PORT ? Number(process.env.CALLDECK_PORT) : undefined,
+    watcherPath: process.env.SWITCHY_WATCHER,
+    audioHelperPath: process.env.SWITCHY_AUDIO,
+    port: process.env.SWITCHY_PORT ? Number(process.env.SWITCHY_PORT) : undefined,
   };
 
   try {
@@ -24,12 +24,12 @@ export async function loadRuntimeConfig(): Promise<RuntimeConfig> {
   } catch {
     const here = dirname(fileURLToPath(import.meta.url));
     const candidates = [
-      join(here, "..", "..", "macos-app", "CallDeck.app", "Contents", "MacOS"),
+      join(here, "..", "..", "macos-app", "Switchy.app", "Contents", "MacOS"),
       join(here, "..", "helpers"),
     ];
     for (const dir of candidates) {
-      const watcherPath = join(dir, "CallDeckWatcher");
-      const audioHelperPath = join(dir, "CallDeckAudio");
+      const watcherPath = join(dir, "SwitchyWatcher");
+      const audioHelperPath = join(dir, "SwitchyAudio");
       if (existsSync(watcherPath) || existsSync(audioHelperPath)) {
         return {
           watcherPath: existsSync(watcherPath) ? watcherPath : fromEnv.watcherPath,

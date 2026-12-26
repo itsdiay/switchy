@@ -5,13 +5,13 @@
   <key>CFBundleDevelopmentRegion</key>
   <string>en</string>
   <key>CFBundleExecutable</key>
-  <string>CallDeckMenuBar</string>
+  <string>SwitchyMenuBar</string>
   <key>CFBundleIdentifier</key>
-  <string>com.calldeck.menubar</string>
+  <string>com.switchy.menubar</string>
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundleName</key>
-  <string>CallDeck</string>
+  <string>Switchy</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
@@ -23,8 +23,8 @@
   <key>LSUIElement</key>
   <true/>
   <key>NSAccessibilityUsageDescription</key>
-  <string>CallDeck uses Accessibility to detect FaceTime and Slack huddle controls and Notification Center banners.</string>
+  <string>Switchy uses Accessibility to detect FaceTime and Slack huddle controls and Notification Center banners.</string>
   <key>NSAppleEventsUsageDescription</key>
-  <string>CallDeck uses Apple Events only as a fallback for system microphone mute.</string>
+  <string>Switchy uses Apple Events only as a fallback for system microphone mute.</string>
 </dict>
 </plist>

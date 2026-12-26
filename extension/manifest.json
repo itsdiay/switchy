@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "CallDeck Meet Bridge",
+  "name": "Switchy Meet Bridge",
   "version": "0.1.0",
-  "description": "Local Google Meet bridge for CallDeck. Talks only to 127.0.0.1. No analytics.",
+  "description": "Local Google Meet bridge for Switchy. Talks only to 127.0.0.1. No analytics.",
   "minimum_chrome_version": "116",
   "permissions": ["tabs", "alarms"],
   "host_permissions": [
@@ -21,7 +21,7 @@
     }
   ],
   "action": {
-    "default_title": "CallDeck Meet Bridge",
+    "default_title": "Switchy Meet Bridge",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon-16.png",

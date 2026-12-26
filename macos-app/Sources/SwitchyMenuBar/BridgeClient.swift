@@ -33,14 +33,14 @@ final class BridgeClient: ObservableObject {
 
     private func token() -> String? {
         let url = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Application Support/CallDeck/bridge.token")
+            .appendingPathComponent("Library/Application Support/Switchy/bridge.token")
         return (try? String(contentsOf: url, encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private func connect() {
         reconnectWork?.cancel()
         guard let token = token(), !token.isEmpty else {
-            lastError = "Waiting for CallDeck daemon token"
+            lastError = "Waiting for Switchy daemon token"
             scheduleReconnect()
             return
         }

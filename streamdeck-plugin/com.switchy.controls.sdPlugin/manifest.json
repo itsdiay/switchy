@@ -1,12 +1,12 @@
 {
   "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
-  "Name": "CallDeck",
+  "Name": "Switchy",
   "Version": "0.1.0.0",
-  "Author": "CallDeck",
-  "UUID": "com.calldeck.controls",
+  "Author": "Switchy",
+  "UUID": "com.switchy.controls",
   "Description": "Local call controls for Google Meet, Slack huddles, FaceTime, and the macOS system mic.",
   "Icon": "imgs/plugin/marketplace",
-  "Category": "CallDeck",
+  "Category": "Switchy",
   "CategoryIcon": "imgs/plugin/category-icon",
   "CodePath": "bin/plugin.js",
   "SDKVersion": 2,
@@ -26,7 +26,7 @@
   "Actions": [
     {
       "Name": "Mute Mic",
-      "UUID": "com.calldeck.controls.mute-mic",
+      "UUID": "com.switchy.controls.mute-mic",
       "Icon": "imgs/actions/mute-mic-icon",
       "Tooltip": "Toggle the active call microphone, or the macOS system mic when idle.",
       "Controllers": ["Keypad"],
@@ -39,7 +39,7 @@
     },
     {
       "Name": "Smart Call",
-      "UUID": "com.calldeck.controls.smart-call",
+      "UUID": "com.switchy.controls.smart-call",
       "Icon": "imgs/actions/smart-call-icon",
       "Tooltip": "Join a meeting, answer an incoming call, or leave the active call.",
       "Controllers": ["Keypad"],
@@ -52,7 +52,7 @@
     },
     {
       "Name": "Camera",
-      "UUID": "com.calldeck.controls.camera",
+      "UUID": "com.switchy.controls.camera",
       "Icon": "imgs/actions/camera-icon",
       "Tooltip": "Toggle camera while a call is active.",
       "Controllers": ["Keypad"],

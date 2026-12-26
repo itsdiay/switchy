@@ -2,7 +2,7 @@ import { action, type KeyDownEvent, SingletonAction, type WillAppearEvent } from
 import { bridge } from "../bridge";
 import { micImage } from "../render";
 
-@action({ UUID: "com.calldeck.controls.mute-mic" })
+@action({ UUID: "com.switchy.controls.mute-mic" })
 export class MuteMicAction extends SingletonAction {
   constructor() {
     super();

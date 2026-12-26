@@ -5,9 +5,9 @@ dist/
 .env
 coverage/
 macos-app/.build/
-macos-app/CallDeck.app/
-streamdeck-plugin/com.calldeck.controls.sdPlugin/bin/
-streamdeck-plugin/com.calldeck.controls.sdPlugin/logs/
+macos-app/Switchy.app/
+streamdeck-plugin/com.switchy.controls.sdPlugin/bin/
+streamdeck-plugin/com.switchy.controls.sdPlugin/logs/
 *.tsbuildinfo
 .vscode/
 .idea/

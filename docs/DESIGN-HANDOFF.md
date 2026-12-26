@@ -4,7 +4,7 @@ Claude Design can replace the placeholder art without touching control logic.
 
 ## Stream Deck keys (144×144)
 
-Drop final files into `assets/icons/svg/` and `assets/icons/png/` using these names, then run `npm run icons` or copy them into `streamdeck-plugin/com.calldeck.controls.sdPlugin/imgs/actions/`.
+Drop final files into `assets/icons/svg/` and `assets/icons/png/` using these names, then run `npm run icons` or copy them into `streamdeck-plugin/com.switchy.controls.sdPlugin/imgs/actions/`.
 
 | File | Key state |
 | --- | --- |
@@ -22,7 +22,7 @@ Keep SVG as the source of truth. The plugin loads SVG at runtime through `setIma
 
 ## Menu bar
 
-The SwiftUI popover is intentionally plain: dark background, 340px width, status pill, three controls, health rows, settings. Swap colors in `macos-app/Sources/CallDeckMenuBar/PopoverView.swift` after the visual system is final.
+The SwiftUI popover is intentionally plain: dark background, 340px width, status pill, three controls, health rows, settings. Swap colors in `macos-app/Sources/SwitchyMenuBar/PopoverView.swift` after the visual system is final.
 
 ## Preview
 

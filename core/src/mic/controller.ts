@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import type { SystemMicState } from "@calldeck/protocol";
+import type { SystemMicState } from "@switchy/protocol";
 
 export interface MicController {
   read(): Promise<SystemMicState>;

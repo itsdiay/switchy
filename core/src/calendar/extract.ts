@@ -1,4 +1,4 @@
-import type { MeetingProvider } from "@calldeck/protocol";
+import type { MeetingProvider } from "@switchy/protocol";
 
 export interface ExtractedLink {
   url: string;

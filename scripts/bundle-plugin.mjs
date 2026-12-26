@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import * as esbuild from "esbuild";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const pluginDir = join(root, "streamdeck-plugin", "com.calldeck.controls.sdPlugin");
+const pluginDir = join(root, "streamdeck-plugin", "com.switchy.controls.sdPlugin");
 const outdir = join(pluginDir, "bin");
 await mkdir(outdir, { recursive: true });
 await mkdir(join(pluginDir, "imgs", "actions"), { recursive: true });

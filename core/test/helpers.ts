@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, type HealthState, type Settings } from "@calldeck/protocol";
+import { DEFAULT_SETTINGS, type HealthState, type Settings } from "@switchy/protocol";
 import type { AggregatorInput } from "../src/aggregator";
 
 export const healthy: HealthState = {

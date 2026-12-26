@@ -1,5 +1,5 @@
 {
-  "name": "@calldeck/streamdeck-plugin",
+  "name": "@switchy/streamdeck-plugin",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -8,7 +8,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@calldeck/protocol": "*",
+    "@switchy/protocol": "*",
     "@elgato/streamdeck": "^3.0.9"
   }
 }

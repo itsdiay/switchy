@@ -9,8 +9,8 @@ describe("calendar link extraction", () => {
       Slack https://app.slack.com/huddle/T123/C456
       Teams https://teams.microsoft.com/l/meetup-join/19%3ameeting
       Webex https://company.webex.com/meet/david
-      Whereby https://whereby.com/calldeck
-      Jitsi https://meet.jit.si/CallDeckRoom
+      Whereby https://whereby.com/switchy
+      Jitsi https://meet.jit.si/SwitchyRoom
       FaceTime facetime://david@example.com
     `;
     const links = extractMeetingLinks(text);

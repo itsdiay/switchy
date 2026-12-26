@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SETTINGS } from "@calldeck/protocol";
+import { DEFAULT_SETTINGS } from "@switchy/protocol";
 import { joinMeeting } from "../src/calendar/join";
 
 describe("join meeting fallback", () => {

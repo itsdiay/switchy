@@ -22,7 +22,7 @@ struct PopoverView: View {
 
     private var header: some View {
         HStack {
-            Text("CallDeck")
+            Text("Switchy")
                 .font(.system(size: 15, weight: .semibold))
             Spacer()
             Text(client.connected ? "Local" : "Offline")

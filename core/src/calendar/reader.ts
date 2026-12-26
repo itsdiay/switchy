@@ -3,7 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import {
   APPLE_EPOCH_OFFSET_SECONDS,
   type MeetingCandidate,
-} from "@calldeck/protocol";
+} from "@switchy/protocol";
 import { calendarDbPath } from "../paths";
 import { pickBestMeetingLink } from "./extract";
 

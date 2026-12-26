@@ -8,8 +8,8 @@ import type {
   PreviewScene,
   Settings,
   SystemMicState,
-} from "@calldeck/protocol";
-import { DEFAULT_SETTINGS } from "@calldeck/protocol";
+} from "@switchy/protocol";
+import { DEFAULT_SETTINGS } from "@switchy/protocol";
 
 export interface AggregatorInput {
   meet: MeetCallState | null;
@@ -33,7 +33,7 @@ function appLabel(source: CallSource): string {
     case "system":
       return "System Mic";
     default:
-      return "CallDeck";
+      return "Switchy";
   }
 }
 

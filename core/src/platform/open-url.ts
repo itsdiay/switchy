@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import type { MeetingProvider } from "@calldeck/protocol";
+import type { MeetingProvider } from "@switchy/protocol";
 
 export interface OpenUrlOptions {
   browserApp: string;

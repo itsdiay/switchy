@@ -1,10 +1,10 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DEFAULT_SETTINGS, encodeMessage, helloMessage, meetStateMessage, parseMessage } from "@calldeck/protocol";
+import { DEFAULT_SETTINGS, encodeMessage, helloMessage, meetStateMessage, parseMessage } from "@switchy/protocol";
 import { afterEach, describe, expect, it } from "vitest";
 import WebSocket from "ws";
-import { CallDeckBridge } from "../src/bridge";
+import { SwitchyBridge } from "../src/bridge";
 import { MemoryMicController } from "../src/mic/controller";
 import { MemoryNativeWatcher } from "../src/native/watcher";
 
@@ -17,7 +17,7 @@ async function waitFor(predicate: () => boolean, timeoutMs = 2000): Promise<void
 }
 
 describe("local bridge integration", () => {
-  let bridge: CallDeckBridge | undefined;
+  let bridge: SwitchyBridge | undefined;
 
   afterEach(async () => {
     await bridge?.stop();
@@ -28,13 +28,13 @@ describe("local bridge integration", () => {
     const port = 18000 + Math.floor(Math.random() * 1000);
     const mic = new MemoryMicController({ muted: false, method: "mute", available: true });
     const watcher = new MemoryNativeWatcher();
-    bridge = new CallDeckBridge({
+    bridge = new SwitchyBridge({
       token: "test-token",
       port,
       settings: { ...DEFAULT_SETTINGS, sources: { ...DEFAULT_SETTINGS.sources } },
       mic,
       watcher,
-      calendarDbPath: join(mkdtempSync(join(tmpdir(), "calldeck-missing-")), "missing.db"),
+      calendarDbPath: join(mkdtempSync(join(tmpdir(), "switchy-missing-")), "missing.db"),
     });
     await bridge.start();
 
@@ -70,7 +70,7 @@ describe("local bridge integration", () => {
 
   it("rejects a websocket hello with the wrong token", async () => {
     const port = 19000 + Math.floor(Math.random() * 1000);
-    bridge = new CallDeckBridge({
+    bridge = new SwitchyBridge({
       token: "test-token",
       port,
       settings: { ...DEFAULT_SETTINGS, sources: { ...DEFAULT_SETTINGS.sources } },

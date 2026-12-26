@@ -13,7 +13,7 @@ import {
   type ProtocolMessage,
   type Settings,
   type SystemMicState,
-} from "@calldeck/protocol";
+} from "@switchy/protocol";
 import { nextCallStartedAt, resolveState } from "./aggregator";
 import { joinMeeting } from "./calendar/join";
 import { readNextMeeting } from "./calendar/reader";
@@ -50,7 +50,7 @@ function originAllowed(origin: string | undefined): boolean {
   return false;
 }
 
-export class CallDeckBridge {
+export class SwitchyBridge {
   private readonly host: string;
   private readonly port: number;
   private readonly token: string;
@@ -168,7 +168,7 @@ export class CallDeckBridge {
 
     if (req.url === "/health") {
       res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ ok: true, service: "calldeck", port: this.port }));
+      res.end(JSON.stringify({ ok: true, service: "switchy", port: this.port }));
       return;
     }
 

@@ -6,10 +6,10 @@ import {
   meetStateMessage,
   parseMessage,
   type MeetCallState,
-} from "@calldeck/protocol";
+} from "@switchy/protocol";
 
 const BRIDGE_HTTP = `http://${DEFAULT_HOST}:${DEFAULT_PORT}`;
-const RECONNECT_ALARM = "calldeck-reconnect";
+const RECONNECT_ALARM = "switchy-reconnect";
 
 let socket: WebSocket | null = null;
 let token: string | null = null;
@@ -19,7 +19,7 @@ let lastState: MeetCallState | null = null;
 async function fetchSession(): Promise<{ token: string; port: number }> {
   const response = await fetch(`${BRIDGE_HTTP}/v1/local-session`);
   if (!response.ok) {
-    throw new Error(`CallDeck daemon session failed: ${response.status}`);
+    throw new Error(`Switchy daemon session failed: ${response.status}`);
   }
   return (await response.json()) as { token: string; port: number };
 }

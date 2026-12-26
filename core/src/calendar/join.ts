@@ -1,4 +1,4 @@
-import { FALLBACK_MEET_URL, type MeetingCandidate, type Settings } from "@calldeck/protocol";
+import { FALLBACK_MEET_URL, type MeetingCandidate, type Settings } from "@switchy/protocol";
 import { openUrl } from "../platform/open-url";
 import { readNextMeeting } from "./reader";
 
