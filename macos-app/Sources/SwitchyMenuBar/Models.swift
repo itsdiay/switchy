@@ -79,6 +79,7 @@ struct SettingsState: Codable {
     var defaultCallApp: String
     var previewKeyStates: Bool
     var previewScene: String
+    var callStartBanner: Bool
 
     init(
         sources: SourceToggles,
@@ -86,7 +87,8 @@ struct SettingsState: Codable {
         browserApp: String,
         defaultCallApp: String,
         previewKeyStates: Bool,
-        previewScene: String
+        previewScene: String,
+        callStartBanner: Bool = true
     ) {
         self.sources = sources
         self.calendarLookaheadMinutes = calendarLookaheadMinutes
@@ -94,6 +96,7 @@ struct SettingsState: Codable {
         self.defaultCallApp = defaultCallApp
         self.previewKeyStates = previewKeyStates
         self.previewScene = previewScene
+        self.callStartBanner = callStartBanner
     }
 
     init(from decoder: Decoder) throws {
@@ -104,6 +107,7 @@ struct SettingsState: Codable {
         defaultCallApp = try container.decodeIfPresent(String.self, forKey: .defaultCallApp) ?? "meet"
         previewKeyStates = try container.decodeIfPresent(Bool.self, forKey: .previewKeyStates) ?? false
         previewScene = try container.decodeIfPresent(String.self, forKey: .previewScene) ?? "idle"
+        callStartBanner = try container.decodeIfPresent(Bool.self, forKey: .callStartBanner) ?? true
     }
 }
 
