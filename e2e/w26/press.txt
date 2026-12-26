@@ -1,0 +1,4 @@
+open-detected 0
+tab-front-meet 0
+detected-back 0
+open-settings 0
