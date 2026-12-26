@@ -177,9 +177,34 @@ struct SegmentRow<Value: Hashable>: View {
     }
 }
 
-struct VibrantBackground: NSViewRepresentable {
+/// Dark glass: the blurred desktop under a cool tint, with a faint warm-to-blue glow along the bottom.
+struct GlassBackground: View {
+    private let glow: [(color: UInt32, x: CGFloat, opacity: Double)] = [
+        (0xFFD24A, 0.24, 0.08), (0xFF5A8C, 0.52, 0.05), (0x4DA8FF, 0.82, 0.08),
+    ]
+
+    var body: some View {
+        DesktopBlur()
+            // Dark enough to keep text readable over a white window.
+            .overlay(Color(hex: 0x222428, opacity: 0.72))
+            .overlay(alignment: .bottom) {
+                GeometryReader { proxy in
+                    ForEach(glow, id: \.color) { spot in
+                        EllipticalGradient(colors: [Color(hex: spot.color, opacity: spot.opacity), .clear])
+                            .frame(width: proxy.size.width * 0.9, height: 170)
+                            .position(x: proxy.size.width * spot.x, y: proxy.size.height - 38)
+                    }
+                }
+            }
+            .clipped()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+private struct DesktopBlur: NSViewRepresentable {
     func makeNSView(context: Context) -> NSVisualEffectView {
-        let view = NSVisualEffectView()
+        let view = BlurView()
         view.material = .hudWindow
         view.blendingMode = .behindWindow
         view.state = .active
@@ -189,6 +214,15 @@ struct VibrantBackground: NSViewRepresentable {
     }
 
     func updateNSView(_ view: NSVisualEffectView, context: Context) {}
+
+    /// An opaque window hides the desktop from the blur, and menu bar popovers start out opaque.
+    private final class BlurView: NSVisualEffectView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            window?.isOpaque = false
+            window?.backgroundColor = .clear
+        }
+    }
 }
 
 /// Reports when the window holding this view goes away. `onDisappear` is not sent when a

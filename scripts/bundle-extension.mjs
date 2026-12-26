@@ -29,9 +29,13 @@ await esbuild.build({
 });
 
 await esbuild.build({
-  entryPoints: [join(root, "extension", "src", "popup.ts")],
-  outfile: join(outdir, "popup.js"),
+  entryPoints: {
+    popup: join(root, "extension", "src", "popup-page.ts"),
+    panel: join(root, "extension", "src", "panel.ts"),
+  },
+  outdir,
   bundle: true,
+  loader: { ".css": "text" },
   platform: "browser",
   format: "iife",
   target: "chrome116",

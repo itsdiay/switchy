@@ -27,6 +27,8 @@ struct PopoverState: Equatable {
     /// "start" while idle: the mic key shows how the next call will start.
     var micMode = "call"
     var camera: String
+    /// Outside a call the camera control chooses how the next call starts.
+    var cameraDetail: String
     var context: String
     var contextDetail = ""
     var health: [HealthRow]
@@ -40,6 +42,7 @@ struct PopoverState: Equatable {
             callDetail = "Offline"
             mic = "unmuted"
             camera = "idle"
+            cameraDetail = "Offline"
             context = "Trying to reconnect"
             health = [
                 HealthRow(glyph: .streamDeck, name: "Stream Deck plugin", text: "Unknown", dot: .unknown),
@@ -58,6 +61,14 @@ struct PopoverState: Equatable {
         mic = snapshot.keys.mic
         micMode = snapshot.micMode
         camera = snapshot.keys.camera
+        let cameraOff = camera == "off"
+        if camera == "idle" {
+            cameraDetail = "Unavailable"
+        } else if snapshot.status == "in-call" {
+            cameraDetail = cameraOff ? "Off" : "On"
+        } else {
+            cameraDetail = cameraOff ? "Starts off" : "Starts on"
+        }
 
         switch snapshot.status {
         case "incoming":

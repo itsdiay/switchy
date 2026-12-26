@@ -6,12 +6,12 @@ struct PopoverView: View {
     @State private var showsSettings: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private let fillsWindow: Bool
+    private let inWindow: Bool
 
-    init(model: AppModel, fillsWindow: Bool = false, showsSettings: Bool = false) {
+    init(model: AppModel, inWindow: Bool = false, showsSettings: Bool = false) {
         self.model = model
         client = model.client
-        self.fillsWindow = fillsWindow
+        self.inWindow = inWindow
         _showsSettings = State(initialValue: showsSettings)
     }
 
@@ -29,18 +29,14 @@ struct PopoverView: View {
             }
         }
         .padding(12)
-        .frame(width: fillsWindow ? nil : 340)
-        .frame(maxWidth: fillsWindow ? .infinity : nil)
+        .frame(width: 340)
         // MenuBarExtra proposes no height, so the content has to ask for its own.
         .fixedSize(horizontal: false, vertical: true)
         .clipped()
         .font(.system(size: 13))
         .foregroundStyle(.white)
         .background {
-            if !fillsWindow {
-                // The tint keeps text readable over a bright desktop.
-                VibrantBackground().overlay(Color(hex: 0x1C1C1F, opacity: 0.45)).ignoresSafeArea()
-            }
+            if !inWindow { GlassBackground().ignoresSafeArea() }
         }
         .background(WindowHiddenReader {
             endKeyTest()
@@ -188,7 +184,7 @@ struct PopoverMainView: View {
         let available = !dead && state.camera != "idle"
         return tile(
             "control-cam", "Camera",
-            dead ? "Offline" : !available ? "Unavailable" : state.camera == "off" ? "Off" : "On",
+            state.cameraDetail,
             enabled: available, command: "toggleCamera"
         ) {
             if available && state.camera == "off" {

@@ -515,6 +515,46 @@ function isPopupSender(sender: chrome.runtime.MessageSender): boolean {
   return sender.url === popup || sender.url.startsWith(`${popup}?`) || sender.url.startsWith(`${popup}#`);
 }
 
+const PANEL_KEY = "switchyPanelDocument";
+let openingPanel: Promise<void> = Promise.resolve();
+
+/** Shows the panel in the page, or the browser's own popup where extensions cannot run. */
+async function openPanel(tab: chrome.tabs.Tab): Promise<void> {
+  try {
+    if (!tab.id) throw new Error("No tab");
+    const [result] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      files: ["dist/panel.js"],
+    });
+    await chrome.storage.session.set({ [PANEL_KEY]: result?.documentId });
+  } catch {
+    await openNativePopup();
+  }
+}
+
+async function openNativePopup(): Promise<void> {
+  try {
+    await chrome.action.setPopup({ popup: "popup.html" });
+    await chrome.action.openPopup();
+  } catch {
+    await chrome.windows.create({ url: "popup.html", type: "popup", width: 296, height: 260 });
+  } finally {
+    await chrome.action.setPopup({ popup: "" });
+  }
+}
+
+/** Only the document the user last opened the panel in may send popup messages. */
+async function isPanelSender(sender: chrome.runtime.MessageSender): Promise<boolean> {
+  if (sender.id !== chrome.runtime.id || !sender.tab || !sender.documentId) return false;
+  await openingPanel;
+  const stored = await chrome.storage.session.get(PANEL_KEY);
+  return stored[PANEL_KEY] === sender.documentId;
+}
+
+chrome.action.onClicked.addListener((tab) => {
+  openingPanel = openPanel(tab).catch(() => undefined);
+});
+
 chrome.runtime.onInstalled.addListener(() => {
   void chrome.alarms.create(RECONNECT_ALARM, { periodInMinutes: 0.5 });
   updateToolbar(true);
@@ -536,8 +576,10 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (typeof message?.type === "string" && message.type.startsWith("popup.")) {
-    if (!isPopupSender(sender)) return false;
-    void handlePopupMessage(message as PopupRequest).then(sendResponse);
+    void (async () => {
+      const allowed = isPopupSender(sender) || (await isPanelSender(sender));
+      sendResponse(allowed ? await handlePopupMessage(message as PopupRequest) : undefined);
+    })();
     return true;
   }
   if (message?.type !== "meet.dom" || !sender.tab?.id) return;
