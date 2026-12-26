@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_SETTINGS } from "@switchy/protocol";
 import fixtures from "../../.design/handoff/updates/2026-12-25-01-browser-extension/fixtures.json";
 import type { PopupRequest, PopupResponse } from "../src/popup-protocol";
 
@@ -66,6 +67,23 @@ describe("extension background popup messages", () => {
       if (!keep) resolve(undefined);
     });
   }
+
+  function press(
+    control: "call" | "mic" | "camera",
+    kind: "join" | "start" | "answer" | "leave",
+    tabId: number | null = null,
+  ): PopupRequest {
+    return { type: "popup.press", control, kind, tabId };
+  }
+
+  function snapshot(changes: object = {}) {
+    socket().receive({
+      type: "snapshot",
+      snapshot: { status: "idle", source: "none", settings: DEFAULT_SETTINGS, nextMeeting: null, preview: false, ...changes },
+    });
+  }
+
+  const commands = () => socket().sent.filter((message) => message.type === "command").map((message) => message.command);
 
   async function authenticate() {
     await flush();
@@ -142,6 +160,7 @@ describe("extension background popup messages", () => {
           if (message.type === "meet.query") return { ...state };
           if (message.type === "meet.command") {
             if (message.command === "toggleMic") state.micMuted = !state.micMuted;
+            if (message.command === "leaveCall") state.inCall = false;
             if (message.command === "toggleCamera") state.cameraOff = !state.cameraOff;
             return { ok: true };
           }
@@ -202,16 +221,19 @@ describe("extension background popup messages", () => {
       connection: "connected",
       port: 17891,
       tokenRejected: false,
-      preferredStartMuted: false,
-      idle: false,
       call: {
         app: "zoom",
         tabId: 2,
         title: fixtures.calls.zoomWeb.title,
-        micMuted: false,
-        cameraOff: false,
+        label: "Zoom Web",
         startedAt,
         inFront: false,
+        incoming: false,
+      },
+      tiles: {
+        call: { kind: "leave", app: "zoom", detail: "meeting" },
+        mic: { cut: false, detail: "On" },
+        camera: { cut: false, available: true, detail: "On" },
       },
     });
     expect(JSON.stringify(response)).not.toContain(TOKEN);
@@ -228,15 +250,15 @@ describe("extension background popup messages", () => {
 
   it("controls the displayed background tab and brings its window to front", async () => {
     await authenticate();
-    const mic = request({ type: "popup.toggleMic", tabId: 2 });
+    const mic = request(press("mic", "leave", 2));
     await vi.advanceTimersByTimeAsync(200);
-    expect((await mic)?.state.call?.micMuted).toBe(true);
+    expect((await mic)?.state.tiles?.mic.cut).toBe(true);
 
-    const camera = request({ type: "popup.toggleCamera", tabId: 2 });
+    const camera = request(press("camera", "leave", 2));
     await vi.advanceTimersByTimeAsync(200);
-    expect((await camera)?.state.call?.cameraOff).toBe(true);
+    expect((await camera)?.state.tiles?.camera.cut).toBe(true);
 
-    const stale = await request({ type: "popup.toggleMic", tabId: 3 });
+    const stale = await request(press("mic", "leave", 3));
     expect(stale?.ok).toBe(false);
     expect(states.get(3).micMuted).toBe(false);
 
@@ -246,11 +268,87 @@ describe("extension background popup messages", () => {
     expect(front?.state.call?.inFront).toBe(true);
   });
 
+  it("leaves the call from its tab and goes back to the idle tiles", async () => {
+    await authenticate();
+    snapshot();
+    const leave = request(press("call", "leave", 2));
+    await vi.advanceTimersByTimeAsync(200);
+    const state = (await leave)?.state;
+    expect(state?.call).toBeNull();
+    expect(state?.tiles?.call).toEqual({ kind: "start", app: "meet", detail: "Google Meet" });
+    expect(commands()).toEqual([]);
+  });
+
+  it("sends idle tile presses to the Mac app and waits for its answer", async () => {
+    states.get(2).inCall = false;
+    await authenticate();
+    snapshot({ nextMeeting: { title: "Design review", startMs: Date.now() + 5 * 60_000 } });
+    const tiles = (await request({ type: "popup.state" }))?.state.tiles;
+    expect(tiles).toEqual({
+      call: { kind: "join", app: "meet", detail: "in 5 min", hint: "Design review" },
+      mic: { cut: false, detail: "Starts unmuted" },
+      camera: { cut: false, available: true, detail: "Starts on" },
+    });
+
+    for (const [control, command] of [["call", "joinMeeting"], ["mic", "toggleMic"], ["camera", "toggleCamera"]] as const) {
+      const pressed = request(press(control, "join"));
+      await flush();
+      expect(commands().at(-1)).toBe(command);
+      if (control === "mic") snapshot({ settings: { ...DEFAULT_SETTINGS, preferredStartMuted: true }, nextMeeting: { title: "Design review", startMs: Date.now() } });
+      socket().receive({ type: "ack", ok: true });
+      const response = await pressed;
+      expect(response?.ok).toBe(true);
+      if (control === "mic") expect(response?.state.tiles?.mic).toEqual({ cut: true, detail: "Starts muted" });
+    }
+
+    const unanswered = request(press("mic", "join"));
+    await vi.advanceTimersByTimeAsync(2000);
+    expect((await unanswered)?.error).toBe("Switchy did not respond.");
+  });
+
+  it("drops a press when a call has started since the tiles were drawn", async () => {
+    states.get(2).inCall = false;
+    await authenticate();
+    snapshot({ status: "in-call", source: "slack", callLocation: "desktop", callTitle: "Huddle", startedAt: 1, micMuted: true });
+    expect((await request(press("mic", "start")))?.ok).toBe(false);
+    expect((await request(press("call", "start")))?.ok).toBe(false);
+    expect(commands()).toEqual([]);
+  });
+
+  it("controls a desktop call and answers a ringing one", async () => {
+    states.get(2).inCall = false;
+    await authenticate();
+    snapshot({
+      status: "in-call", source: "slack", callLocation: "desktop", callTitle: "Priya", startedAt: 1,
+      micMuted: true, cameraOff: true, cameraAvailable: true,
+    });
+    let state = (await request({ type: "popup.state" }))?.state;
+    expect(state?.call).toMatchObject({ app: "slack", title: "Priya", tabId: null });
+    expect(state?.tiles).toEqual({
+      call: { kind: "leave", app: "slack", detail: "huddle" },
+      mic: { cut: true, detail: "Muted" },
+      camera: { cut: true, available: true, detail: "Off" },
+    });
+
+    snapshot({
+      status: "incoming", source: "facetime", via: "iphone", callLocation: "desktop", callTitle: "Mum",
+      incoming: { app: "facetime", label: "iPhone Call", via: "iphone" },
+    });
+    state = (await request({ type: "popup.state" }))?.state;
+    expect(state?.tiles?.call).toEqual({ kind: "answer", app: "facetime", detail: "iPhone call" });
+    expect(state?.tiles?.camera.available).toBe(false);
+    const answer = request(press("call", "answer"));
+    await flush();
+    expect(commands()).toEqual(["answerCall"]);
+    socket().receive({ type: "ack", ok: true });
+    expect((await answer)?.ok).toBe(true);
+  });
+
   it("rejects popup actions from content scripts and other extensions", async () => {
     await authenticate();
     expect(
       await request(
-        { type: "popup.toggleMic", tabId: 2 },
+        press("mic", "leave", 2),
         { id: "switchy", url: "https://meet.google.com/abc-defg-hij", tab: { id: 3 } },
       ),
     ).toBeUndefined();
