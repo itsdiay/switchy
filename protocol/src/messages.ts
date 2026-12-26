@@ -3,8 +3,6 @@ import {
   isNativeCallApp,
   isWebCallApp,
   type AggregatedState,
-  type CalendarEventRow,
-  type CalendarFeed,
   type ClientRole,
   type CommandName,
   type MeetCallState,
@@ -34,12 +32,6 @@ export interface NativeStateMessage {
   v: typeof PROTOCOL_VERSION;
   type: "native.state";
   state: NativeCallState;
-}
-
-export interface CalendarStateMessage {
-  v: typeof PROTOCOL_VERSION;
-  type: "calendar.state";
-  state: CalendarFeed;
 }
 
 export interface CommandMessage {
@@ -86,7 +78,6 @@ export type ClientMessage =
   | HelloMessage
   | MeetStateMessage
   | NativeStateMessage
-  | CalendarStateMessage
   | CommandMessage;
 
 export type ServerMessage =
@@ -164,24 +155,6 @@ export function isNativeCallState(value: unknown): value is NativeCallState {
   return true;
 }
 
-function isCalendarEventRow(value: unknown): value is CalendarEventRow {
-  if (!isRecord(value)) return false;
-  const row = value;
-  return (
-    isFiniteNumber(row.startMs) &&
-    isFiniteNumber(row.endMs) &&
-    [row.allDay, row.cancelled, row.declined].every((flag) => typeof flag === "boolean") &&
-    [row.id, row.title, row.calendar, row.location, row.notes, row.url, row.conferenceUrl].every(
-      (text) => typeof text === "string",
-    )
-  );
-}
-
-export function isCalendarFeed(value: unknown): value is CalendarFeed {
-  if (!isRecord(value) || typeof value.allowed !== "boolean") return false;
-  return Array.isArray(value.events) && value.events.every(isCalendarEventRow);
-}
-
 export function parseMessage(raw: string): ProtocolMessage {
   let parsed: unknown;
   try {
@@ -233,16 +206,6 @@ export function parseMessage(raw: string): ProtocolMessage {
       return {
         v: PROTOCOL_VERSION,
         type: "native.state",
-        state: parsed.state,
-      };
-    }
-    case "calendar.state": {
-      if (!isCalendarFeed(parsed.state)) {
-        throw new Error("calendar.state payload is invalid");
-      }
-      return {
-        v: PROTOCOL_VERSION,
-        type: "calendar.state",
         state: parsed.state,
       };
     }

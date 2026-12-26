@@ -1,3 +1,0 @@
-welcome {'daemon': True, 'plugin': False, 'extension': False, 'accessibility': False, 'calendar': True, 'watcher': True}
-access {'daemon': True, 'plugin': False, 'extension': False, 'accessibility': False, 'calendar': True, 'watcher': True}
-calendar {'daemon': True, 'plugin': False, 'extension': False, 'accessibility': False, 'calendar': True, 'watcher': True}

@@ -44,6 +44,10 @@ ps -axo pid,ppid,command | grep -i -E "switchy|node " | grep -v grep > $O/ps.txt
 sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "select service,client,auth_value from access where service like '%Accessib%' or service like '%Calen%'" > $O/tcc.txt 2>&1
 press setup-primary; shot w2-access; press setup-primary; shot w3-access-wait 4; snap access
 sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "select service,client,auth_value from access where service like '%Accessib%'" >> $O/tcc.txt 2>&1
+W="$S/runtime/SwitchyWatcher"
+sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "insert or replace into access(service,client,client_type,auth_value,auth_reason,auth_version) values('kTCCServiceAccessibility','$W',1,2,4,1)" >> $O/tcc.txt 2>&1
+sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "select service,client,auth_value from access where service like '%Accessib%'" >> $O/tcc.txt 2>&1
+shot w3b-granted 14; snap granted; cat "$S"/com.switchy.ax*.txt >> $O/health.txt 2>&1; launchctl list | grep -i switchy >> $O/health.txt
 press setup-skip; shot w4-calendar; press setup-primary; shot w5-calendar-ask 4
 log show --last 90s --predicate 'subsystem == "com.apple.TCC"' --style compact 2>/dev/null | grep -i -E "switchy|AttributionChain|node" | tail -80 > $O/tcclog.txt
 osascript -e 'tell application "System Events" to get name of every process whose visible is true' > $O/procs.txt 2>&1

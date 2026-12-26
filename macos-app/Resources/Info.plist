@@ -33,6 +33,8 @@
   <key>NSAppleEventsUsageDescription</key>
   <string>Switchy uses Apple Events only as a fallback for system microphone mute.</string>
   <key>NSCalendarsFullAccessUsageDescription</key>
-  <string>Switchy reads your meetings so Smart Call can join the next one.</string>
+  <string>Switchy reads your calendar so Join Meeting can open the current or upcoming call.</string>
+  <key>NSCalendarsUsageDescription</key>
+  <string>Switchy reads Calendar so Join Meeting can open the current or upcoming call.</string>
 </dict>
 </plist>

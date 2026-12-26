@@ -1,6 +1,7 @@
 import { type MeetingCandidate, type Settings } from "@switchy/protocol";
 import { defaultCallLaunch } from "../launch/default-call";
 import { openUrl } from "../platform/open-url";
+import { readNextMeeting } from "./reader";
 
 export interface JoinResult {
   url: string;
@@ -11,14 +12,16 @@ export interface JoinResult {
 
 export async function joinMeeting(options: {
   settings: Settings;
-  readMeeting: () => MeetingCandidate | null;
+  now: number;
+  dbPath?: string;
   opener?: typeof openUrl;
 }): Promise<JoinResult> {
   const opener = options.opener ?? openUrl;
   let meeting: MeetingCandidate | null = null;
 
   if (options.settings.sources.calendar) {
-    meeting = options.readMeeting();
+    const result = readNextMeeting(options.now, options.settings.calendarLookaheadMinutes, options.dbPath);
+    meeting = result.meeting;
   }
 
   if (meeting) {

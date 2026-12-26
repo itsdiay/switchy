@@ -167,9 +167,10 @@ struct PopoverMainView: View {
 
     private var micTile: some View {
         let muted = state.mic == "muted", system = state.mic == "system-muted"
+        let start = state.micMode == "start"
         return tile(
             "control-mic", "Mic",
-            dead ? "Offline" : muted ? "Muted" : system ? "System muted" : "Unmuted",
+            dead ? "Offline" : start ? (muted ? "Starts muted" : "Starts unmuted") : muted ? "Muted" : system ? "System muted" : "Unmuted",
             detailColor: system ? Palette.systemMutedText : nil, enabled: !dead, command: "toggleMic"
         ) {
             if muted {

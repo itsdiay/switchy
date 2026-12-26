@@ -142,28 +142,6 @@ export interface MeetingCandidate {
   provider: MeetingProvider;
 }
 
-/** A calendar event as either calendar reader reports it. */
-export interface CalendarEventRow {
-  id: string;
-  title: string;
-  startMs: number;
-  endMs: number;
-  allDay: boolean;
-  cancelled: boolean;
-  declined: boolean;
-  calendar: string;
-  location: string;
-  notes: string;
-  url: string;
-  conferenceUrl: string;
-}
-
-/** What the Mac app read with the Calendar permission it asked for. */
-export interface CalendarFeed {
-  allowed: boolean;
-  events: CalendarEventRow[];
-}
-
 export interface SourceToggles {
   meet: boolean;
   slack: boolean;
@@ -184,6 +162,8 @@ export interface Settings {
   defaultCallApp: DefaultCallApp;
   previewKeyStates: boolean;
   previewScene: PreviewScene;
+  /** Idle Mute button choice: whether the next call should start muted. */
+  preferredStartMuted: boolean;
   /** Camera key choice between calls: whether to turn the camera off when the next call starts. */
   preferredStartCameraOff: boolean;
 }
@@ -211,7 +191,7 @@ export interface AggregatedState {
   micMuted: boolean;
   cameraOff: boolean;
   cameraAvailable: boolean;
-  micMode: "call" | "system";
+  micMode: "call" | "system" | "start";
   smartCall: SmartCallKeyState;
   keys: {
     mic: MicKeyState;
@@ -243,6 +223,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultCallApp: "meet",
   previewKeyStates: false,
   previewScene: "idle",
+  preferredStartMuted: false,
   preferredStartCameraOff: false,
 };
 

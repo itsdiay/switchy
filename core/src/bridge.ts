@@ -6,13 +6,11 @@ import {
   encodeMessage,
   parseMessage,
   type AggregatedState,
-  type CalendarFeed,
   type ClientRole,
   type CommandMessage,
   type MeetCallState,
   type MeetCommandName,
   type NativeCallState,
-  type NativeCommandName,
   type ProtocolMessage,
   type Settings,
   type SystemMicState,
@@ -20,7 +18,7 @@ import {
 } from "@switchy/protocol";
 import { activeCallOwner, nextCallStartedAt, resolveState } from "./aggregator";
 import { joinMeeting } from "./calendar/join";
-import { readNextMeeting, selectJoinableMeeting } from "./calendar/reader";
+import { readNextMeeting } from "./calendar/reader";
 import type { MicController } from "./mic/controller";
 import type { NativeWatcher } from "./native/watcher";
 import { mergeSettings, saveSettings } from "./settings";
@@ -67,12 +65,7 @@ export class SwitchyBridge {
   private readonly cameraStartDelayMs: number;
   private settings: Settings;
   private meet: MeetCallState | null = null;
-  /** From the watcher this daemon runs. macOS may ask for its permission under the name "node". */
-  private ownNative: NativeCallState | null = null;
-  /** From the watcher the Mac app runs, which uses the permission given to Switchy. */
-  private appNative: NativeCallState | null = null;
-  /** Kept after the app quits, so Join still works. Null until the app has read the calendar. */
-  private calendarFeed: CalendarFeed | null = null;
+  private native: NativeCallState | null = null;
   private pluginConnected = false;
   private extensionConnected = false;
   private callStartedAt: number | null = null;
@@ -86,6 +79,11 @@ export class SwitchyBridge {
   private calendarTimer: NodeJS.Timeout | null = null;
   private micTimer: NodeJS.Timeout | null = null;
   private systemMic: SystemMicState = { muted: false, method: "unavailable", available: false };
+  private callSessionActive = false;
+  private startMuteApplied = false;
+  private userToggledThisCall = false;
+  private startMuteTimer: NodeJS.Timeout | null = null;
+  static readonly START_MUTE_SETTLE_MS = 1200;
   private cameraCallOwner: "web" | "native" | null = null;
   private cameraStartTimer: NodeJS.Timeout | null = null;
   /** Web call that vanished with the extension connection; it is not a new call when it returns. */
@@ -108,7 +106,7 @@ export class SwitchyBridge {
   }
 
   async start(): Promise<void> {
-    this.ownNative = this.watcher.snapshot();
+    this.native = this.watcher.snapshot();
     this.systemMic = await this.mic.read();
     this.refreshCalendar();
     this.watcher.start();
@@ -141,6 +139,7 @@ export class SwitchyBridge {
   async stop(): Promise<void> {
     if (this.tickTimer) clearInterval(this.tickTimer);
     if (this.calendarTimer) clearInterval(this.calendarTimer);
+    if (this.startMuteTimer) clearTimeout(this.startMuteTimer);
     if (this.micTimer) clearInterval(this.micTimer);
     this.cancelCameraStart();
     this.watcher.stop();
@@ -160,21 +159,7 @@ export class SwitchyBridge {
   }
 
   applyNativeState(state: NativeCallState): void {
-    this.ownNative = state;
-    this.nativeChanged();
-  }
-
-  /** The app's watcher is used unless only this daemon's own watcher has permission. */
-  private get usesAppWatcher(): boolean {
-    if (!this.appNative) return false;
-    return this.appNative.accessibilityTrusted || !this.ownNative?.accessibilityTrusted;
-  }
-
-  private get native(): NativeCallState | null {
-    return this.usesAppWatcher ? this.appNative : this.ownNative;
-  }
-
-  private nativeChanged(): void {
+    this.native = state;
     this.callStartedAt = nextCallStartedAt(this.lastSnapshot, this.meet, this.native, this.now());
     this.broadcast();
   }
@@ -295,19 +280,7 @@ export class SwitchyBridge {
     }
 
     if (message.type === "native.state" && (session.role === "watcher" || session.role === "cli")) {
-      if (session.role === "watcher") {
-        this.appNative = message.state;
-        this.nativeChanged();
-      } else {
-        this.applyNativeState(message.state);
-      }
-      return;
-    }
-
-    if (message.type === "calendar.state" && session.role === "menubar") {
-      this.calendarFeed = message.state;
-      this.refreshCalendar();
-      this.broadcast();
+      this.applyNativeState(message.state);
       return;
     }
 
@@ -335,14 +308,16 @@ export class SwitchyBridge {
       case "joinMeeting":
         await joinMeeting({
           settings: this.settings,
-          readMeeting: () => this.readMeeting().meeting,
+          now: this.now(),
+          dbPath: this.calendarDbPath,
         });
         break;
       case "leaveCall":
         this.leaveCall();
         break;
       case "answerCall":
-        this.sendNativeCommand("answerCall");
+        this.watcher.send("answerCall");
+        this.sendToRole("watcher", { v: 1, type: "native.command", command: "answerCall" });
         break;
       case "updateSettings":
         this.settings = mergeSettings(this.settings, message.settings);
@@ -363,18 +338,68 @@ export class SwitchyBridge {
 
   private async toggleMic(): Promise<void> {
     const owner = activeCallOwner(this.meet, this.native, this.settings);
+    if (owner === "web" || owner === "native") {
+      // In a call, Mute only toggles that call. Never the macOS system mic.
+      this.userToggledThisCall = true;
+      this.sendCallMicToggle(owner);
+      return;
+    }
+    // Idle (or ringing): Mute chooses how the next call should start.
+    this.settings = mergeSettings(this.settings, {
+      preferredStartMuted: !this.settings.preferredStartMuted,
+    });
+    await saveSettings(this.settings);
+    this.broadcast();
+  }
+
+  private sendCallMicToggle(owner: "web" | "native"): void {
     if (owner === "web") {
       this.sendWebCommand("toggleMic");
       return;
     }
-    if (owner === "native") {
-      this.sendNativeCommand("toggleMic");
+    this.watcher.send("toggleMic");
+    this.sendToRole("watcher", { v: 1, type: "native.command", command: "toggleMic" });
+  }
+
+  /**
+   * When a call starts, make its mic match preferredStartMuted.
+   * Runs once per call session, after a short settle delay so the call's
+   * initial mic state is reported before we decide whether to toggle.
+   */
+  private trackCallStart(): void {
+    const snapshot = this.buildSnapshot();
+    const inCall = snapshot.status === "in-call" && !snapshot.preview;
+    if (!inCall) {
+      if (this.callSessionActive) {
+        this.callSessionActive = false;
+        this.userToggledThisCall = false;
+        this.startMuteApplied = false;
+        if (this.startMuteTimer) clearTimeout(this.startMuteTimer);
+        this.startMuteTimer = null;
+      }
       return;
     }
-    if (this.settings.sources.systemMic) {
-      this.systemMic = await this.mic.toggle();
-      this.broadcast();
-    }
+    if (this.callSessionActive) return;
+    this.callSessionActive = true;
+    this.userToggledThisCall = false;
+    this.startMuteApplied = false;
+    if (this.startMuteTimer) clearTimeout(this.startMuteTimer);
+    this.startMuteTimer = setTimeout(() => {
+      this.startMuteTimer = null;
+      this.applyStartMute();
+    }, SwitchyBridge.START_MUTE_SETTLE_MS);
+  }
+
+  private applyStartMute(): void {
+    if (!this.callSessionActive || this.startMuteApplied) return;
+    this.startMuteApplied = true;
+    if (this.userToggledThisCall) return;
+    const snapshot = this.buildSnapshot();
+    if (snapshot.status !== "in-call" || snapshot.preview) return;
+    const owner = activeCallOwner(this.meet, this.native, this.settings);
+    if (owner !== "web" && owner !== "native") return;
+    if (snapshot.micMuted === this.settings.preferredStartMuted) return;
+    this.sendCallMicToggle(owner);
   }
 
   private async toggleCamera(): Promise<void> {
@@ -397,7 +422,8 @@ export class SwitchyBridge {
       return;
     }
     if (owner === "native") {
-      this.sendNativeCommand("toggleCamera");
+      this.watcher.send("toggleCamera");
+      this.sendToRole("watcher", { v: 1, type: "native.command", command: "toggleCamera" });
     }
   }
 
@@ -426,19 +452,14 @@ export class SwitchyBridge {
         this.sendWebCommand("turnCameraOff");
         return;
       }
-      this.sendNativeCommand("turnCameraOff");
+      this.watcher.send("turnCameraOff");
+      this.sendToRole("watcher", { v: 1, type: "native.command", command: "turnCameraOff" });
     }, this.cameraStartDelayMs);
   }
 
   private cancelCameraStart(): void {
     if (this.cameraStartTimer) clearTimeout(this.cameraStartTimer);
     this.cameraStartTimer = null;
-  }
-
-  /** Only one watcher may press, or a toggle would undo itself. */
-  private sendNativeCommand(command: NativeCommandName): void {
-    if (this.usesAppWatcher) this.sendToRole("watcher", { v: 1, type: "native.command", command });
-    else this.watcher.send(command);
   }
 
   private sendWebCommand(command: MeetCommandName): void {
@@ -453,7 +474,8 @@ export class SwitchyBridge {
   private async smartCall(): Promise<void> {
     const snapshot = this.buildSnapshot();
     if (snapshot.smartCall === "answer") {
-      this.sendNativeCommand("answerCall");
+      this.watcher.send("answerCall");
+      this.sendToRole("watcher", { v: 1, type: "native.command", command: "answerCall" });
       return;
     }
     if (snapshot.smartCall === "leave") {
@@ -462,7 +484,8 @@ export class SwitchyBridge {
     }
     await joinMeeting({
       settings: this.settings,
-      readMeeting: () => this.readMeeting().meeting,
+      now: this.now(),
+      dbPath: this.calendarDbPath,
     });
   }
 
@@ -473,7 +496,8 @@ export class SwitchyBridge {
       return;
     }
     if (owner === "native") {
-      this.sendNativeCommand("leaveCall");
+      this.watcher.send("leaveCall");
+      this.sendToRole("watcher", { v: 1, type: "native.command", command: "leaveCall" });
     }
   }
 
@@ -491,27 +515,18 @@ export class SwitchyBridge {
     this.extensionConnected = [...this.clients].some(
       (client) => client.authenticated && client.role === "extension",
     );
-    if (this.appNative && ![...this.clients].some((client) => client.authenticated && client.role === "watcher")) {
-      this.appNative = null;
-      this.callStartedAt = nextCallStartedAt(this.lastSnapshot, this.meet, this.native, this.now());
-    }
     if (!this.extensionConnected) {
       if (this.meet?.inCall) this.droppedWebCall = { tabId: this.meet.tabId, url: this.meet.url };
       this.meet = null;
     }
   }
 
-  /** Prefers what the app read. The calendar file only opens on Macs that already gave Full Disk Access. */
-  private readMeeting(): ReturnType<typeof readNextMeeting> {
-    const lookahead = this.settings.calendarLookaheadMinutes;
-    if (this.calendarFeed?.allowed) {
-      return { ok: true, meeting: selectJoinableMeeting(this.calendarFeed.events, this.now(), lookahead) };
-    }
-    return readNextMeeting(this.now(), lookahead, this.calendarDbPath);
-  }
-
   private refreshCalendar(): void {
-    const result = this.readMeeting();
+    const result = readNextMeeting(
+      this.now(),
+      this.settings.calendarLookaheadMinutes,
+      this.calendarDbPath,
+    );
     this.calendarOk = result.ok;
     this.nextMeeting = this.settings.sources.calendar && result.ok ? result.meeting : null;
   }
@@ -547,6 +562,7 @@ export class SwitchyBridge {
   }
 
   private broadcast(): void {
+    this.trackCallStart();
     this.trackCameraStart();
     const snapshot = this.buildSnapshot();
     const encoded = encodeMessage({ v: 1, type: "snapshot", snapshot });

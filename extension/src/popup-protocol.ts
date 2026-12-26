@@ -17,6 +17,10 @@ export interface PopupState {
   port: number | null;
   tokenRejected: boolean;
   call: PopupCall | null;
+  /** Idle choice for how the next call starts. */
+  preferredStartMuted: boolean;
+  /** True when the daemon reports no active call. */
+  idle: boolean;
 }
 
 export type PopupRequest =
@@ -24,7 +28,8 @@ export type PopupRequest =
   | { type: "popup.toggleMic"; tabId: number }
   | { type: "popup.toggleCamera"; tabId: number }
   | { type: "popup.front"; tabId: number }
-  | { type: "popup.reconnect" };
+  | { type: "popup.reconnect" }
+  | { type: "popup.toggleStartMute" };
 
 export interface PopupResponse {
   ok: boolean;

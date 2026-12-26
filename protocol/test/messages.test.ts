@@ -181,25 +181,4 @@ describe("extension and bridge message protocol", () => {
       ),
     ).toThrow(/native.state payload is invalid/);
   });
-
-  it("accepts calendar events from the Mac app and rejects incomplete ones", () => {
-    const event = {
-      id: "1",
-      title: "Design review",
-      startMs: 1,
-      endMs: 2,
-      allDay: false,
-      cancelled: false,
-      declined: false,
-      calendar: "Work",
-      location: "",
-      notes: "",
-      url: "",
-      conferenceUrl: "",
-    };
-    const message = (state: unknown) => JSON.stringify({ v: 1, type: "calendar.state", state });
-    expect(parseMessage(message({ allowed: true, events: [event] }))).toMatchObject({ type: "calendar.state" });
-    expect(() => parseMessage(message({ allowed: true, events: [{ id: "1" }] }))).toThrow(/calendar.state/);
-    expect(() => parseMessage(message({ events: [] }))).toThrow(/calendar.state/);
-  });
 });
