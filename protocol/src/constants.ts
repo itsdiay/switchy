@@ -8,4 +8,6 @@ export const RUNTIME_FILENAME = "runtime.json";
 export const PLUGIN_UUID = "com.switchy.controls";
 export const MEET_ORIGIN = "https://meet.google.com";
 export const FALLBACK_MEET_URL = "https://meet.google.com/new";
+export const ZOOM_WEB_PATH_PREFIX = "/wc/";
+export const TEAMS_WEB_HOSTS = ["teams.microsoft.com", "teams.live.com"] as const;
 export const APPLE_EPOCH_OFFSET_SECONDS = 978307200;

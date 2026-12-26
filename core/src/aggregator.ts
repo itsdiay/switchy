@@ -1,5 +1,6 @@
 import type {
   AggregatedState,
+  CallApp,
   CallSource,
   HealthState,
   MeetCallState,
@@ -9,7 +10,7 @@ import type {
   Settings,
   SystemMicState,
 } from "@switchy/protocol";
-import { DEFAULT_SETTINGS } from "@switchy/protocol";
+import { DEFAULT_SETTINGS, appLabel, webCallApp } from "@switchy/protocol";
 
 export interface AggregatorInput {
   meet: MeetCallState | null;
@@ -22,19 +23,8 @@ export interface AggregatorInput {
   callStartedAt: number | null;
 }
 
-function appLabel(source: CallSource): string {
-  switch (source) {
-    case "meet":
-      return "Google Meet";
-    case "slack":
-      return "Slack";
-    case "facetime":
-      return "FaceTime";
-    case "system":
-      return "System Mic";
-    default:
-      return "Switchy";
-  }
+function sourceEnabled(settings: Settings, app: CallApp): boolean {
+  return settings.sources[app] !== false;
 }
 
 function previewSnapshot(scene: PreviewScene, base: AggregatorInput): AggregatedState {
@@ -65,109 +55,25 @@ function previewSnapshot(scene: PreviewScene, base: AggregatorInput): Aggregated
         keys: { mic: "system-muted", camera: "idle", smartCall: "join" },
       };
     case "meet-live":
-      return {
-        ...common,
-        status: "in-call",
-        source: "meet",
-        appLabel: "Google Meet",
-        durationMs: 12 * 60_000,
-        startedAt: now - 12 * 60_000,
-        incoming: null,
-        micMuted: false,
-        cameraOff: false,
-        cameraAvailable: true,
-        micMode: "call",
-        smartCall: "leave",
-        keys: { mic: "unmuted", camera: "on", smartCall: "leave" },
-      };
+      return livePreview(common, "meet", now, 12 * 60_000, false, false);
     case "meet-muted":
-      return {
-        ...common,
-        status: "in-call",
-        source: "meet",
-        appLabel: "Google Meet",
-        durationMs: 4 * 60_000,
-        startedAt: now - 4 * 60_000,
-        incoming: null,
-        micMuted: true,
-        cameraOff: true,
-        cameraAvailable: true,
-        micMode: "call",
-        smartCall: "leave",
-        keys: { mic: "muted", camera: "off", smartCall: "leave" },
-      };
+      return livePreview(common, "meet", now, 4 * 60_000, true, true);
     case "incoming-facetime":
-      return {
-        ...common,
-        status: "incoming",
-        source: "facetime",
-        appLabel: "FaceTime",
-        durationMs: null,
-        startedAt: null,
-        incoming: { app: "facetime", label: "FaceTime" },
-        micMuted: base.systemMic.muted,
-        cameraOff: true,
-        cameraAvailable: false,
-        micMode: "system",
-        smartCall: "answer",
-        keys: {
-          mic: base.systemMic.muted ? "system-muted" : "unmuted",
-          camera: "idle",
-          smartCall: "answer",
-        },
-      };
+      return incomingPreview(common, base, "facetime", "FaceTime");
     case "incoming-slack":
-      return {
-        ...common,
-        status: "incoming",
-        source: "slack",
-        appLabel: "Slack",
-        durationMs: null,
-        startedAt: null,
-        incoming: { app: "slack", label: "Slack huddle" },
-        micMuted: base.systemMic.muted,
-        cameraOff: true,
-        cameraAvailable: false,
-        micMode: "system",
-        smartCall: "answer",
-        keys: {
-          mic: base.systemMic.muted ? "system-muted" : "unmuted",
-          camera: "idle",
-          smartCall: "answer",
-        },
-      };
+      return incomingPreview(common, base, "slack", "Slack huddle");
+    case "incoming-zoom":
+      return incomingPreview(common, base, "zoom", "Zoom");
     case "facetime-live":
-      return {
-        ...common,
-        status: "in-call",
-        source: "facetime",
-        appLabel: "FaceTime",
-        durationMs: 90_000,
-        startedAt: now - 90_000,
-        incoming: null,
-        micMuted: false,
-        cameraOff: false,
-        cameraAvailable: true,
-        micMode: "call",
-        smartCall: "leave",
-        keys: { mic: "unmuted", camera: "on", smartCall: "leave" },
-      };
+      return livePreview(common, "facetime", now, 90_000, false, false);
     case "slack-live":
-      return {
-        ...common,
-        status: "in-call",
-        source: "slack",
-        appLabel: "Slack",
-        durationMs: 8 * 60_000,
-        startedAt: now - 8 * 60_000,
-        incoming: null,
-        micMuted: true,
-        cameraOff: false,
-        cameraAvailable: true,
-        micMode: "call",
-        smartCall: "leave",
-        keys: { mic: "muted", camera: "on", smartCall: "leave" },
-      };
+      return livePreview(common, "slack", now, 8 * 60_000, true, false);
+    case "zoom-live":
+      return livePreview(common, "zoom", now, 6 * 60_000, false, false);
+    case "discord-live":
+      return livePreview(common, "discord", now, 5 * 60_000, true, false);
+    case "teams-live":
+      return livePreview(common, "teams", now, 7 * 60_000, false, true);
     case "idle":
     default:
       return {
@@ -188,26 +94,81 @@ function previewSnapshot(scene: PreviewScene, base: AggregatorInput): Aggregated
   }
 }
 
+function livePreview(
+  common: Pick<AggregatedState, "health" | "settings" | "nextMeeting" | "preview" | "updatedAt">,
+  source: CallApp,
+  now: number,
+  durationMs: number,
+  micMuted: boolean,
+  cameraOff: boolean,
+): AggregatedState {
+  return {
+    ...common,
+    status: "in-call",
+    source,
+    appLabel: appLabel(source),
+    durationMs,
+    startedAt: now - durationMs,
+    incoming: null,
+    micMuted,
+    cameraOff,
+    cameraAvailable: true,
+    micMode: "call",
+    smartCall: "leave",
+    keys: {
+      mic: micMuted ? "muted" : "unmuted",
+      camera: cameraOff ? "off" : "on",
+      smartCall: "leave",
+    },
+  };
+}
+
+function incomingPreview(
+  common: Pick<AggregatedState, "health" | "settings" | "nextMeeting" | "preview" | "updatedAt">,
+  base: AggregatorInput,
+  app: "facetime" | "slack" | "zoom",
+  label: string,
+): AggregatedState {
+  return {
+    ...common,
+    status: "incoming",
+    source: app,
+    appLabel: appLabel(app),
+    durationMs: null,
+    startedAt: null,
+    incoming: { app, label },
+    micMuted: base.systemMic.muted,
+    cameraOff: true,
+    cameraAvailable: false,
+    micMode: "system",
+    smartCall: "answer",
+    keys: {
+      mic: base.systemMic.muted ? "system-muted" : "unmuted",
+      camera: "idle",
+      smartCall: "answer",
+    },
+  };
+}
+
 function activeNative(input: AggregatorInput) {
   const native = input.native;
   if (!native?.active) return null;
-  if (native.active.app === "facetime" && !input.settings.sources.facetime) return null;
-  if (native.active.app === "slack" && !input.settings.sources.slack) return null;
+  if (!sourceEnabled(input.settings, native.active.app)) return null;
   return native.active;
 }
 
 function incomingNative(input: AggregatorInput) {
   const native = input.native;
   if (!native?.incoming) return null;
-  if (native.incoming.app === "facetime" && !input.settings.sources.facetime) return null;
-  if (native.incoming.app === "slack" && !input.settings.sources.slack) return null;
+  if (!sourceEnabled(input.settings, native.incoming.app)) return null;
   return native.incoming;
 }
 
-function activeMeet(input: AggregatorInput) {
-  if (!input.settings.sources.meet) return null;
+function activeWeb(input: AggregatorInput) {
   if (!input.meet?.inCall) return null;
-  return input.meet;
+  const app = webCallApp(input.meet);
+  if (!sourceEnabled(input.settings, app)) return null;
+  return { state: input.meet, app };
 }
 
 export function resolveState(input: AggregatorInput): AggregatedState {
@@ -218,7 +179,7 @@ export function resolveState(input: AggregatorInput): AggregatedState {
 
   const incoming = incomingNative(input);
   const nativeActive = activeNative(input);
-  const meet = activeMeet(input);
+  const web = activeWeb(input);
 
   let source: CallSource = "none";
   let micMuted = false;
@@ -236,13 +197,13 @@ export function resolveState(input: AggregatorInput): AggregatedState {
     micMode = "call";
     startedAt = nativeActive.startedAt;
     status = "in-call";
-  } else if (meet) {
-    source = "meet";
-    micMuted = meet.micMuted;
-    cameraOff = meet.cameraOff;
+  } else if (web) {
+    source = web.app;
+    micMuted = web.state.micMuted;
+    cameraOff = web.state.cameraOff;
     cameraAvailable = true;
     micMode = "call";
-    startedAt = input.callStartedAt ?? meet.updatedAt;
+    startedAt = input.callStartedAt ?? web.state.updatedAt;
     status = "in-call";
   } else if (settings.sources.systemMic && input.systemMic.available) {
     source = "system";
@@ -298,4 +259,14 @@ export function nextCallStartedAt(
   if (previous?.status === "in-call" && previous.startedAt) return previous.startedAt;
   if (native?.active?.startedAt) return native.active.startedAt;
   return now;
+}
+
+export function activeCallOwner(
+  meet: MeetCallState | null,
+  native: NativeCallState | null,
+  settings: Settings,
+): "native" | "web" | "system" {
+  if (native?.active && sourceEnabled(settings, native.active.app)) return "native";
+  if (meet?.inCall && sourceEnabled(settings, webCallApp(meet))) return "web";
+  return "system";
 }

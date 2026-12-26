@@ -13,8 +13,11 @@ export const healthy: HealthState = {
 export function baseInput(overrides: Partial<AggregatorInput> = {}): AggregatorInput {
   const settings: Settings = {
     ...DEFAULT_SETTINGS,
-    sources: { ...DEFAULT_SETTINGS.sources },
     ...overrides.settings,
+    sources: {
+      ...DEFAULT_SETTINGS.sources,
+      ...(overrides.settings?.sources ?? {}),
+    },
   };
   return {
     meet: null,
@@ -25,11 +28,11 @@ export function baseInput(overrides: Partial<AggregatorInput> = {}): AggregatorI
       updatedAt: 1,
     },
     systemMic: { muted: false, method: "mute", available: true },
-    settings,
     health: healthy,
     nextMeeting: null,
     now: 1_700_000_000_000,
     callStartedAt: null,
     ...overrides,
+    settings,
   };
 }

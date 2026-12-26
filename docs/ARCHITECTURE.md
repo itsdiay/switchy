@@ -3,7 +3,7 @@
 Switchy is a local-only call control stack. Nothing leaves the Mac.
 
 ```
-Dia Meet extension ─┐
+Dia call extension ─┐
 Stream Deck plugin ─┼─ WebSocket ─ 127.0.0.1:17890 ─ Switchy core daemon
 Menu bar app ───────┘                      │
                                            ├─ Calendar.sqlitedb reader
@@ -14,19 +14,38 @@ Menu bar app ───────┘                      │
 ## Packages
 
 - `protocol/` shared message types, validation, and Stream Deck key mapping
-- `core/` localhost bridge, priority resolver, calendar join, system mic fallback
-- `extension/` Manifest V3 Google Meet observer and command runner
+- `core/` localhost bridge, priority resolver, calendar join, default-call launch, system mic fallback
+- `extension/` Manifest V3 observer for Google Meet, Zoom Web, and Teams Web
 - `streamdeck-plugin/` three Stream Deck+ keys
 - `macos-app/` SwiftUI menu bar companion plus native helpers
 - `assets/icons/` placeholder SVG/PNG art, ready to replace
 
+## Call sources
+
+Browser adapters:
+
+- Google Meet: `meet.google.com`
+- Zoom Web: `*.zoom.us/wc/*` and `app.zoom.us/wc/*`
+- Teams Web: `teams.microsoft.com/*` and `teams.live.com/*`
+
+Desktop Accessibility profiles:
+
+- FaceTime, including iPhone Continuity calls via CallServices / Notification Center
+- Slack huddles
+- Zoom, Discord, Telegram, WhatsApp, Microsoft Teams
+
+Each app has its own enable/disable toggle in Settings.
+
 ## Priority
 
-1. Incoming FaceTime or Slack huddle → Smart Call = Answer
-2. Active FaceTime, Slack huddle, or Google Meet → call mic/camera, Smart Call = Leave
-3. Idle → system mic fallback, camera idle, Smart Call = Join Meeting
+1. Incoming native call → Smart Call = Answer
+2. Active native call → call mic/camera, Smart Call = Leave
+3. Active Meet, Zoom Web, or Teams Web call → call mic/camera, Smart Call = Leave
+4. Idle → system mic fallback, camera idle, Smart Call = Join Meeting
 
-If the Meet extension disconnects, Meet state is cleared and the daemon falls back to native calls or the system mic.
+If the browser extension disconnects, web call state is cleared and the daemon falls back to native calls or the system mic.
+
+When Smart Call is idle and Calendar has no joinable meeting, the daemon launches `settings.defaultCallApp` (Google Meet by default).
 
 ## Security
 

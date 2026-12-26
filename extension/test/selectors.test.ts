@@ -10,3 +10,4 @@ describe("Meet selector fallbacks", () => {
     expect(LEAVE_SELECTORS[0]).toContain("Leave call");
   });
 });
+

@@ -22,8 +22,35 @@ Keep SVG as the source of truth. The plugin loads SVG at runtime through `setIma
 
 ## Menu bar
 
-The SwiftUI popover is intentionally plain: dark background, 340px width, status pill, three controls, health rows, settings. Swap colors in `macos-app/Sources/SwitchyMenuBar/PopoverView.swift` after the visual system is final.
+The SwiftUI popover is intentionally plain: dark background, 340px width, status pill, app badges, three controls, health rows, settings. Swap colors in `macos-app/Sources/SwitchyMenuBar/PopoverView.swift` after the visual system is final.
+
+### App badges
+
+The popover shows a compact badge for every supported call app. An enabled source uses a brighter capsule; a disabled source is dimmed.
+
+| Badge | Setting | Surfaces |
+| --- | --- | --- |
+| Meet | `sources.meet` | Google Meet in Dia |
+| Zoom | `sources.zoom` | Zoom desktop and Zoom Web |
+| Slack | `sources.slack` | Slack huddles |
+| FaceTime | `sources.facetime` | FaceTime and iPhone Continuity calls |
+| Discord | `sources.discord` | Discord desktop |
+| Telegram | `sources.telegram` | Telegram desktop |
+| WhatsApp | `sources.whatsapp` | WhatsApp desktop |
+| Teams | `sources.teams` | Microsoft Teams desktop and Teams Web |
+
+The status pill uses the same app names: Google Meet, Zoom, Slack, FaceTime, Discord, Telegram, WhatsApp, Microsoft Teams.
+
+### Settings
+
+- Per-app enable/disable toggles for Meet, Zoom, Slack, FaceTime, Discord, Telegram, WhatsApp, and Teams
+- System mic fallback and Calendar join toggles
+- **Default call app** picker: Google Meet (default), Zoom, FaceTime, Slack, Discord, Microsoft Teams, WhatsApp, Telegram
+- Calendar lookahead stepper
+- Test Key States preview
+
+When Smart Call is idle and Calendar has no joinable meeting, Switchy launches the selected Default call app.
 
 ## Preview
 
-Enable **Test Key States preview** in the menu bar popover to cycle Stream Deck art without a live call.
+Enable **Test Key States preview** in the menu bar popover to cycle Stream Deck art without a live call. Preview scenes include idle, Meet, FaceTime, Slack, Zoom, Discord, and Teams.

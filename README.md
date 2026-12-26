@@ -1,16 +1,18 @@
 # Switchy
 
-Local macOS call control for Stream Deck+. Switchy watches Google Meet in Dia, Slack huddles, FaceTime, and the system mic, then drives three Stream Deck keys: mute, smart call, and camera.
+Local macOS call control for Stream Deck+. Switchy watches Google Meet, Zoom, Slack huddles, FaceTime, Discord, Telegram, WhatsApp, Microsoft Teams, and the system mic, then drives three Stream Deck keys: mute, smart call, and camera.
 
 This is a code-only local tool. The daemon binds to `127.0.0.1`, makes no external network requests, and does not capture microphone or camera audio.
 
-## What v1 includes
+## What v1.1 includes
 
 - Local core daemon and WebSocket bridge on `127.0.0.1:17890`
-- SwiftUI menu bar companion with a 340px dark popover
-- Unpacked Manifest V3 extension for Google Meet in Dia
+- SwiftUI menu bar companion with a 340px dark popover, per-app badges, and source toggles
+- Unpacked Manifest V3 extension for Google Meet, Zoom Web (`*.zoom.us/wc/*`, `app.zoom.us/wc/*`), and Teams Web (`teams.microsoft.com/*`, `teams.live.com/*`) in Dia
+- macOS Accessibility control for FaceTime (including iPhone Continuity calls), Slack, Zoom, Discord, Telegram, WhatsApp, and Microsoft Teams
 - Stream Deck+ plugin with Mute Mic, Smart Call, and Camera
-- Calendar join from the macOS Calendar database, with a Meet fallback
+- Calendar join from the macOS Calendar database
+- Configurable **Default Call App** used when Smart Call is idle and no meeting link is found
 - Placeholder 144×144 SVG/PNG icons that can be swapped when final art is ready
 
 ## Requirements
@@ -19,7 +21,7 @@ This is a code-only local tool. The daemon binds to `127.0.0.1`, makes no extern
 - Node.js 24+
 - Stream Deck 7.1+
 - Dia with unpacked extension support
-- Accessibility permission for FaceTime and Slack
+- Accessibility permission for the supported desktop call apps and Notification Center
 - Full Disk Access for Calendar join
 
 ## Build and test
@@ -31,7 +33,7 @@ npm test
 npm run build
 ```
 
-`npm test` covers the state aggregator, calendar link extraction, calendar selection, and the extension/bridge message protocol.
+`npm test` covers the state aggregator, calendar link extraction, calendar selection, extension host/adapter matching, default-call fallback, and the extension/bridge message protocol.
 
 ## Install on a Mac
 
@@ -45,6 +47,7 @@ Then:
 2. Grant Full Disk Access so the daemon can read Calendar
 3. In Dia, load unpacked `extension/`
 4. Restart Stream Deck if needed and add the three Switchy keys
+5. In the menu bar Settings, enable the call apps you use and pick a Default Call App
 
 Manual pieces:
 
@@ -56,29 +59,20 @@ npm start
 ~/Library/Application Support/com.elgato.StreamDeck/Plugins/com.switchy.controls.sdPlugin
 ```
 
-## Repo layout
-
-```
-protocol/              shared types and message validation
-core/                  localhost daemon, aggregator, calendar, mic fallback
-extension/             Dia / Chrome MV3 Meet bridge
-streamdeck-plugin/     Elgato plugin
-macos-app/             menu bar app, AX watcher, CoreAudio helper
-assets/icons/          placeholder SVG/PNG art
-scripts/               build, icon generation, macOS install
-```
-
 ## Call behavior
 
-- Incoming FaceTime or Slack huddle wins the Smart Call key and shows Answer
+- Incoming FaceTime, Slack, Zoom, Discord, Telegram, WhatsApp, or Teams calls win the Smart Call key and show Answer
+- FaceTime handling also covers iPhone Continuity calls that arrive through macOS CallServices and Notification Center banners
 - An active call overrides the system mic fallback
-- If the Meet extension disconnects, Switchy drops Meet state and falls back cleanly
+- Native desktop calls take priority over a browser call in Meet, Zoom Web, or Teams Web
+- If the browser extension disconnects, Switchy drops web call state and falls back cleanly
+- Each supported app can be enabled or disabled in the menu bar Settings
 - Join Meeting reads Calendar for events active now or starting within the lookahead window, skips all-day / holiday / cancelled / declined events, and opens Meet, Zoom, Slack, Teams, Webex, Whereby, Jitsi, or FaceTime links
-- If nothing joinable is scheduled, Join opens `https://meet.google.com/new` in Dia
+- If nothing joinable is scheduled, Smart Call launches a new call in the configured Default Call App (Google Meet by default)
 
 ## Design swap
 
-Placeholder icons live in `assets/icons/`. See `docs/DESIGN-HANDOFF.md` for the filenames to replace. The menu bar layout is intentionally simple so final visual styling can land without changing the daemon protocol.
+Placeholder icons live in `assets/icons/`. See `docs/DESIGN-HANDOFF.md` for the filenames to replace, the app badges, and the Settings controls. The menu bar layout is intentionally simple so final visual styling can land without changing the daemon protocol.
 
 ## Privacy
 

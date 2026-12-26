@@ -4,16 +4,20 @@ struct PopoverView: View {
     @ObservedObject var client: BridgeClient
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            header
-            statusPill
-            controls
-            healthRow
-            Divider().overlay(Color.white.opacity(0.08))
-            settings
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                header
+                statusPill
+                appBadges
+                controls
+                healthRow
+                Divider().overlay(Color.white.opacity(0.08))
+                settings
+            }
+            .padding(16)
         }
-        .padding(16)
         .frame(width: 340)
+        .frame(maxHeight: 560)
         .background(Color(red: 0.11, green: 0.11, blue: 0.12))
         .preferredColorScheme(.dark)
     }
@@ -50,6 +54,32 @@ struct PopoverView: View {
             .background(pillColor.opacity(0.18))
             .foregroundStyle(pillColor)
             .clipShape(Capsule())
+    }
+
+    private var appBadges: some View {
+        let sources = snapshot?.settings.sources ?? .allEnabled
+        let badges: [(String, Bool)] = [
+            ("Meet", sources.meet),
+            ("Zoom", sources.zoom),
+            ("Slack", sources.slack),
+            ("FaceTime", sources.facetime),
+            ("Discord", sources.discord),
+            ("Telegram", sources.telegram),
+            ("WhatsApp", sources.whatsapp),
+            ("Teams", sources.teams),
+        ]
+        return LazyVGrid(columns: [GridItem(.adaptive(minimum: 70), spacing: 6)], alignment: .leading, spacing: 6) {
+            ForEach(badges, id: \.0) { name, enabled in
+                Text(name)
+                    .font(.system(size: 10, weight: .semibold))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .frame(maxWidth: .infinity)
+                    .background(enabled ? Color.white.opacity(0.12) : Color.white.opacity(0.04))
+                    .foregroundStyle(enabled ? Color.white : Color.gray)
+                    .clipShape(Capsule())
+            }
+        }
     }
 
     private var pillColor: Color {
@@ -182,10 +212,20 @@ struct PopoverView: View {
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(.secondary)
             Toggle("Google Meet", isOn: sourceBinding(\.meet))
+            Toggle("Zoom", isOn: sourceBinding(\.zoom))
             Toggle("Slack Huddles", isOn: sourceBinding(\.slack))
             Toggle("FaceTime", isOn: sourceBinding(\.facetime))
+            Toggle("Discord", isOn: sourceBinding(\.discord))
+            Toggle("Telegram", isOn: sourceBinding(\.telegram))
+            Toggle("WhatsApp", isOn: sourceBinding(\.whatsapp))
+            Toggle("Microsoft Teams", isOn: sourceBinding(\.teams))
             Toggle("System mic fallback", isOn: sourceBinding(\.systemMic))
             Toggle("Calendar join", isOn: sourceBinding(\.calendar))
+            Picker("Default call app", selection: defaultCallAppBinding) {
+                ForEach(DefaultCallApp.allCases) { app in
+                    Text(app.title).tag(app.rawValue)
+                }
+            }
             Stepper(
                 "Lookahead \(snapshot?.settings.calendarLookaheadMinutes ?? 15) min",
                 value: lookaheadBinding,
@@ -213,17 +253,31 @@ struct PopoverView: View {
         Binding(
             get: { snapshot?.settings.sources[keyPath: keyPath] ?? true },
             set: { value in
-                var sources = snapshot?.settings.sources ?? SourceToggles(meet: true, slack: true, facetime: true, systemMic: true, calendar: true)
+                var sources = snapshot?.settings.sources ?? .allEnabled
                 sources[keyPath: keyPath] = value
                 client.send(command: "updateSettings", settings: [
                     "sources": [
                         "meet": sources.meet,
                         "slack": sources.slack,
                         "facetime": sources.facetime,
+                        "zoom": sources.zoom,
+                        "discord": sources.discord,
+                        "telegram": sources.telegram,
+                        "whatsapp": sources.whatsapp,
+                        "teams": sources.teams,
                         "systemMic": sources.systemMic,
                         "calendar": sources.calendar,
                     ]
                 ])
+            }
+        )
+    }
+
+    private var defaultCallAppBinding: Binding<String> {
+        Binding(
+            get: { snapshot?.settings.defaultCallApp ?? "meet" },
+            set: { value in
+                client.send(command: "updateSettings", settings: ["defaultCallApp": value])
             }
         )
     }

@@ -78,4 +78,107 @@ describe("extension and bridge message protocol", () => {
       parseMessage(JSON.stringify({ v: PROTOCOL_VERSION, type: "command", command: "explode" })),
     ).toThrow(/command is invalid/);
   });
+
+  it("accepts Zoom Web and Teams Web state payloads", () => {
+    const zoom = parseMessage(
+      JSON.stringify({
+        v: PROTOCOL_VERSION,
+        type: "meet.state",
+        state: {
+          app: "zoom",
+          tabId: 3,
+          url: "https://app.zoom.us/wc/123/join",
+          title: "Zoom",
+          inCall: true,
+          micMuted: false,
+          cameraOff: true,
+          updatedAt: 1_700_000_000_000,
+        },
+      }),
+    );
+    expect(zoom.type).toBe("meet.state");
+    if (zoom.type !== "meet.state" || zoom.state === null) throw new Error("expected zoom state");
+    expect(zoom.state.app).toBe("zoom");
+
+    const teams = parseMessage(
+      JSON.stringify({
+        v: PROTOCOL_VERSION,
+        type: "web.state",
+        state: {
+          app: "teams",
+          tabId: 4,
+          url: "https://teams.live.com/v2/",
+          title: "Teams",
+          inCall: true,
+          micMuted: true,
+          cameraOff: false,
+          updatedAt: 1_700_000_000_001,
+        },
+      }),
+    );
+    expect(teams.type).toBe("meet.state");
+    if (teams.type !== "meet.state" || teams.state === null) throw new Error("expected teams state");
+    expect(teams.state.app).toBe("teams");
+  });
+
+  it("accepts native state for the new desktop call apps", () => {
+    const parsed = parseMessage(
+      JSON.stringify({
+        v: PROTOCOL_VERSION,
+        type: "native.state",
+        state: {
+          accessibilityTrusted: true,
+          incoming: { app: "whatsapp", label: "WhatsApp" },
+          active: {
+            app: "telegram",
+            micMuted: false,
+            cameraOff: true,
+            startedAt: 1_700_000_000_000,
+            label: "Telegram",
+          },
+          updatedAt: 1_700_000_000_002,
+        },
+      }),
+    );
+    expect(parsed.type).toBe("native.state");
+    if (parsed.type !== "native.state") return;
+    expect(parsed.state.incoming?.app).toBe("whatsapp");
+    expect(parsed.state.active?.app).toBe("telegram");
+  });
+
+  it("rejects unknown browser and native app names", () => {
+    expect(() =>
+      parseMessage(
+        JSON.stringify({
+          v: PROTOCOL_VERSION,
+          type: "meet.state",
+          state: {
+            app: "discord",
+            tabId: 1,
+            url: "https://discord.com",
+            title: "Discord",
+            inCall: true,
+            micMuted: false,
+            cameraOff: false,
+            updatedAt: 1,
+          },
+        }),
+      ),
+    ).toThrow(/meet.state payload is invalid/);
+
+    expect(() =>
+      parseMessage(
+        JSON.stringify({
+          v: PROTOCOL_VERSION,
+          type: "native.state",
+          state: {
+            accessibilityTrusted: true,
+            incoming: { app: "meet", label: "Meet" },
+            active: null,
+            updatedAt: 1,
+          },
+        }),
+      ),
+    ).toThrow(/native.state payload is invalid/);
+  });
 });

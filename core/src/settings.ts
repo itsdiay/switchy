@@ -1,5 +1,11 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { DEFAULT_SETTINGS, PREVIEW_SCENES, type PreviewScene, type Settings } from "@switchy/protocol";
+import {
+  DEFAULT_SETTINGS,
+  PREVIEW_SCENES,
+  isDefaultCallApp,
+  type PreviewScene,
+  type Settings,
+} from "@switchy/protocol";
 import { appSupportDir, settingsPath } from "./paths";
 
 function clampLookahead(value: unknown): number {
@@ -23,6 +29,11 @@ export function normalizeSettings(input: Partial<Settings> | null | undefined): 
       meet: asBoolean(sources.meet, DEFAULT_SETTINGS.sources.meet),
       slack: asBoolean(sources.slack, DEFAULT_SETTINGS.sources.slack),
       facetime: asBoolean(sources.facetime, DEFAULT_SETTINGS.sources.facetime),
+      zoom: asBoolean(sources.zoom, DEFAULT_SETTINGS.sources.zoom),
+      discord: asBoolean(sources.discord, DEFAULT_SETTINGS.sources.discord),
+      telegram: asBoolean(sources.telegram, DEFAULT_SETTINGS.sources.telegram),
+      whatsapp: asBoolean(sources.whatsapp, DEFAULT_SETTINGS.sources.whatsapp),
+      teams: asBoolean(sources.teams, DEFAULT_SETTINGS.sources.teams),
       systemMic: asBoolean(sources.systemMic, DEFAULT_SETTINGS.sources.systemMic),
       calendar: asBoolean(sources.calendar, DEFAULT_SETTINGS.sources.calendar),
     },
@@ -31,6 +42,9 @@ export function normalizeSettings(input: Partial<Settings> | null | undefined): 
       typeof input?.browserApp === "string" && input.browserApp.trim()
         ? input.browserApp.trim()
         : DEFAULT_SETTINGS.browserApp,
+    defaultCallApp: isDefaultCallApp(input?.defaultCallApp)
+      ? input.defaultCallApp
+      : DEFAULT_SETTINGS.defaultCallApp,
     previewKeyStates: asBoolean(input?.previewKeyStates, DEFAULT_SETTINGS.previewKeyStates),
     previewScene,
   };

@@ -13,8 +13,9 @@ import {
   type ProtocolMessage,
   type Settings,
   type SystemMicState,
+  webCallApp,
 } from "@switchy/protocol";
-import { nextCallStartedAt, resolveState } from "./aggregator";
+import { activeCallOwner, nextCallStartedAt, resolveState } from "./aggregator";
 import { joinMeeting } from "./calendar/join";
 import { readNextMeeting } from "./calendar/reader";
 import type { MicController } from "./mic/controller";
@@ -304,12 +305,12 @@ export class SwitchyBridge {
   }
 
   private async toggleMic(): Promise<void> {
-    const snapshot = this.buildSnapshot();
-    if (snapshot.micMode === "call" && snapshot.source === "meet") {
-      this.sendToRole("extension", { v: 1, type: "meet.command", command: "toggleMic" });
+    const owner = activeCallOwner(this.meet, this.native, this.settings);
+    if (owner === "web") {
+      this.sendWebCommand("toggleMic");
       return;
     }
-    if (snapshot.micMode === "call" && (snapshot.source === "slack" || snapshot.source === "facetime")) {
+    if (owner === "native") {
       this.watcher.send("toggleMic");
       this.sendToRole("watcher", { v: 1, type: "native.command", command: "toggleMic" });
       return;
@@ -323,14 +324,24 @@ export class SwitchyBridge {
   private toggleCamera(): void {
     const snapshot = this.buildSnapshot();
     if (!snapshot.cameraAvailable) return;
-    if (snapshot.source === "meet") {
-      this.sendToRole("extension", { v: 1, type: "meet.command", command: "toggleCamera" });
+    const owner = activeCallOwner(this.meet, this.native, this.settings);
+    if (owner === "web") {
+      this.sendWebCommand("toggleCamera");
       return;
     }
-    if (snapshot.source === "slack" || snapshot.source === "facetime") {
+    if (owner === "native") {
       this.watcher.send("toggleCamera");
       this.sendToRole("watcher", { v: 1, type: "native.command", command: "toggleCamera" });
     }
+  }
+
+  private sendWebCommand(command: "toggleMic" | "toggleCamera" | "leaveCall"): void {
+    this.sendToRole("extension", {
+      v: 1,
+      type: "meet.command",
+      command,
+      app: webCallApp(this.meet),
+    });
   }
 
   private async smartCall(): Promise<void> {
@@ -352,11 +363,12 @@ export class SwitchyBridge {
   }
 
   private leaveCall(): void {
-    const snapshot = this.buildSnapshot();
-    if (snapshot.source === "meet" || this.meet?.inCall) {
-      this.sendToRole("extension", { v: 1, type: "meet.command", command: "leaveCall" });
+    const owner = activeCallOwner(this.meet, this.native, this.settings);
+    if (owner === "web") {
+      this.sendWebCommand("leaveCall");
+      return;
     }
-    if (snapshot.source === "slack" || snapshot.source === "facetime" || this.native?.active) {
+    if (owner === "native") {
       this.watcher.send("leaveCall");
       this.sendToRole("watcher", { v: 1, type: "native.command", command: "leaveCall" });
     }

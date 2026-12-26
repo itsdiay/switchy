@@ -115,6 +115,175 @@ describe("state aggregator / priority resolver", () => {
     expect(snapshot.keys.smartCall).toBe("leave");
   });
 
+  it("lets incoming Zoom, Discord, Telegram, WhatsApp, and Teams take Smart Call priority", () => {
+    for (const app of ["zoom", "discord", "telegram", "whatsapp", "teams"] as const) {
+      const snapshot = resolveState(
+        baseInput({
+          meet: {
+            app: "meet",
+            tabId: 1,
+            url: "https://meet.google.com/abc-defg-hij",
+            title: "Meet",
+            inCall: true,
+            micMuted: false,
+            cameraOff: false,
+            updatedAt: 10,
+          },
+          native: {
+            accessibilityTrusted: true,
+            incoming: { app, label: app },
+            active: null,
+            updatedAt: 11,
+          },
+        }),
+      );
+      expect(snapshot.status).toBe("incoming");
+      expect(snapshot.keys.smartCall).toBe("answer");
+      expect(snapshot.source).toBe(app);
+      expect(snapshot.micMode).toBe("call");
+    }
+  });
+
+  it("ignores an incoming call when that app source is disabled", () => {
+    const snapshot = resolveState(
+      baseInput({
+        settings: {
+          ...baseInput().settings,
+          sources: { ...baseInput().settings.sources, discord: false },
+        },
+        native: {
+          accessibilityTrusted: true,
+          incoming: { app: "discord", label: "Discord" },
+          active: null,
+          updatedAt: 11,
+        },
+      }),
+    );
+    expect(snapshot.status).toBe("idle");
+    expect(snapshot.keys.smartCall).toBe("join");
+    expect(snapshot.source).toBe("system");
+  });
+
+  it("lets an active Discord call override the system mic fallback", () => {
+    const snapshot = resolveState(
+      baseInput({
+        systemMic: { muted: true, method: "mute", available: true },
+        native: {
+          accessibilityTrusted: true,
+          incoming: null,
+          active: {
+            app: "discord",
+            micMuted: true,
+            cameraOff: false,
+            startedAt: 1_700_000_000_000 - 8_000,
+            label: "Discord",
+          },
+          updatedAt: 21,
+        },
+      }),
+    );
+    expect(snapshot.status).toBe("in-call");
+    expect(snapshot.source).toBe("discord");
+    expect(snapshot.appLabel).toBe("Discord");
+    expect(snapshot.keys.mic).toBe("muted");
+    expect(snapshot.keys.smartCall).toBe("leave");
+  });
+
+  it("treats an in-call Zoom Web or Teams Web tab as the active browser call", () => {
+    const zoom = resolveState(
+      baseInput({
+        meet: {
+          app: "zoom",
+          tabId: 9,
+          url: "https://app.zoom.us/wc/123/join",
+          title: "Zoom",
+          inCall: true,
+          micMuted: false,
+          cameraOff: true,
+          updatedAt: 30,
+        },
+        callStartedAt: 1_700_000_000_000 - 12_000,
+      }),
+    );
+    expect(zoom.source).toBe("zoom");
+    expect(zoom.appLabel).toBe("Zoom");
+    expect(zoom.keys.camera).toBe("off");
+    expect(zoom.keys.smartCall).toBe("leave");
+
+    const teams = resolveState(
+      baseInput({
+        meet: {
+          app: "teams",
+          tabId: 4,
+          url: "https://teams.microsoft.com/v2/",
+          title: "Teams",
+          inCall: true,
+          micMuted: true,
+          cameraOff: false,
+          updatedAt: 31,
+        },
+      }),
+    );
+    expect(teams.source).toBe("teams");
+    expect(teams.appLabel).toBe("Microsoft Teams");
+    expect(teams.keys.mic).toBe("muted");
+  });
+
+  it("ignores Zoom Web when the Zoom source toggle is off", () => {
+    const snapshot = resolveState(
+      baseInput({
+        settings: {
+          ...baseInput().settings,
+          sources: { ...baseInput().settings.sources, zoom: false },
+        },
+        meet: {
+          app: "zoom",
+          tabId: 9,
+          url: "https://company.zoom.us/wc/join/123",
+          title: "Zoom",
+          inCall: true,
+          micMuted: false,
+          cameraOff: false,
+          updatedAt: 30,
+        },
+      }),
+    );
+    expect(snapshot.status).toBe("idle");
+    expect(snapshot.source).toBe("system");
+  });
+
+  it("prefers an active native Teams call over Teams Web", () => {
+    const snapshot = resolveState(
+      baseInput({
+        meet: {
+          app: "teams",
+          tabId: 4,
+          url: "https://teams.live.com/v2/",
+          title: "Teams",
+          inCall: true,
+          micMuted: false,
+          cameraOff: false,
+          updatedAt: 20,
+        },
+        native: {
+          accessibilityTrusted: true,
+          incoming: null,
+          active: {
+            app: "teams",
+            micMuted: true,
+            cameraOff: true,
+            startedAt: 1_700_000_000_000 - 3_000,
+            label: "Microsoft Teams",
+          },
+          updatedAt: 21,
+        },
+      }),
+    );
+    expect(snapshot.source).toBe("teams");
+    expect(snapshot.keys.mic).toBe("muted");
+    expect(snapshot.keys.camera).toBe("off");
+  });
+
   it("falls back cleanly when the Meet extension disconnects", () => {
     const snapshot = resolveState(
       baseInput({

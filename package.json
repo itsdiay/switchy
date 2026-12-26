@@ -1,8 +1,8 @@
 {
   "name": "switchy",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
-  "description": "Local macOS call-control daemon, menu bar companion, Dia Meet extension, and Stream Deck+ plugin.",
+  "description": "Local macOS call-control daemon, menu bar companion, Dia call extension, and Stream Deck+ plugin.",
   "license": "MIT",
   "engines": {
     "node": ">=24"

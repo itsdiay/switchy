@@ -4,7 +4,30 @@ import type { MeetingProvider } from "@switchy/protocol";
 export interface OpenUrlOptions {
   browserApp: string;
   provider: MeetingProvider | string;
+  macApps?: string[];
 }
+
+const NATIVE_PROVIDERS = new Set([
+  "facetime",
+  "slack",
+  "zoom",
+  "discord",
+  "teams",
+  "whatsapp",
+  "telegram",
+]);
+
+const NATIVE_SCHEMES = [
+  "facetime",
+  "facetime-audio:",
+  "slack:",
+  "zoommtg:",
+  "zoomus:",
+  "discord:",
+  "msteams:",
+  "whatsapp:",
+  "tg:",
+];
 
 function run(command: string, args: string[]): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -26,18 +49,22 @@ async function tryOpen(command: string, args: string[]): Promise<boolean> {
   }
 }
 
+function isNativeLaunch(url: string, provider: string): boolean {
+  if (NATIVE_PROVIDERS.has(provider)) return true;
+  return NATIVE_SCHEMES.some((scheme) => url.startsWith(scheme));
+}
+
 export async function openUrl(url: string, options: OpenUrlOptions): Promise<void> {
   if (process.platform !== "darwin") {
     return;
   }
 
-  if (options.provider === "facetime" || url.startsWith("facetime")) {
+  if (isNativeLaunch(url, String(options.provider))) {
     if (await tryOpen("open", [url])) return;
-  }
-
-  if (options.provider === "slack" || url.startsWith("slack:")) {
-    if (await tryOpen("open", ["-a", "Slack", url])) return;
-    if (await tryOpen("open", [url])) return;
+    for (const app of options.macApps ?? []) {
+      if (await tryOpen("open", ["-a", app])) return;
+    }
+    if (options.provider === "slack" && (await tryOpen("open", ["-a", "Slack", url]))) return;
   }
 
   const browsers = [options.browserApp, "Dia", "Dia Browser"].filter(

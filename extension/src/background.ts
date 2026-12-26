@@ -6,7 +6,10 @@ import {
   meetStateMessage,
   parseMessage,
   type MeetCallState,
+  type WebCallApp,
+  webCallApp,
 } from "@switchy/protocol";
+import { matchWebAdapter, WEB_TAB_PATTERNS, webAppTitle } from "./hosts";
 
 const BRIDGE_HTTP = `http://${DEFAULT_HOST}:${DEFAULT_PORT}`;
 const RECONNECT_ALARM = "switchy-reconnect";
@@ -16,6 +19,15 @@ let token: string | null = null;
 let connecting = false;
 let lastState: MeetCallState | null = null;
 
+interface TabDomState {
+  app?: WebCallApp;
+  inCall: boolean;
+  micMuted: boolean;
+  cameraOff: boolean;
+  title: string;
+  url: string;
+}
+
 async function fetchSession(): Promise<{ token: string; port: number }> {
   const response = await fetch(`${BRIDGE_HTTP}/v1/local-session`);
   if (!response.ok) {
@@ -24,18 +36,14 @@ async function fetchSession(): Promise<{ token: string; port: number }> {
   return (await response.json()) as { token: string; port: number };
 }
 
-async function findMeetTab(): Promise<chrome.tabs.Tab | null> {
-  const tabs = await chrome.tabs.query({ url: "https://meet.google.com/*" });
-  if (tabs.length === 0) return null;
-  const active = tabs.find((tab) => tab.active) ?? tabs[0];
-  return active ?? null;
+async function matchingTabs(): Promise<chrome.tabs.Tab[]> {
+  const tabs = await chrome.tabs.query({ url: [...WEB_TAB_PATTERNS] });
+  return tabs.filter((tab) => matchWebAdapter(tab.url) !== null);
 }
 
-async function sendToMeetTab(message: unknown): Promise<unknown> {
-  const tab = await findMeetTab();
-  if (!tab?.id) return null;
+async function sendToTab(tabId: number, message: unknown): Promise<unknown> {
   try {
-    return await chrome.tabs.sendMessage(tab.id, message);
+    return await chrome.tabs.sendMessage(tabId, message);
   } catch {
     return null;
   }
@@ -48,28 +56,53 @@ function publishState(state: MeetCallState | null): void {
   }
 }
 
-async function refreshFromTab(): Promise<void> {
-  const tab = await findMeetTab();
-  if (!tab?.id) {
-    publishState(null);
-    return;
-  }
-  const state = (await sendToMeetTab({ type: "meet.query" })) as
-    | { inCall: boolean; micMuted: boolean; cameraOff: boolean; title: string; url: string }
-    | null;
-  if (!state) {
-    publishState(null);
-    return;
-  }
-  publishState({
+function toCallState(tab: chrome.tabs.Tab, state: TabDomState): MeetCallState | null {
+  if (!tab.id) return null;
+  const app = state.app ?? matchWebAdapter(state.url || tab.url) ?? "meet";
+  return {
+    app,
     tabId: tab.id,
     url: state.url || tab.url || "",
-    title: state.title || tab.title || "Google Meet",
+    title: state.title || tab.title || webAppTitle(app),
     inCall: Boolean(state.inCall),
     micMuted: Boolean(state.micMuted),
     cameraOff: Boolean(state.cameraOff),
     updatedAt: Date.now(),
+  };
+}
+
+function pickBestState(states: MeetCallState[]): MeetCallState | null {
+  if (states.length === 0) return null;
+  const inCall = states.filter((state) => state.inCall);
+  const pool = inCall.length > 0 ? inCall : states;
+  return pool.sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? null;
+}
+
+async function refreshFromTabs(): Promise<void> {
+  const tabs = await matchingTabs();
+  const states: MeetCallState[] = [];
+  for (const tab of tabs) {
+    if (!tab.id) continue;
+    const state = (await sendToTab(tab.id, { type: "meet.query" })) as TabDomState | null;
+    if (!state) continue;
+    const callState = toCallState(tab, state);
+    if (callState) states.push(callState);
+  }
+  publishState(pickBestState(states));
+}
+
+async function tabForCommand(app?: WebCallApp): Promise<chrome.tabs.Tab | null> {
+  const wanted = app ?? (lastState ? webCallApp(lastState) : undefined);
+  const tabs = await matchingTabs();
+  const ranked = tabs.filter((tab) => {
+    const adapter = matchWebAdapter(tab.url);
+    return wanted ? adapter === wanted : adapter !== null;
   });
+  if (lastState?.tabId) {
+    const current = ranked.find((tab) => tab.id === lastState?.tabId);
+    if (current) return current;
+  }
+  return ranked.find((tab) => tab.active) ?? ranked[0] ?? null;
 }
 
 async function connect(): Promise<void> {
@@ -84,14 +117,17 @@ async function connect(): Promise<void> {
       if (!token) return;
       ws.send(encodeMessage(helloMessage("extension", token, "meet-extension")));
       if (lastState) ws.send(encodeMessage(meetStateMessage(lastState)));
-      void refreshFromTab();
+      void refreshFromTabs();
     });
     ws.addEventListener("message", (event) => {
       try {
         const message = parseMessage(String(event.data));
         if (message.type === "meet.command") {
-          void sendToMeetTab({ type: "meet.command", command: message.command }).then(() => {
-            setTimeout(() => void refreshFromTab(), 200);
+          void tabForCommand(message.app).then((tab) => {
+            if (!tab?.id) return;
+            return sendToTab(tab.id, { type: "meet.command", command: message.command }).then(() => {
+              setTimeout(() => void refreshFromTabs(), 200);
+            });
           });
         }
       } catch {
@@ -123,37 +159,22 @@ chrome.runtime.onStartup.addListener(() => {
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === RECONNECT_ALARM) {
     void connect();
-    void refreshFromTab();
+    void refreshFromTabs();
   }
 });
 
 chrome.runtime.onMessage.addListener((message, sender) => {
   if (message?.type !== "meet.dom" || !sender.tab?.id) return;
-  const state = message.state as {
-    inCall: boolean;
-    micMuted: boolean;
-    cameraOff: boolean;
-    title: string;
-    url: string;
-  };
-  publishState({
-    tabId: sender.tab.id,
-    url: state.url,
-    title: state.title,
-    inCall: state.inCall,
-    micMuted: state.micMuted,
-    cameraOff: state.cameraOff,
-    updatedAt: Date.now(),
-  });
+  void refreshFromTabs();
 });
 
 chrome.tabs.onRemoved.addListener(() => {
-  void refreshFromTab();
+  void refreshFromTabs();
 });
 
 chrome.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
-  if (tab.url?.startsWith("https://meet.google.com/") && changeInfo.status === "complete") {
-    void refreshFromTab();
+  if (matchWebAdapter(tab.url) && (changeInfo.status === "complete" || changeInfo.url)) {
+    void refreshFromTabs();
   }
 });
 

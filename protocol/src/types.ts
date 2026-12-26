@@ -1,8 +1,44 @@
 export type ClientRole = "extension" | "plugin" | "menubar" | "watcher" | "cli";
 
-export type CallApp = "meet" | "slack" | "facetime";
+export const WEB_CALL_APPS = ["meet", "zoom", "teams"] as const;
+export type WebCallApp = (typeof WEB_CALL_APPS)[number];
+
+export const NATIVE_CALL_APPS = [
+  "slack",
+  "facetime",
+  "zoom",
+  "discord",
+  "telegram",
+  "whatsapp",
+  "teams",
+] as const;
+export type NativeCallApp = (typeof NATIVE_CALL_APPS)[number];
+
+export const CALL_APPS = [
+  "meet",
+  "slack",
+  "facetime",
+  "zoom",
+  "discord",
+  "telegram",
+  "whatsapp",
+  "teams",
+] as const;
+export type CallApp = (typeof CALL_APPS)[number];
 export type CallSource = CallApp | "system" | "none";
 export type SessionStatus = "idle" | "incoming" | "in-call";
+
+export const DEFAULT_CALL_APPS = [
+  "meet",
+  "zoom",
+  "facetime",
+  "slack",
+  "discord",
+  "teams",
+  "whatsapp",
+  "telegram",
+] as const;
+export type DefaultCallApp = (typeof DEFAULT_CALL_APPS)[number];
 
 export type MicKeyState = "unmuted" | "muted" | "system-muted";
 export type CameraKeyState = "on" | "off" | "idle";
@@ -39,10 +75,15 @@ export type PreviewScene =
   | "meet-muted"
   | "incoming-facetime"
   | "incoming-slack"
+  | "incoming-zoom"
   | "facetime-live"
-  | "slack-live";
+  | "slack-live"
+  | "zoom-live"
+  | "discord-live"
+  | "teams-live";
 
 export interface MeetCallState {
+  app?: WebCallApp;
   tabId: number;
   url: string;
   title: string;
@@ -52,13 +93,15 @@ export interface MeetCallState {
   updatedAt: number;
 }
 
+export type WebCallState = MeetCallState;
+
 export interface NativeIncoming {
-  app: "slack" | "facetime";
+  app: NativeCallApp;
   label: string;
 }
 
 export interface NativeActiveCall {
-  app: "slack" | "facetime";
+  app: NativeCallApp;
   micMuted: boolean;
   cameraOff: boolean;
   startedAt: number;
@@ -92,6 +135,11 @@ export interface SourceToggles {
   meet: boolean;
   slack: boolean;
   facetime: boolean;
+  zoom: boolean;
+  discord: boolean;
+  telegram: boolean;
+  whatsapp: boolean;
+  teams: boolean;
   systemMic: boolean;
   calendar: boolean;
 }
@@ -100,6 +148,7 @@ export interface Settings {
   sources: SourceToggles;
   calendarLookaheadMinutes: number;
   browserApp: string;
+  defaultCallApp: DefaultCallApp;
   previewKeyStates: boolean;
   previewScene: PreviewScene;
 }
@@ -142,11 +191,17 @@ export const DEFAULT_SETTINGS: Settings = {
     meet: true,
     slack: true,
     facetime: true,
+    zoom: true,
+    discord: true,
+    telegram: true,
+    whatsapp: true,
+    teams: true,
     systemMic: true,
     calendar: true,
   },
   calendarLookaheadMinutes: 15,
   browserApp: "Dia",
+  defaultCallApp: "meet",
   previewKeyStates: false,
   previewScene: "idle",
 };
@@ -158,6 +213,47 @@ export const PREVIEW_SCENES: PreviewScene[] = [
   "meet-muted",
   "incoming-facetime",
   "incoming-slack",
+  "incoming-zoom",
   "facetime-live",
   "slack-live",
+  "zoom-live",
+  "discord-live",
+  "teams-live",
 ];
+
+export const APP_LABELS: Record<CallApp | "system" | "none", string> = {
+  meet: "Google Meet",
+  slack: "Slack",
+  facetime: "FaceTime",
+  zoom: "Zoom",
+  discord: "Discord",
+  telegram: "Telegram",
+  whatsapp: "WhatsApp",
+  teams: "Microsoft Teams",
+  system: "System Mic",
+  none: "Switchy",
+};
+
+export function isWebCallApp(value: unknown): value is WebCallApp {
+  return typeof value === "string" && (WEB_CALL_APPS as readonly string[]).includes(value);
+}
+
+export function isNativeCallApp(value: unknown): value is NativeCallApp {
+  return typeof value === "string" && (NATIVE_CALL_APPS as readonly string[]).includes(value);
+}
+
+export function isCallApp(value: unknown): value is CallApp {
+  return typeof value === "string" && (CALL_APPS as readonly string[]).includes(value);
+}
+
+export function isDefaultCallApp(value: unknown): value is DefaultCallApp {
+  return typeof value === "string" && (DEFAULT_CALL_APPS as readonly string[]).includes(value);
+}
+
+export function webCallApp(state: MeetCallState | null | undefined): WebCallApp {
+  return state?.app && isWebCallApp(state.app) ? state.app : "meet";
+}
+
+export function appLabel(source: CallSource): string {
+  return APP_LABELS[source] ?? "Switchy";
+}

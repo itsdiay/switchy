@@ -1,10 +1,10 @@
 {
   "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
   "Name": "Switchy",
-  "Version": "0.1.0.0",
+  "Version": "0.1.1.0",
   "Author": "Switchy",
   "UUID": "com.switchy.controls",
-  "Description": "Local call controls for Google Meet, Slack huddles, FaceTime, and the macOS system mic.",
+  "Description": "Local call controls for Meet, Zoom, Slack, FaceTime, Discord, Telegram, WhatsApp, Teams, and the macOS system mic.",
   "Icon": "imgs/plugin/marketplace",
   "Category": "Switchy",
   "CategoryIcon": "imgs/plugin/category-icon",

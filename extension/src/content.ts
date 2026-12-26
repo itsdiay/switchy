@@ -1,15 +1,11 @@
-import {
-  CAMERA_SELECTORS,
-  LEAVE_SELECTORS,
-  MIC_SELECTORS,
-  isInCall,
-  queryFirst,
-  readMuted,
-} from "./selectors";
+import type { WebCallApp } from "@switchy/protocol";
+import { adapterForUrl, adapterInCall, adapterTitle, readAdapterMuted, selectorsFor } from "./adapters";
+import { queryFirst } from "./selectors";
 
-type MeetCommand = "toggleMic" | "toggleCamera" | "leaveCall";
+type CallCommand = "toggleMic" | "toggleCamera" | "leaveCall";
 
-interface MeetDomState {
+interface CallDomState {
+  app: WebCallApp;
   inCall: boolean;
   micMuted: boolean;
   cameraOff: boolean;
@@ -17,16 +13,24 @@ interface MeetDomState {
   url: string;
 }
 
-function readState(): MeetDomState {
-  const mic = queryFirst(MIC_SELECTORS);
-  const camera = queryFirst(CAMERA_SELECTORS);
-  const micMuted = readMuted(mic);
-  const cameraOff = readMuted(camera);
+function currentApp(): WebCallApp | null {
+  return adapterForUrl(location.href);
+}
+
+function readState(): CallDomState | null {
+  const app = currentApp();
+  if (!app) return null;
+  const selectors = selectorsFor(app);
+  const mic = queryFirst(selectors.mic);
+  const camera = queryFirst(selectors.camera);
+  const micMuted = readAdapterMuted(mic);
+  const cameraOff = readAdapterMuted(camera);
   return {
-    inCall: isInCall(),
+    app,
+    inCall: adapterInCall(app),
     micMuted: micMuted ?? false,
     cameraOff: cameraOff ?? false,
-    title: document.title || "Google Meet",
+    title: adapterTitle(app, document.title),
     url: location.href,
   };
 }
@@ -37,16 +41,20 @@ function click(element: HTMLElement | null): boolean {
   return true;
 }
 
-function runCommand(command: MeetCommand): boolean {
-  if (command === "toggleMic") return click(queryFirst(MIC_SELECTORS));
-  if (command === "toggleCamera") return click(queryFirst(CAMERA_SELECTORS));
-  return click(queryFirst(LEAVE_SELECTORS));
+function runCommand(command: CallCommand): boolean {
+  const app = currentApp();
+  if (!app) return false;
+  const selectors = selectorsFor(app);
+  if (command === "toggleMic") return click(queryFirst(selectors.mic));
+  if (command === "toggleCamera") return click(queryFirst(selectors.camera));
+  return click(queryFirst(selectors.leave));
 }
 
 let lastPayload = "";
 
 function publish(): void {
   const state = readState();
+  if (!state) return;
   const payload = JSON.stringify(state);
   if (payload === lastPayload) return;
   lastPayload = payload;
@@ -58,7 +66,7 @@ observer.observe(document.documentElement, {
   subtree: true,
   childList: true,
   attributes: true,
-  attributeFilter: ["data-is-muted", "aria-label", "aria-pressed"],
+  attributeFilter: ["data-is-muted", "aria-label", "aria-pressed", "data-tid", "title"],
 });
 
 setInterval(publish, 1000);
@@ -66,7 +74,7 @@ publish();
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === "meet.command") {
-    const ok = runCommand(message.command as MeetCommand);
+    const ok = runCommand(message.command as CallCommand);
     setTimeout(publish, 150);
     sendResponse({ ok });
     return true;

@@ -1,4 +1,5 @@
-import { FALLBACK_MEET_URL, type MeetingCandidate, type Settings } from "@switchy/protocol";
+import { type MeetingCandidate, type Settings } from "@switchy/protocol";
+import { defaultCallLaunch } from "../launch/default-call";
 import { openUrl } from "../platform/open-url";
 import { readNextMeeting } from "./reader";
 
@@ -36,14 +37,16 @@ export async function joinMeeting(options: {
     };
   }
 
-  await opener(FALLBACK_MEET_URL, {
+  const launch = defaultCallLaunch(options.settings.defaultCallApp);
+  await opener(launch.url, {
     browserApp: options.settings.browserApp,
-    provider: "meet",
+    provider: launch.provider,
+    macApps: launch.macApps,
   });
   return {
-    url: FALLBACK_MEET_URL,
-    title: "New Google Meet",
+    url: launch.url,
+    title: launch.title,
     fallback: true,
-    provider: "meet",
+    provider: launch.provider,
   };
 }

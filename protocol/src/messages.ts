@@ -1,14 +1,17 @@
 import { PROTOCOL_VERSION } from "./constants";
-import type {
-  AggregatedState,
-  ClientRole,
-  CommandName,
-  MeetCallState,
-  MeetCommandName,
-  NativeCallState,
-  NativeCommandName,
-  PreviewScene,
-  Settings,
+import {
+  isNativeCallApp,
+  isWebCallApp,
+  type AggregatedState,
+  type ClientRole,
+  type CommandName,
+  type MeetCallState,
+  type MeetCommandName,
+  type NativeCallState,
+  type NativeCommandName,
+  type PreviewScene,
+  type Settings,
+  type WebCallApp,
 } from "./types";
 
 export interface HelloMessage {
@@ -43,6 +46,7 @@ export interface MeetCommandMessage {
   v: typeof PROTOCOL_VERSION;
   type: "meet.command";
   command: MeetCommandName;
+  app?: WebCallApp;
 }
 
 export interface NativeCommandMessage {
@@ -109,6 +113,7 @@ function isFiniteNumber(value: unknown): value is number {
 
 export function isMeetCallState(value: unknown): value is MeetCallState {
   if (!isRecord(value)) return false;
+  if (value.app !== undefined && !isWebCallApp(value.app)) return false;
   return (
     isFiniteNumber(value.tabId) &&
     typeof value.url === "string" &&
@@ -126,12 +131,12 @@ export function isNativeCallState(value: unknown): value is NativeCallState {
   if (!isFiniteNumber(value.updatedAt)) return false;
   if (value.incoming !== null) {
     if (!isRecord(value.incoming)) return false;
-    if (value.incoming.app !== "slack" && value.incoming.app !== "facetime") return false;
+    if (!isNativeCallApp(value.incoming.app)) return false;
     if (typeof value.incoming.label !== "string") return false;
   }
   if (value.active !== null) {
     if (!isRecord(value.active)) return false;
-    if (value.active.app !== "slack" && value.active.app !== "facetime") return false;
+    if (!isNativeCallApp(value.active.app)) return false;
     if (typeof value.active.micMuted !== "boolean") return false;
     if (typeof value.active.cameraOff !== "boolean") return false;
     if (!isFiniteNumber(value.active.startedAt)) return false;
@@ -173,7 +178,8 @@ export function parseMessage(raw: string): ProtocolMessage {
         clientId: typeof parsed.clientId === "string" ? parsed.clientId : undefined,
       };
     }
-    case "meet.state": {
+    case "meet.state":
+    case "web.state": {
       if (parsed.state !== null && !isMeetCallState(parsed.state)) {
         throw new Error("meet.state payload is invalid");
       }
@@ -205,14 +211,19 @@ export function parseMessage(raw: string): ProtocolMessage {
         previewScene: typeof parsed.previewScene === "string" ? (parsed.previewScene as PreviewScene) : undefined,
       };
     }
-    case "meet.command": {
+    case "meet.command":
+    case "web.command": {
       if (!MEET_COMMANDS.includes(parsed.command as MeetCommandName)) {
         throw new Error("meet.command is invalid");
+      }
+      if (parsed.app !== undefined && !isWebCallApp(parsed.app)) {
+        throw new Error("meet.command app is invalid");
       }
       return {
         v: PROTOCOL_VERSION,
         type: "meet.command",
         command: parsed.command as MeetCommandName,
+        app: isWebCallApp(parsed.app) ? parsed.app : undefined,
       };
     }
     case "native.command": {
