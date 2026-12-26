@@ -1,0 +1,15 @@
+AXWindow |  |  | Set up Switchy | 
+ AXGroup |  |  |  | 
+  AXUnknown |  | Four steps |  | 
+  AXHeading |  | Set up Switchy |  | 
+  AXStaticText |  |  |  | Four short steps. Skip any you don’t need and come back later.
+  AXStaticText |  |  |  | Accessibility, Answer, mute and leave in Mac apps
+  AXStaticText |  |  |  | Calendar, Join your next meeting
+  AXStaticText |  |  |  | Browser extension, Control Meet, Zoom and Teams in a tab
+  AXStaticText |  |  |  | Stream Deck, Put your calls on real keys
+  AXButton | setup-primary | Get started |  | 
+ AXButton |  |  |  | 
+ AXButton |  |  |  | 
+  AXGroup |  |  |  | 
+   AXGroup |  |  |  | 
+ AXButton |  |  |  | 
