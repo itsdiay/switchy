@@ -145,4 +145,24 @@ describe("starting mute state", () => {
     await waitFor(() => bridge!.getSnapshot().status === "idle");
     expect(bridge!.getSnapshot().keys.mic).toBe("muted");
   });
+
+  it("ignores the Google Meet lobby and starts the timer and start mute only after joining", async () => {
+    await start(true);
+    // The extension reports the pre-join lobby / waiting room as not in a call.
+    meet(false, false);
+    await sleep(300);
+    expect(bridge!.getSnapshot().status).toBe("idle");
+    expect(bridge!.getSnapshot().startedAt).toBeNull();
+    await sleep(SwitchyBridge.START_MUTE_SETTLE_MS + 300);
+    expect(micToggles()).toBe(0);
+
+    const joinedAt = Date.now();
+    meet(true, false);
+    await waitFor(() => bridge!.getSnapshot().status === "in-call");
+    const startedAt = bridge!.getSnapshot().startedAt ?? 0;
+    expect(startedAt).toBeGreaterThanOrEqual(joinedAt - 50);
+    expect(Date.now() - startedAt).toBeLessThan(1500);
+    await sleep(SwitchyBridge.START_MUTE_SETTLE_MS + 400);
+    expect(micToggles()).toBe(1);
+  });
 });

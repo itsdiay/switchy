@@ -80,36 +80,58 @@ enum SetupPaths {
         return AXIsProcessTrustedWithOptions(options)
     }
 
-    static func watcherAccessibilityTrusted() -> Bool? {
+    /// Runs the installed SwitchyWatcher through launchd so macOS judges the
+    /// watcher's own Accessibility grant. A copy started by Switchy.app or a
+    /// terminal can inherit that parent's grant and report trusted wrongly.
+    private static func runWatcherViaLaunchd(_ argument: String, label: String, waitForExit: Bool) -> String? {
         let watcher = watcherURL
         guard FileManager.default.isExecutableFile(atPath: watcher.path) else { return nil }
-        let process = Process()
-        process.executableURL = watcher
-        process.arguments = ["--check-accessibility"]
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = Pipe()
-        do {
-            try process.run()
-            process.waitUntilExit()
-            let text = String(data: pipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8)?
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-                .lowercased()
-            if text == "true" { return true }
-            if text == "false" { return false }
-        } catch {
-            return nil
+        let output = supportDir.appendingPathComponent("\(label).txt")
+        try? FileManager.default.removeItem(at: output)
+        _ = launchctl(["remove", label])
+        guard launchctl(["submit", "-l", label, "-o", output.path, "--", watcher.path, argument]) else { return nil }
+        // Removing the job stops its process, so only the finished check is removed here.
+        defer { if waitForExit { _ = launchctl(["remove", label]) } }
+        guard waitForExit else { return nil }
+        let deadline = Date().addingTimeInterval(3)
+        while Date() < deadline {
+            if let text = try? String(contentsOf: output, encoding: .utf8),
+               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                return text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            }
+            Thread.sleep(forTimeInterval: 0.05)
         }
         return nil
     }
 
-    static func promptWatcherAccessibility() {
-        let watcher = watcherURL
-        guard FileManager.default.isExecutableFile(atPath: watcher.path) else { return }
+    private static func launchctl(_ arguments: [String]) -> Bool {
         let process = Process()
-        process.executableURL = watcher
-        process.arguments = ["--prompt-accessibility"]
-        try? process.run()
+        process.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+        process.arguments = arguments
+        process.standardOutput = Pipe()
+        process.standardError = Pipe()
+        do {
+            try process.run()
+            process.waitUntilExit()
+            return process.terminationStatus == 0
+        } catch {
+            return false
+        }
+    }
+
+    static func watcherAccessibilityTrusted() -> Bool? {
+        guard let text = runWatcherViaLaunchd("--check-accessibility", label: "com.switchy.axcheck", waitForExit: true) else {
+            return nil
+        }
+        if text == "true" { return true }
+        if text == "false" { return false }
+        return nil
+    }
+
+    /// Asks macOS to list SwitchyWatcher itself under Accessibility, then opens that pane.
+    static func promptWatcherAccessibility() {
+        _ = runWatcherViaLaunchd("--prompt-accessibility", label: "com.switchy.axprompt", waitForExit: false)
+        openSystemSettings("Privacy_Accessibility")
     }
 
     static func openSystemSettings(_ pane: String) {
@@ -127,7 +149,8 @@ enum SetupPaths {
     static func openSettings(for permission: PopoverState.Permission) {
         switch permission {
         case .accessibility:
-            openSystemSettings("Privacy_Accessibility")
+            // The daemon reports SwitchyWatcher's trust, so register the watcher, not Switchy.app.
+            promptWatcherAccessibility()
         case .calendar:
             // Switchy.app asks for Calendar access through EventKit.
             openSystemSettings("Privacy_Calendars")
