@@ -11,7 +11,7 @@
     "status": "node dist/cli.js status"
   },
   "dependencies": {
-    "@switchy/protocol": "*",
+    "@switchy/protocol": "workspace:*",
     "ws": "^8.18.3"
   },
   "devDependencies": {

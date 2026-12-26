@@ -8,7 +8,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@switchy/protocol": "*",
+    "@switchy/protocol": "workspace:*",
     "@elgato/streamdeck": "^3.0.9"
   }
 }

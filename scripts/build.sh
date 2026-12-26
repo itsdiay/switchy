@@ -14,8 +14,13 @@ if [ "$NODE_MAJOR" -lt 24 ]; then
   exit 1
 fi
 
-npm install
-npm run build
+if ! command -v pnpm >/dev/null 2>&1; then
+  echo "pnpm is required. Run: corepack enable pnpm" >&2
+  exit 1
+fi
+
+pnpm install --frozen-lockfile
+pnpm run build
 
 if [ "$(uname -s)" = "Darwin" ]; then
   bash "$ROOT/scripts/build-macos.sh"
