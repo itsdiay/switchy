@@ -83,9 +83,9 @@ final class BoardPicturesTests: XCTestCase {
             ("Apps: extension not connected", "noext", .detected, 206),
             ("Apps: nothing open", "none", .detected, 118),
             ("Apps: more than fits, on a 700 point screen", "many", .detected, 684),
-            ("Settings, everything ready", "free", .settings, 762),
-            ("Settings, one item needs attention", "noext", .settings, 890),
-            ("Settings, not running", "offline", .settings, 762),
+            ("Settings, everything ready", "free", .settings, 760),
+            ("Settings, one item needs attention", "noext", .settings, 888),
+            ("Settings, not running", "offline", .settings, 760),
         ]
         try save(sheet(states.map { state in
             let app = draw(state.scenario, page: state.page, screenHeight: state.scenario == "many" ? 700 : 1000)

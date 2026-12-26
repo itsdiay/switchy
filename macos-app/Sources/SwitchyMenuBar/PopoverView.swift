@@ -17,18 +17,22 @@ struct PopoverView: View {
         _page = State(initialValue: page)
     }
 
+    private var screenHeight: CGFloat {
+        model.screenHeight() - (inWindow ? MainWindowView.titleBarHeight : 0)
+    }
+
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
             let state = PopoverState(snapshot: client.snapshot, connected: client.connected, now: model.clock())
             ZStack(alignment: .top) {
                 switch page {
                 case .settings:
-                    PopoverSettingsView(client: client, state: state, screenHeight: model.screenHeight(),
+                    PopoverSettingsView(client: client, state: state, screenHeight: screenHeight,
                                         fix: { model.showSetup(for: $0) },
                                         openSetup: inWindow ? { model.showSetup() } : nil) { show(.main) }
                         .transition(slide(from: .trailing))
                 case .detected:
-                    DetectedView(state: state, screenHeight: model.screenHeight(), bringToFront: model.bringToFront) { show(.main) }
+                    DetectedView(state: state, screenHeight: screenHeight, bringToFront: model.bringToFront) { show(.main) }
                         .transition(slide(from: .trailing))
                 case .main:
                     PopoverMainView(client: client, state: state, problems: state.problems(without: model.skipped),

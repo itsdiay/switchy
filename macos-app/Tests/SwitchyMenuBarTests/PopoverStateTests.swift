@@ -115,4 +115,15 @@ final class PopoverStateTests: XCTestCase {
         XCTAssertEqual(PopoverSettingsView.defaultApp(.meet, after: sources), .zoom)
         XCTAssertNil(PopoverSettingsView.defaultApp(.slack, after: sources))
     }
+
+    @MainActor func testAGrowingWindowStaysOnTheScreen() {
+        let screen = NSRect(x: 0, y: 70, width: 1024, height: 670)
+        func y(_ minY: CGFloat, height: CGFloat) -> CGFloat {
+            AppModel.origin(of: NSRect(x: 300, y: minY, width: 340, height: height), keptIn: screen).y
+        }
+        XCTAssertEqual(y(200, height: 300), 200)
+        XCTAssertEqual(y(-90, height: 600), 70)
+        // Too tall to fit: the title bar stays in reach.
+        XCTAssertEqual(y(-90, height: 700), 40)
+    }
 }
