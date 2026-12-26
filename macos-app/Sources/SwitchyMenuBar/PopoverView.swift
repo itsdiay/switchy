@@ -113,12 +113,13 @@ struct PopoverMainView: View {
             .padding(.horizontal, 8)
             .padding(.top, 2)
             .accessibilityElement(children: .combine)
-            Rectangle()
-                .fill(Palette.label(contrast == .increased ? 0.4 : 0.13))
-                .frame(height: 1)
-                .padding(.horizontal, 8)
-                .padding(.bottom, -4)
-            StatusSection(state: state, isOpen: $statusOpen, fix: fix) { open(.detected) }
+            VStack(spacing: 6) {
+                Rectangle()
+                    .fill(Palette.label(contrast == .increased ? 0.4 : 0.13))
+                    .frame(height: 1)
+                    .padding(.horizontal, 8)
+                StatusSection(state: state, isOpen: $statusOpen, fix: fix) { open(.detected) }
+            }
         }
     }
 
