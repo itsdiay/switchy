@@ -334,9 +334,12 @@ describe("Stream Deck key rendering", () => {
       [manifest.Actions[2].Icon, "camera-icon", 20],
     ];
     for (const [path, name, size] of icons) {
+      // The Switchy logo changed after this handoff, so its source is assets/icons.
+      const isLogo = name === "plugin-icon" || name === "category-icon";
+      const source = isLogo ? join(root, "assets/icons/png") : join(handoff, "assets/plugin");
       for (const suffix of ["", "@2x"]) {
         const png = await readFile(join(plugin, `${path}${suffix}.png`));
-        expect(png.equals(await readFile(join(handoff, "assets/plugin", `${name}${suffix}.png`)))).toBe(true);
+        expect(png.equals(await readFile(join(source, `${name}${suffix}.png`)))).toBe(true);
         const expectedSize = suffix ? size * 2 : size;
         expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([expectedSize, expectedSize]);
       }

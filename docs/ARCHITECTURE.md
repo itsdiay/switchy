@@ -47,6 +47,10 @@ If the browser extension disconnects, web call state is cleared and the daemon f
 
 When Smart Call is idle and Calendar has no joinable meeting, the daemon launches `settings.defaultCallApp` (Google Meet by default).
 
+## Call start banner
+
+The Mac app shows a banner once per call, from the snapshots it already receives. `CallStart.swift` decides what counts as a new call: not one that was on when the app opened, not one that comes back after the daemon or extension reconnects, and not a key test. It waits 1.5 seconds, so a starting mute or camera-off has been applied before the state is shown. `settings.callStartBanner` turns it off.
+
 ## Security
 
 - Bind address is `127.0.0.1` only

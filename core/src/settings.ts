@@ -52,6 +52,7 @@ export function normalizeSettings(input: Partial<Settings> | null | undefined): 
       input?.preferredStartCameraOff,
       DEFAULT_SETTINGS.preferredStartCameraOff,
     ),
+    callStartBanner: asBoolean(input?.callStartBanner, DEFAULT_SETTINGS.callStartBanner),
   };
 }
 

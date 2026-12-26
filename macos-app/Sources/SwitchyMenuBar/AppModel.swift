@@ -13,6 +13,7 @@ final class AppModel: ObservableObject {
 
     private enum Content { case setup, main }
 
+    private lazy var callBanner = CallBanner(client: client) { [weak self] in self?.openPopover() }
     private var wizard: SetupWizard?
     private var window: NSWindow?
     private var windowResized: AnyCancellable?
@@ -29,6 +30,7 @@ final class AppModel: ObservableObject {
         guard !started else { return }
         started = true
         lastConnected = Date()
+        callBanner.start()
         client.start()
         CalendarSync.shared.start()
         pollTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
@@ -167,6 +169,23 @@ final class AppModel: ObservableObject {
     }
 
     // MARK: Window
+
+    /// Opens the window under the menu bar icon. SwiftUI has no call for that, so this presses the icon.
+    private func openPopover() {
+        let windows = NSApp.windows
+        // Pressing the icon again would close it.
+        if windows.contains(where: { $0.isVisible && $0.className.contains("MenuBarExtra") }) { return }
+        if let icon = windows.lazy.compactMap({ Self.statusButton(in: $0.contentView) }).first {
+            icon.performClick(nil)
+        } else {
+            show(.main)
+        }
+    }
+
+    private static func statusButton(in view: NSView?) -> NSStatusBarButton? {
+        guard let view else { return nil }
+        return view as? NSStatusBarButton ?? view.subviews.lazy.compactMap { statusButton(in: $0) }.first
+    }
 
     private func show(_ content: Content) {
         let isNew = window == nil

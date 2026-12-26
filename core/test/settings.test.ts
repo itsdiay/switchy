@@ -18,6 +18,13 @@ describe("settings normalize", () => {
     expect(normalizeSettings({ defaultCallApp: "webex" as never }).defaultCallApp).toBe("meet");
   });
 
+  it("shows the call start banner until it is switched off, and keeps that choice", () => {
+    expect(normalizeSettings({}).callStartBanner).toBe(true);
+    const off = mergeSettings(DEFAULT_SETTINGS, { callStartBanner: false });
+    expect(mergeSettings(off, { defaultCallApp: "zoom" }).callStartBanner).toBe(false);
+    expect(normalizeSettings(JSON.parse(JSON.stringify(off))).callStartBanner).toBe(false);
+  });
+
   it("merges a partial source toggle without dropping the other apps", () => {
     const merged = mergeSettings(DEFAULT_SETTINGS, { sources: { zoom: false } as never });
     expect(merged.sources.zoom).toBe(false);

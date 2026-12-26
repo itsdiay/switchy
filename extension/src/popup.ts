@@ -48,21 +48,19 @@ function setText(node: Node, text: string): void {
 const mark = svg(
   "svg",
   { viewBox: "0 0 128 128", role: "img", "aria-label": "Switchy, connected" },
-  svg("rect", { width: 128, height: 128, rx: 32, fill: "#1D1D20" }),
-  svg("rect", {
-    x: 1.5,
-    y: 1.5,
-    width: 125,
-    height: 125,
-    rx: 30.5,
-    fill: "none",
-    stroke: "#FFFFFF",
-    "stroke-opacity": 0.16,
-    "stroke-width": 3,
-  }),
-  svg("path", { d: MARK_PATH, fill: "#FFFFFF", "fill-rule": "evenodd" }),
-  svg("circle", { cx: 101, cy: 101, r: 31, fill: "none" }),
-  svg("circle", { cx: 101, cy: 101, r: 21, fill: "none" }),
+  svg(
+    "defs",
+    {},
+    svg(
+      "linearGradient",
+      { id: "mark-fade", gradientUnits: "userSpaceOnUse", x1: 35.74, y1: 76.95, x2: 104.04, y2: 41.63 },
+      svg("stop", { offset: 0.12, "stop-color": "#F4F5F6" }),
+      svg("stop", { offset: 0.95, "stop-color": "#F4F5F6", "stop-opacity": 0.3 }),
+    ),
+  ),
+  svg("rect", { width: 128, height: 128, rx: 29.5, fill: "#0C0E11" }),
+  svg("path", { d: MARK_PATH, fill: "url(#mark-fade)", "fill-rule": "evenodd" }),
+  svg("circle", { cx: 83.43, cy: 56.35, r: 18.25, fill: "#78B2FF" }),
 );
 
 const statusDot = el("span", "status-dot");
