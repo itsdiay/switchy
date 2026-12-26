@@ -5,6 +5,8 @@ import Foundation
 struct Incoming: Codable {
     var app: String
     var label: String
+    var via: String? = nil
+    var caller: String? = nil
 }
 
 struct ActiveCall: Codable {
@@ -13,6 +15,8 @@ struct ActiveCall: Codable {
     var cameraOff: Bool
     var startedAt: Double
     var label: String
+    var via: String? = nil
+    var caller: String? = nil
 }
 
 struct NativeState: Codable {
@@ -177,6 +181,73 @@ func continuityLabel(in root: AXUIElement) -> String {
     return "FaceTime"
 }
 
+
+var rememberedCallers: [String: String] = [:]
+
+func callerName(in root: AXUIElement, incoming: Bool) -> String? {
+    var texts: [String] = []
+    AX.walk(root, limit: 800) { element in
+        let role = AX.role(element)
+        if role == "AXStaticText" || role == "AXWindow" {
+            let value = role == "AXWindow"
+                ? AX.string(element, kAXTitleAttribute as String)
+                : AX.string(element, kAXValueAttribute as String)
+            if !value.isEmpty { texts.append(value) }
+        }
+        return false
+    }
+    let generic: Set<String> = [
+        "facetime", "facetime audio", "facetime video", "iphone", "from iphone", "iphone call",
+        "incoming call", "incoming", "incoming video call", "incoming voice call",
+        "incoming audio call", "incoming facetime", "incoming facetime call",
+        "incoming facetime audio", "incoming facetime video", "incoming whatsapp call",
+        "incoming telegram call", "incoming zoom call", "incoming teams call",
+        "accept", "answer", "decline", "mute", "unmute", "end", "end call",
+        "zoom", "zoom meeting", "slack", "slack huddle", "discord", "telegram",
+        "whatsapp", "microsoft teams", "teams", "ringing", "calling", "calling…",
+        "connecting", "connecting…", "notification center", "close", "mobile",
+        "voice call", "video call", "whatsapp voice call", "whatsapp video call",
+        "incoming discord call", "call", "join", "leave", "camera", "video",
+    ]
+    for text in texts {
+        let patterns = [
+            #"^(.+?) is calling(?: you)?[.!…]*$"#,
+            #"^(.+?) is inviting you(?: to .*)?$"#,
+            #"^(?:Incoming (?:FaceTime |WhatsApp |Telegram |Zoom |Teams |Discord )?(?:audio |video |voice )?call|Call) from (.+)$"#,
+        ]
+        for pattern in patterns {
+            guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { continue }
+            let range = NSRange(text.startIndex..<text.endIndex, in: text)
+            if let match = regex.firstMatch(in: text, range: range),
+               let captured = Range(match.range(at: 1), in: text) {
+                let name = text[captured].trimmingCharacters(in: .whitespacesAndNewlines)
+                if !name.isEmpty && !generic.contains(name.lowercased()) { return name }
+            }
+        }
+    }
+    // Only infer a bare name from a small call window, never from a chat history.
+    if texts.count <= 8 {
+        for text in texts {
+            let name = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            let lower = name.lowercased()
+            if name.isEmpty || name.count > 60 || generic.contains(lower) { continue }
+            if lower.contains("incoming") || lower.contains("facetime") || lower.contains("iphone") { continue }
+            if name.range(of: #"^\d{1,2}:\d{2}(:\d{2})?$"#, options: .regularExpression) != nil { continue }
+            if lower.hasPrefix("http") { continue }
+            if incoming || texts.contains(where: { $0.range(of: #"^\d{1,2}:\d{2}(:\d{2})?$"#, options: .regularExpression) != nil }) {
+                return name
+            }
+        }
+    }
+    return nil
+}
+
+func makeIncoming(_ app: String, _ label: String, _ root: AXUIElement) -> Incoming {
+    let caller = callerName(in: root, incoming: true)
+    if let caller { rememberedCallers[app] = caller }
+    return Incoming(app: app, label: label, via: app == "facetime" && label == "iPhone Call" ? "iphone" : nil, caller: caller)
+}
+
 func detectIncoming() -> Incoming? {
     for root in notificationRoots() {
         for profile in profiles {
@@ -184,7 +255,7 @@ func detectIncoming() -> Incoming? {
                AX.treeContains(root, needles: profile.bannerNeedles) {
                 let label = profile.id == "facetime" ? continuityLabel(in: root) : profile.label
                 lastIncomingApp = profile.id
-                return Incoming(app: profile.id, label: label)
+                return makeIncoming(profile.id, label, root)
             }
         }
     }
@@ -196,7 +267,7 @@ func detectIncoming() -> Incoming? {
             if hasAnswer && looksIncoming {
                 let label = profile.id == "facetime" ? continuityLabel(in: root) : profile.label
                 lastIncomingApp = profile.id
-                return Incoming(app: profile.id, label: label)
+                return makeIncoming(profile.id, label, root)
             }
         }
     }
@@ -205,7 +276,7 @@ func detectIncoming() -> Incoming? {
         if let root = AX.appElement(bundleId: bundle),
            AX.findButton(in: root, matching: ["accept", "answer"]) != nil {
             lastIncomingApp = "facetime"
-            return Incoming(app: "facetime", label: continuityLabel(in: root))
+            return makeIncoming("facetime", continuityLabel(in: root), root)
         }
     }
 
@@ -234,16 +305,21 @@ func detectActive() -> ActiveCall? {
                 activeStartedAt[profile.id] = started
                 lastActiveApp = profile.id
                 let label = profile.id == "facetime" ? continuityLabel(in: root) : profile.label
+                let caller = rememberedCallers[profile.id] ?? callerName(in: root, incoming: false)
+                if let caller { rememberedCallers[profile.id] = caller }
                 return ActiveCall(
                     app: profile.id,
                     micMuted: buttonLooksMuted(root),
                     cameraOff: buttonLooksCameraOff(root),
                     startedAt: started,
-                    label: label
+                    label: label,
+                    via: profile.id == "facetime" && label == "iPhone Call" ? "iphone" : nil,
+                    caller: caller
                 )
             }
         }
         activeStartedAt[profile.id] = nil
+        if lastIncomingApp != profile.id { rememberedCallers[profile.id] = nil }
     }
     lastActiveApp = nil
     return nil

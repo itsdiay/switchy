@@ -52,7 +52,7 @@ export function normalizeSettings(input: Partial<Settings> | null | undefined): 
 
 export function mergeSettings(current: Settings, patch: Partial<Settings> | undefined): Settings {
   if (!patch) return current;
-  return normalizeSettings({
+  const merged = normalizeSettings({
     ...current,
     ...patch,
     sources: {
@@ -60,6 +60,12 @@ export function mergeSettings(current: Settings, patch: Partial<Settings> | unde
       ...(patch.sources ?? {}),
     },
   });
+  if (!merged.sources[merged.defaultCallApp]) {
+    const order = ["meet", "zoom", "teams", "slack", "facetime", "discord", "telegram", "whatsapp"] as const;
+    const enabled = order.find((app) => merged.sources[app]);
+    if (enabled) merged.defaultCallApp = enabled;
+  }
+  return merged;
 }
 
 export async function loadSettings(): Promise<Settings> {

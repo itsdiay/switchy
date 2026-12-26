@@ -133,6 +133,8 @@ export function isNativeCallState(value: unknown): value is NativeCallState {
     if (!isRecord(value.incoming)) return false;
     if (!isNativeCallApp(value.incoming.app)) return false;
     if (typeof value.incoming.label !== "string") return false;
+    if (value.incoming.via !== undefined && value.incoming.via !== "iphone") return false;
+    if (value.incoming.caller !== undefined && typeof value.incoming.caller !== "string") return false;
   }
   if (value.active !== null) {
     if (!isRecord(value.active)) return false;
@@ -141,6 +143,8 @@ export function isNativeCallState(value: unknown): value is NativeCallState {
     if (typeof value.active.cameraOff !== "boolean") return false;
     if (!isFiniteNumber(value.active.startedAt)) return false;
     if (typeof value.active.label !== "string") return false;
+    if (value.active.via !== undefined && value.active.via !== "iphone") return false;
+    if (value.active.caller !== undefined && typeof value.active.caller !== "string") return false;
   }
   return true;
 }
