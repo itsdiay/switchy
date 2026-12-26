@@ -59,9 +59,9 @@ function updateToolbar(force = false): void {
     .then(async () => {
       await chrome.action.setIcon({
         path: {
-          16: `icons/${state}-16.png`,
-          24: `icons/${state}-24.png`,
-          32: `icons/${state}-32.png`,
+          16: `/icons/${state}-16.png`,
+          24: `/icons/${state}-24.png`,
+          32: `/icons/${state}-32.png`,
         },
       });
       await chrome.action.setTitle({ title });
