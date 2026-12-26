@@ -122,6 +122,8 @@ struct KeyStates: Codable {
 struct IncomingState: Codable {
     var app: String
     var label: String
+    var via: String?
+    var caller: String?
 }
 
 struct MeetingState: Codable {
@@ -141,6 +143,10 @@ struct Snapshot: Codable {
     var durationMs: Double?
     var startedAt: Double?
     var incoming: IncomingState?
+    var via: String?
+    var callLocation: String?
+    var callTitle: String?
+    var callEndsAt: Double?
     var micMuted: Bool
     var cameraOff: Bool
     var cameraAvailable: Bool
@@ -164,12 +170,12 @@ struct SnapshotEnvelope: Codable {
 enum DefaultCallApp: String, CaseIterable, Identifiable {
     case meet
     case zoom
-    case facetime
-    case slack
-    case discord
     case teams
-    case whatsapp
+    case slack
+    case facetime
+    case discord
     case telegram
+    case whatsapp
 
     var id: String { rawValue }
 
@@ -184,6 +190,109 @@ enum DefaultCallApp: String, CaseIterable, Identifiable {
         case .whatsapp: return "WhatsApp"
         case .telegram: return "Telegram"
         }
+    }
+
+    var shortTitle: String {
+        switch self {
+        case .teams: return "Teams"
+        case .slack: return "Slack huddle"
+        default: return title
+        }
+    }
+
+    var callTitle: String {
+        self == .slack ? "Slack huddle" : title
+    }
+
+    var sourceTitle: String {
+        self == .slack ? "Slack huddles" : title
+    }
+
+    var note: String {
+        switch self {
+        case .meet: return "Web"
+        case .zoom, .teams: return "Desktop and web"
+        case .facetime: return "and iPhone calls"
+        default: return ""
+        }
+    }
+
+    var sourceKey: WritableKeyPath<SourceToggles, Bool> {
+        switch self {
+        case .meet: return \.meet
+        case .zoom: return \.zoom
+        case .teams: return \.teams
+        case .slack: return \.slack
+        case .facetime: return \.facetime
+        case .discord: return \.discord
+        case .telegram: return \.telegram
+        case .whatsapp: return \.whatsapp
+        }
+    }
+
+    var bundleIdentifiers: [String] {
+        switch self {
+        case .meet: return []
+        case .zoom: return ["us.zoom.xos"]
+        case .teams: return ["com.microsoft.teams2", "com.microsoft.teams"]
+        case .slack: return ["com.tinyspeck.slackmacgap"]
+        case .facetime: return ["com.apple.FaceTime"]
+        case .discord: return ["com.hnc.Discord"]
+        case .telegram: return ["ru.keepcoder.Telegram", "com.tdesktop.Telegram", "org.telegram.desktop"]
+        case .whatsapp: return ["net.whatsapp.WhatsApp", "WhatsApp"]
+        }
+    }
+
+    var applicationNames: [String] {
+        switch self {
+        case .meet: return []
+        case .zoom: return ["zoom.us", "Zoom Workplace", "Zoom"]
+        case .teams: return ["Microsoft Teams", "Microsoft Teams classic"]
+        case .slack: return ["Slack"]
+        case .facetime: return ["FaceTime"]
+        case .discord: return ["Discord"]
+        case .telegram: return ["Telegram", "Telegram Desktop"]
+        case .whatsapp: return ["WhatsApp"]
+        }
+    }
+
+    var livePreview: String {
+        switch self {
+        case .facetime: return "facetime-live"
+        case .slack: return "slack-live"
+        case .zoom: return "zoom-live"
+        case .discord: return "discord-live"
+        case .teams: return "teams-live"
+        default: return "meet-live"
+        }
+    }
+}
+
+extension Snapshot {
+    var isIPhone: Bool {
+        if status == "incoming" {
+            return via == "iphone" || incoming?.via == "iphone"
+        }
+        return status == "in-call" && via == "iphone"
+    }
+
+    var callApp: DefaultCallApp? {
+        if status == "incoming", let incoming {
+            return DefaultCallApp(rawValue: incoming.app)
+        }
+        return DefaultCallApp(rawValue: source)
+    }
+
+    var enabledCallApps: [DefaultCallApp] {
+        DefaultCallApp.allCases.filter { settings.sources[keyPath: $0.sourceKey] }
+    }
+
+    var defaultApp: DefaultCallApp? {
+        let enabled = enabledCallApps
+        if let app = DefaultCallApp(rawValue: settings.defaultCallApp), enabled.contains(app) {
+            return app
+        }
+        return enabled.first
     }
 }
 
