@@ -1,0 +1,36 @@
+PASS waits for the starting mute 
+   command muteMic
+PASS banner shows 
+PASS mic shows the real, muted state 
+PASS camera on 
+PASS TextEdit stays in front 
+   windows [{"layer":25,"bounds":{"X":658,"Height":74,"Y":29,"Width":360},"alpha":1},{"alpha":1,"layer":25,"bounds":{"X":775,"Height":24,"Y":0,"Width":34}},{"layer":0,"bounds":{"X":342,"Height":417,"Y":92,"Width":340},"alpha":1}]
+   command toggleMic
+PASS one click unmutes the call 
+   command toggleCamera
+PASS one click turns the camera off 
+PASS still TextEdit in front 
+PASS stays while pointed at 
+PASS still there 4.5 s after 
+PASS gone after 6 s 
+PASS not shown twice 
+   command muteMic
+PASS second call shows 
+PASS leaves by itself 
+   command muteMic
+PASS banner closes 
+PASS popover opens 
+PASS popover was closed before 
+PASS setting saved as off 
+PASS popover still open 
+   command muteMic
+PASS off means no banner 
+   command muteMic
+PASS X closes it 
+PASS quiet when the extension reconnects 
+   command muteMic
+PASS shows again 
+PASS leaves when the call ends 
+   command muteMic
+PASS quiet when Switchy opens mid-call 
+ALL PASSED
