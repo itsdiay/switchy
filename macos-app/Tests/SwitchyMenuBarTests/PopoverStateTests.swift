@@ -72,6 +72,7 @@ final class PopoverStateTests: XCTestCase {
         XCTAssertEqual(ready.tabs.map(\.status), [.lobby])
         XCTAssertNil(ready.detectedNote)
         XCTAssertEqual(state("incoming").apps.first?.status, .incoming)
+        XCTAssertEqual(state("call").openApps, [.meet, .slack, .whatsapp])
         XCTAssertEqual(state("four").openApps, [.slack, .zoom, .whatsapp, .meet])
         XCTAssertNil(state("four").openAppsText)
         XCTAssertEqual(state("many").openAppsText, "8 apps open")
