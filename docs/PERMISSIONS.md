@@ -15,6 +15,6 @@ If Calendar access is denied, Join Meeting falls back to the configured Default 
 Setup checks both permissions live:
 
 - **Calendar** belongs to `Switchy.app`. It reads events with EventKit, through the normal macOS Allow message, and saves them to `calendar-events.json` for the background service. The service uses that file for 10 minutes after the last update, so keep Switchy open for Join to know your meetings.
-- **Accessibility** belongs to the helper, listed as `SwitchyWatcher`. The app asks and checks through `launchd`, so macOS judges the helper itself and not the app that started it. The helper also detaches from `node` when the background service starts it, so the same permission counts there.
+- **Accessibility** belongs to the helper, listed as `SwitchyWatcher`. The app checks through `launchd`, so macOS judges the helper itself and not the app that started it. Switchy never triggers the macOS message: the check makes macOS list the helper, and setup opens that list. The helper also detaches from `node` when the background service starts it, so the same permission counts there.
 
 Macs that already gave `node` Full Disk Access keep working: the service reads `Calendar.sqlitedb` when that file is missing or too old. New setups never ask for Full Disk Access.
