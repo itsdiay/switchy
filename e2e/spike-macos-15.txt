@@ -1,0 +1,19 @@
+old job present: 1
+[03:49:33] installed, nothing clicked | windows: [] | row:  | job: 0 | health: 
+[03:49:38] installed, nothing clicked | windows: [] | row: SwitchyWatcher|0  | job: 0 | health: False
+[03:49:42] installed, nothing clicked | windows: [] | row: SwitchyWatcher|0  | job: 0 | health: False
+setup-primary 0
+[03:49:46] on the Accessibility step | windows: [] | row: SwitchyWatcher|0  | job: 0 | health: False
+setup-primary 0
+[03:49:50] clicked Allow | windows: [] | row: SwitchyWatcher|0  | job: 0 | health: False
+[03:49:55] clicked Allow | windows: [] | row: SwitchyWatcher|0  | job: 0 | health: False
+[03:49:59] clicked Allow | windows: [] | row: SwitchyWatcher|0  | job: 0 | health: False
+closed the alert
+[03:50:04] later | windows: [] | row: SwitchyWatcher|0  | job: 0 | health: False
+[03:50:08] later | windows: [] | row: SwitchyWatcher|0  | job: 0 | health: False
+[03:50:12] later | windows: [] | row: SwitchyWatcher|0  | job: 0 | health: False
+[03:50:17] switched on | windows: [] | row: SwitchyWatcher|2  | job: 0 | health: True
+[03:50:21] switched on | windows: [] | row: SwitchyWatcher|2  | job: 0 | health: True
+[03:50:25] switched on | windows: [] | row: SwitchyWatcher|2  | job: 0 | health: True
+[03:50:29] switched on | windows: [] | row: SwitchyWatcher|2  | job: 0 | health: True
+setup-primary 0
