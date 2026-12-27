@@ -81,4 +81,29 @@ final class SetupFlowTests: XCTestCase {
         XCTAssertEqual(title(without: [.calendar]), "Calendar was turned off")
         XCTAssertEqual(title(without: [.deck]), "Some parts aren’t connected")
     }
+
+    func testSettingsHintFollowsOnlyAPermissionStillWaiting() {
+        var access = SetupFlow(at: .item(.access))
+        access.phase = .waiting
+        XCTAssertEqual(SetupWizard.settingsHintItem(flow: access, asked: true), .access)
+        XCTAssertNil(SetupWizard.settingsHintItem(flow: access, asked: false))
+
+        access.update(.init(working: [.access]))
+        XCTAssertEqual(access.phase, .ok)
+        XCTAssertNil(SetupWizard.settingsHintItem(flow: access, asked: true))
+
+        var calendar = SetupFlow(at: .item(.calendar), facts: .init(calendarDenied: true))
+        XCTAssertEqual(calendar.phase, .denied)
+        XCTAssertEqual(SetupWizard.settingsHintItem(flow: calendar, asked: true), .calendar)
+        calendar.update(.init(working: [.calendar]))
+        XCTAssertNil(SetupWizard.settingsHintItem(flow: calendar, asked: true))
+
+        var done = SetupFlow(at: .item(.access), facts: .init(working: [.access]))
+        done.phase = .ok
+        done.move(1)
+        XCTAssertNil(SetupWizard.settingsHintItem(flow: done, asked: true))
+
+        let review = SetupFlow(at: .review)
+        XCTAssertNil(SetupWizard.settingsHintItem(flow: review, asked: true))
+    }
 }
