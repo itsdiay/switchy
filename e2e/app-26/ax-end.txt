@@ -1,0 +1,12 @@
+AXWindow |  |  | Set up Switchy | 
+ AXGroup |  |  |  | 
+  AXUnknown |  | Step 2 of 4 |  | 
+  AXHeading |  | Join meetings with one press |  | 
+  AXStaticText |  |  |  | Smart Call joins your next meeting when it’s about to start. Switchy only reads your calendar, and it stays on this Mac.
+  AXButton | setup-back | Back |  | 
+  AXButton | setup-skip | Not now |  | 
+  AXButton | setup-primary | Allow Calendar |  | 
+ AXButton |  |  |  | 
+ AXButton |  |  |  | 
+  AXGroup |  |  |  | 
+ AXButton |  |  |  | 
