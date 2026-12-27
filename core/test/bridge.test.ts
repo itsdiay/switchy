@@ -162,6 +162,45 @@ describe("local bridge integration", () => {
     expect(bridge?.getSnapshot().settings.preferredStartCameraOff).toBe(false);
   });
 
+  it("routes lobby mic, camera, and join without starting a call", async () => {
+    const { commands, connect } = await cameraHarness(false);
+    const extension = await connect("extension");
+    const plugin = await connect("plugin");
+    extension.send(
+      encodeMessage(
+        meetStateMessage(
+          {
+            tabId: 7,
+            url: "https://meet.google.com/abc-defg-hij",
+            title: "Standup",
+            inCall: false,
+            lobby: true,
+            micMuted: true,
+            cameraOff: true,
+            updatedAt: Date.now(),
+          },
+          [{ tabId: 7, app: "meet", title: "Standup", status: "lobby" }],
+        ),
+      ),
+    );
+    await waitFor(() => bridge?.getSnapshot().micMode === "call");
+    expect(bridge?.getSnapshot().status).toBe("idle");
+    expect(bridge?.getSnapshot().startedAt).toBeNull();
+    expect(bridge?.getSnapshot().keys.mic).toBe("muted");
+    expect(bridge?.getSnapshot().keys.camera).toBe("off");
+    expect(bridge?.getSnapshot().keys.smartCall).toBe("join");
+    expect(bridge?.getSnapshot().settings.preferredStartMuted).toBe(false);
+
+    plugin.send(encodeMessage(commandMessage("toggleMic")));
+    plugin.send(encodeMessage(commandMessage("toggleCamera")));
+    plugin.send(encodeMessage(commandMessage("smartCall")));
+    await waitFor(() => commands.length >= 3);
+    expect(commands).toEqual(["toggleMic", "toggleCamera", "join"]);
+    expect(bridge?.getSnapshot().status).toBe("idle");
+    expect(bridge?.getSnapshot().settings.preferredStartMuted).toBe(false);
+    expect(bridge?.getSnapshot().settings.preferredStartCameraOff).toBe(false);
+  });
+
   it("lists the extension's call tabs, brings one to front, and forgets them when it leaves", async () => {
     const { connect } = await cameraHarness(false);
     const extension = await connect("extension");

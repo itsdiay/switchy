@@ -17,7 +17,7 @@ import {
   type SystemMicState,
   webCallApp,
 } from "@switchy/protocol";
-import { activeCallOwner, nextCallStartedAt, resolveState } from "./aggregator";
+import { activeCallOwner, lobbyWeb, nextCallStartedAt, resolveState, webControlOwner } from "./aggregator";
 import { joinMeeting } from "./calendar/join";
 import { readNextMeeting } from "./calendar/reader";
 import type { MicController } from "./mic/controller";
@@ -309,11 +309,7 @@ export class SwitchyBridge {
         await this.smartCall();
         break;
       case "joinMeeting":
-        await joinMeeting({
-          settings: this.settings,
-          now: this.now(),
-          dbPath: this.calendarDbPath,
-        });
+        await this.joinOrEnterLobby();
         break;
       case "leaveCall":
         this.leaveCall();
@@ -346,11 +342,20 @@ export class SwitchyBridge {
     }
   }
 
+  private controlOwner(): "native" | "web" | "system" {
+    return webControlOwner(this.meet, this.native, this.settings, this.tabs);
+  }
+
+  private inLobby(): boolean {
+    return Boolean(lobbyWeb({ meet: this.meet, settings: this.settings, tabs: this.tabs }));
+  }
+
   private async toggleMic(): Promise<void> {
-    const owner = activeCallOwner(this.meet, this.native, this.settings);
+    const owner = this.controlOwner();
     if (owner === "web" || owner === "native") {
-      // In a call, Mute only toggles that call. Never the macOS system mic.
-      this.userToggledThisCall = true;
+      // In a call or lobby, Mute only toggles that call. Never the macOS system mic.
+      if (owner === "web" && this.meet?.inCall) this.userToggledThisCall = true;
+      if (owner === "native") this.userToggledThisCall = true;
       this.sendCallMicCommand(owner, "toggleMic");
       return;
     }
@@ -442,7 +447,7 @@ export class SwitchyBridge {
     }
     // A press during the call wins over the choice made before it.
     this.cancelCameraStart();
-    const owner = activeCallOwner(this.meet, this.native, this.settings);
+    const owner = this.controlOwner();
     if (owner === "web") {
       this.sendWebCommand("toggleCamera");
       return;
@@ -491,6 +496,18 @@ export class SwitchyBridge {
     });
   }
 
+  private async joinOrEnterLobby(): Promise<void> {
+    if (this.inLobby()) {
+      this.sendWebCommand("join");
+      return;
+    }
+    await joinMeeting({
+      settings: this.settings,
+      now: this.now(),
+      dbPath: this.calendarDbPath,
+    });
+  }
+
   private async smartCall(): Promise<void> {
     const snapshot = this.buildSnapshot();
     if (snapshot.smartCall === "answer") {
@@ -502,11 +519,7 @@ export class SwitchyBridge {
       this.leaveCall();
       return;
     }
-    await joinMeeting({
-      settings: this.settings,
-      now: this.now(),
-      dbPath: this.calendarDbPath,
-    });
+    await this.joinOrEnterLobby();
   }
 
   private leaveCall(): void {

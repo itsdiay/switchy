@@ -196,6 +196,7 @@ function sameCallState(a: MeetCallState | null, b: MeetCallState | null): boolea
     a.url === b.url &&
     a.title === b.title &&
     a.inCall === b.inCall &&
+    Boolean(a.lobby) === Boolean(b.lobby) &&
     a.micMuted === b.micMuted &&
     a.cameraOff === b.cameraOff
   );
@@ -210,6 +211,7 @@ function toCallState(tab: chrome.tabs.Tab, state: TabDomState): MeetCallState | 
     url: state.url || tab.url || "",
     title: state.title || tab.title || webAppTitle(app),
     inCall: Boolean(state.inCall),
+    lobby: Boolean(state.lobby) && !state.inCall,
     micMuted: Boolean(state.micMuted),
     cameraOff: Boolean(state.cameraOff),
     updatedAt: Date.now(),
@@ -219,7 +221,8 @@ function toCallState(tab: chrome.tabs.Tab, state: TabDomState): MeetCallState | 
 function pickBestState(states: MeetCallState[]): MeetCallState | null {
   if (states.length === 0) return null;
   const inCall = states.filter((state) => state.inCall);
-  const pool = inCall.length > 0 ? inCall : states;
+  const lobby = states.filter((state) => state.lobby && !state.inCall);
+  const pool = inCall.length > 0 ? inCall : lobby.length > 0 ? lobby : states;
   return pool.sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? null;
 }
 
@@ -507,7 +510,8 @@ async function readPopupState(refresh = true): Promise<PopupState> {
     cameraOff: daemonSnapshot?.cameraOff ?? true,
     cameraAvailable: daemonSnapshot?.cameraAvailable ?? false,
   };
-  if (current?.inCall) {
+  const lobby = Boolean(current?.lobby) && !current?.inCall;
+  if (current && (current.inCall || lobby)) {
     try {
       const tab = await chrome.tabs.get(current.tabId);
       const app = webCallApp(current);
@@ -517,9 +521,10 @@ async function readPopupState(refresh = true): Promise<PopupState> {
         label: WEB_LABELS[app],
         tabId: current.tabId,
         title: daemon?.title || current.title || webAppTitle(app),
-        startedAt: daemon?.startedAt ?? localCallStarts.get(current.tabId) ?? null,
+        startedAt: current.inCall ? (daemon?.startedAt ?? localCallStarts.get(current.tabId) ?? null) : null,
         inFront: await isTabInFront(tab),
         incoming: false,
+        ...(lobby ? { lobby: true } : {}),
       };
       controls = { micMuted: current.micMuted, cameraOff: current.cameraOff, cameraAvailable: true };
     } catch {
@@ -553,7 +558,11 @@ async function pressTile(message: Extract<PopupRequest, { type: "popup.press" }>
   }
   if (message.control === "camera" && !tiles.camera.available) return "This call has no camera.";
   if (call?.tabId != null) {
-    const command = { call: "leaveCall", mic: "toggleMic", camera: "toggleCamera" }[message.control];
+    const command = {
+      call: call.lobby ? "join" : "leaveCall",
+      mic: "toggleMic",
+      camera: "toggleCamera",
+    }[message.control];
     const result = (await sendToTab(call.tabId, { type: "meet.command", command })) as { ok?: boolean } | null;
     if (result?.ok !== true) return "Could not change the call controls.";
     await new Promise((resolve) => setTimeout(resolve, 200));
@@ -590,7 +599,7 @@ async function handlePopupMessage(message: PopupRequest): Promise<PopupResponse>
         const current = lastState;
         if (
           !isConnected() ||
-          !current?.inCall ||
+          !(current?.inCall || current?.lobby) ||
           typeof message.tabId !== "number" ||
           current.tabId !== message.tabId
         ) {

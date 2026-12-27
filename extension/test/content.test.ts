@@ -43,6 +43,7 @@ describe("content script reinjection", () => {
     vi.stubGlobal("MutationObserver", FakeObserver);
     vi.stubGlobal("chrome", {
       runtime: {
+        id: "switchy",
         sendMessage,
         onMessage: {
           addListener(listener: Listener) {
@@ -104,5 +105,33 @@ describe("content script reinjection", () => {
     const stale = vi.fn();
     expect(firstListener({ type: "meet.query" }, {}, stale)).toBe(false);
     expect(stale).not.toHaveBeenCalled();
+  });
+
+  it("tears down the timer, observer, listener, and handle when the extension context is invalidated", async () => {
+    const { startContentScript } = await import("../src/content");
+    expect(FakeObserver.instances).toHaveLength(1);
+    expect(listeners).toHaveLength(1);
+    expect(activeIntervals.size).toBe(1);
+
+    const observer = FakeObserver.instances[0]!;
+    const chromeRuntime = (globalThis as unknown as { chrome: { runtime: { id?: string } } }).chrome.runtime;
+    delete chromeRuntime.id;
+    sendMessage.mockImplementation(() => {
+      throw new Error("Extension context invalidated.");
+    });
+
+    expect(() => vi.advanceTimersByTime(1000)).not.toThrow();
+
+    expect(observer.disconnected).toBe(true);
+    expect(activeIntervals.size).toBe(0);
+    expect(listeners).toHaveLength(0);
+    expect((globalThis as typeof globalThis & { __switchyCallContent?: unknown }).__switchyCallContent).toBeUndefined();
+
+    sendMessage.mockClear();
+    observer.callback();
+    vi.advanceTimersByTime(2000);
+    expect(sendMessage).not.toHaveBeenCalled();
+
+    startContentScript();
   });
 });

@@ -11,6 +11,8 @@ export interface PopupCall {
   startedAt: number | null;
   inFront: boolean;
   incoming: boolean;
+  /** Pre-join screen: Join clicks the lobby button, and mic/camera control that tab. */
+  lobby?: boolean;
 }
 
 export interface PopupTiles {

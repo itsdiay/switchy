@@ -33,6 +33,7 @@ final class PopoverStateTests: XCTestCase {
         XCTAssertEqual(state("incoming") { $0.keys.camera = "off" }.cameraDetail, "Starts off")
         XCTAssertEqual(state("call").cameraDetail, "On")
         XCTAssertEqual(state("call-iphone").cameraDetail, "Unavailable")
+        XCTAssertEqual(state("free") { $0.micMode = "call"; $0.keys.camera = "off"; $0.cameraOff = true }.cameraDetail, "Off")
     }
 
     func testExtensionRowNamesTheTabOnlyForWebCalls() {

@@ -248,6 +248,17 @@ function activeWeb(input: AggregatorInput) {
   return { state: input.meet, app };
 }
 
+/** A pre-join tab whose mic, camera, and join button can be used without treating it as a call. */
+export function lobbyWeb(input: Pick<AggregatorInput, "meet" | "tabs" | "settings">) {
+  const meet = input.meet;
+  if (!meet || meet.inCall) return null;
+  const app = webCallApp(meet);
+  if (!sourceEnabled(input.settings, app)) return null;
+  const tabLobby = (input.tabs ?? []).some((tab) => tab.tabId === meet.tabId && tab.status === "lobby");
+  if (!meet.lobby && !tabLobby) return null;
+  return { state: meet, app };
+}
+
 export function resolveState(input: AggregatorInput): AggregatedState {
   const settings = input.settings ?? DEFAULT_SETTINGS;
   if (settings.previewKeyStates) {
@@ -257,6 +268,7 @@ export function resolveState(input: AggregatorInput): AggregatedState {
   const incoming = incomingNative(input);
   const nativeActive = activeNative(input);
   const web = activeWeb(input);
+  const lobby = nativeActive || web ? null : lobbyWeb({ ...input, settings });
 
   let source: CallSource = "none";
   let micMuted = false;
@@ -282,6 +294,13 @@ export function resolveState(input: AggregatorInput): AggregatedState {
     micMode = "call";
     startedAt = input.callStartedAt ?? web.state.updatedAt;
     status = "in-call";
+  } else if (lobby) {
+    // Live lobby controls, without starting the call timer or banner.
+    source = lobby.app;
+    micMuted = lobby.state.micMuted;
+    cameraOff = lobby.state.cameraOff;
+    cameraAvailable = true;
+    micMode = "call";
   } else {
     // Idle: the mic key shows the starting mute state for the next call.
     source = "none";
@@ -301,7 +320,7 @@ export function resolveState(input: AggregatorInput): AggregatedState {
     ? "answer"
     : status === "in-call"
       ? "leave"
-      : nextMeeting
+      : lobby || nextMeeting
         ? "join"
         : "start";
 
@@ -399,4 +418,16 @@ export function activeCallOwner(
   if (native?.active && sourceEnabled(settings, native.active.app)) return "native";
   if (meet?.inCall && sourceEnabled(settings, webCallApp(meet))) return "web";
   return "system";
+}
+
+/** Mic, camera, and join can target a lobby tab even though it is not an active call. */
+export function webControlOwner(
+  meet: MeetCallState | null,
+  native: NativeCallState | null,
+  settings: Settings,
+  tabs: DetectedTab[] = [],
+): "native" | "web" | "system" {
+  const owner = activeCallOwner(meet, native, settings);
+  if (owner !== "system") return owner;
+  return lobbyWeb({ meet, settings, tabs }) ? "web" : "system";
 }

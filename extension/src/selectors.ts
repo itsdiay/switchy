@@ -97,6 +97,32 @@ export function isMeetPrejoin(root: ParentNode = document): boolean {
 
 const PREJOIN_BUTTONS = ["join", "join now", "ask to join", "join meeting"];
 
+/** Labels that actually enter the meeting. "Other ways to join" is a menu, not a join. */
+const JOIN_CLICK_LABELS = ["join now", "ask to join", "switch here", "join here too", "join meeting"];
+
+function joinControlText(element: Element): { aria: string; text: string } {
+  return {
+    aria: (element.getAttribute("aria-label") ?? "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim().toLowerCase(),
+    text: (element.textContent ?? "").replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim().toLowerCase(),
+  };
+}
+
+function isJoinClickLabel(label: string): boolean {
+  if (!label || label.includes("other ways to join")) return false;
+  if (JOIN_CLICK_LABELS.some((needle) => label.includes(needle))) return true;
+  return label === "join";
+}
+
+/** The lobby button that joins the meeting, including Zoom and Teams pre-join. */
+export function queryJoinButton(root: ParentNode = document): HTMLElement | null {
+  const controls = root.querySelectorAll("button, [role='button']");
+  for (const control of Array.from(controls)) {
+    const { aria, text } = joinControlText(control);
+    if (isJoinClickLabel(aria) || isJoinClickLabel(text)) return control as HTMLElement;
+  }
+  return null;
+}
+
 /** The Zoom and Teams screens before a call also show microphone and camera buttons. */
 export function hasJoinButton(root: ParentNode = document): boolean {
   return Array.from(root.querySelectorAll("button, [role='button']")).some((control) =>

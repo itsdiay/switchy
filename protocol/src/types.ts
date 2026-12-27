@@ -55,7 +55,16 @@ export type CommandName =
   | "setPreview"
   | "focusTab";
 
-export type MeetCommandName = "toggleMic" | "muteMic" | "toggleCamera" | "turnCameraOff" | "leaveCall" | "focusTab";
+export type MeetCommandName =
+  | "toggleMic"
+  | "muteMic"
+  | "unmuteMic"
+  | "toggleCamera"
+  | "turnCameraOff"
+  | "turnCameraOn"
+  | "join"
+  | "leaveCall"
+  | "focusTab";
 export type NativeCommandName =
   | "toggleMic"
   | "muteMic"
@@ -102,6 +111,8 @@ export interface MeetCallState {
   url: string;
   title: string;
   inCall: boolean;
+  /** Pre-join or waiting-room screen. Mic, camera, and join stay controllable while this is set. */
+  lobby?: boolean;
   micMuted: boolean;
   cameraOff: boolean;
   updatedAt: number;

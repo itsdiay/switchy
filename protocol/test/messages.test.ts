@@ -41,6 +41,30 @@ describe("extension and bridge message protocol", () => {
     expect(parsed.state.inCall).toBe(true);
   });
 
+  it("accepts a lobby Meet state and a join command", () => {
+    const state = parseMessage(
+      encodeMessage(
+        meetStateMessage({
+          tabId: 12,
+          url: "https://meet.google.com/abc-defg-hij",
+          title: "Standup",
+          inCall: false,
+          lobby: true,
+          micMuted: true,
+          cameraOff: false,
+          updatedAt: 1_700_000_000_000,
+        }),
+      ),
+    );
+    expect(state.type).toBe("meet.state");
+    if (state.type !== "meet.state" || state.state === null) throw new Error("expected lobby state");
+    expect(state.state.inCall).toBe(false);
+    expect(state.state.lobby).toBe(true);
+
+    const command = parseMessage(JSON.stringify({ v: PROTOCOL_VERSION, type: "meet.command", command: "join" }));
+    expect(command).toMatchObject({ type: "meet.command", command: "join" });
+  });
+
   it("accepts a cleared Meet state when the tab leaves", () => {
     const parsed = parseMessage(encodeMessage(meetStateMessage(null)));
     expect(parsed.type).toBe("meet.state");
