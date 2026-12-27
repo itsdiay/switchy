@@ -44,21 +44,21 @@ enum SetupPaths {
     /// Runs the installed SwitchyWatcher through launchd so macOS judges the
     /// watcher's own Accessibility grant. A copy started by Switchy.app or a
     /// terminal can inherit that parent's grant and report trusted wrongly.
-    private static func runWatcherViaLaunchd(_ argument: String, label: String, waitForExit: Bool) -> String? {
+    static func watcherAccessibilityTrusted() -> Bool? {
+        let label = "com.switchy.axcheck"
         let watcher = watcherURL
         guard FileManager.default.isExecutableFile(atPath: watcher.path) else { return nil }
         let output = supportDir.appendingPathComponent("\(label).txt")
         try? FileManager.default.removeItem(at: output)
         _ = launchctl(["remove", label])
-        guard launchctl(["submit", "-l", label, "-o", output.path, "--", watcher.path, argument]) else { return nil }
-        // Removing the job stops its process, so only the finished check is removed here.
-        defer { if waitForExit { _ = launchctl(["remove", label]) } }
-        guard waitForExit else { return nil }
+        guard launchctl(["submit", "-l", label, "-o", output.path, "--", watcher.path, "--check-accessibility"]) else { return nil }
+        // launchd starts a submitted job again each time it ends, until the job is removed.
+        defer { _ = launchctl(["remove", label]) }
         let deadline = Date().addingTimeInterval(3)
         while Date() < deadline {
             if let text = try? String(contentsOf: output, encoding: .utf8),
-               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                return text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+               let trusted = Bool(text.trimmingCharacters(in: .whitespacesAndNewlines)) {
+                return trusted
             }
             Thread.sleep(forTimeInterval: 0.05)
         }
@@ -80,19 +80,9 @@ enum SetupPaths {
         }
     }
 
-    static func watcherAccessibilityTrusted() -> Bool? {
-        guard let text = runWatcherViaLaunchd("--check-accessibility", label: "com.switchy.axcheck", waitForExit: true) else {
-            return nil
-        }
-        if text == "true" { return true }
-        if text == "false" { return false }
-        return nil
-    }
-
-    /// Asks macOS to list SwitchyWatcher itself under Accessibility, then opens that pane.
-    static func promptWatcherAccessibility() {
-        _ = runWatcherViaLaunchd("--prompt-accessibility", label: "com.switchy.axprompt", waitForExit: false)
-        openSystemSettings("Privacy_Accessibility")
+    /// Earlier versions left a job behind that asked for Accessibility again every 10 seconds.
+    static func removeLeftoverPrompt() {
+        _ = launchctl(["remove", "com.switchy.axprompt"])
     }
 
     static func openSystemSettings(_ pane: String) {

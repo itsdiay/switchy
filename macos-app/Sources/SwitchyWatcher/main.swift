@@ -407,20 +407,14 @@ func standForItself() {
 standForItself()
 
 if CommandLine.arguments.contains("--check-accessibility") {
-    print(AX.trusted(prompt: false) ? "true" : "false")
-    exit(0)
-}
-
-if CommandLine.arguments.contains("--prompt-accessibility") {
-    _ = AX.trusted(prompt: true)
-    print(AX.trusted(prompt: false) ? "true" : "false")
+    print(AX.trusted ? "true" : "false")
     exit(0)
 }
 
 var lastJSON = ""
 
 func publish() {
-    let trusted = AX.trusted(prompt: false)
+    let trusted = AX.trusted
     let incoming = trusted ? detectIncoming() : nil
     let active = trusted ? detectActive() : nil
     let state = NativeState(
