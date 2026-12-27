@@ -54,9 +54,9 @@ public let profiles: [AppProfile] = [
         incomingNeedles: ["huddle"],
         activeNeedles: ["huddle"],
         activeButtons: ["leave huddle", "leave", "mute", "unmute"],
-        muteButtons: ["unmute", "mute", "microphone"],
-        cameraButtons: ["turn on camera", "turn off camera", "camera", "video"],
-        leaveButtons: ["leave huddle", "leave", "end"]
+        muteButtons: ["unmute microphone", "mute microphone", "unmute", "mute"],
+        cameraButtons: ["turn on camera", "turn off camera"],
+        leaveButtons: ["leave huddle", "leave"]
     ),
     AppProfile(
         id: "zoom",

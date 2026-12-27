@@ -213,6 +213,63 @@ func profile(for id: String?) -> AppProfile? {
     return profiles.first(where: { $0.id == id })
 }
 
+func logAction(app: String, command: String, label: String, method: String, status: String) {
+    let line = "SwitchyWatcher action app=\(app) command=\(command) label=\"\(label)\" method=\(method) status=\(status)\n"
+    if let data = line.data(using: .utf8) {
+        FileHandle.standardError.write(data)
+    }
+}
+
+@discardableResult
+func activateButton(_ button: AXUIElement, app: String, command: String) -> Bool {
+    let result = AX.activate(button)
+    logAction(
+        app: app,
+        command: command,
+        label: result.label,
+        method: result.method,
+        status: result.success ? "ok \(result.detail)" : "error \(result.detail)"
+    )
+    return result.success
+}
+
+func slackNames(for command: String) -> Set<String>? {
+    switch command {
+    case "toggleMic":
+        return CallMatching.slackHuddleMicToggleNames
+    case "muteMic":
+        return CallMatching.slackHuddleMicMuteNames
+    case "toggleCamera":
+        return CallMatching.slackHuddleCameraToggleNames
+    case "turnCameraOff":
+        return CallMatching.slackHuddleCameraOffNames
+    case "leaveCall":
+        return CallMatching.slackHuddleLeaveNames
+    default:
+        return nil
+    }
+}
+
+/// Slack huddle actions stay inside the huddle window or docked huddle
+/// container and match exact control names, so main-window buttons such as
+/// "Record video clip" are never pressed.
+@discardableResult
+func pressSlackHuddle(command: String) -> Bool {
+    guard let names = slackNames(for: command) else { return false }
+    let roots = AX.slackHuddleRoots()
+    if roots.isEmpty {
+        logAction(app: "slack", command: command, label: "", method: "none", status: "error huddle-not-found")
+        return false
+    }
+    for root in roots {
+        if let button = AX.findButton(in: root, exactNames: names) {
+            return activateButton(button, app: "slack", command: command)
+        }
+    }
+    logAction(app: "slack", command: command, label: "", method: "none", status: "error button-not-found")
+    return false
+}
+
 func pressIncoming() {
     var scan = profiles
     if let preferred = profile(for: lastIncomingApp) {
@@ -223,7 +280,7 @@ func pressIncoming() {
         for item in scan {
             if let button = AX.findButton(in: root, matching: item.answerButtons),
                AX.treeContains(root, needles: item.bannerNeedles) {
-                _ = AX.press(button)
+                _ = activateButton(button, app: item.id, command: "answerCall")
                 return
             }
         }
@@ -231,45 +288,70 @@ func pressIncoming() {
     for item in scan {
         for root in appRoots(item) {
             if let button = AX.findButton(in: root, matching: item.answerButtons) {
-                _ = AX.press(button)
+                _ = activateButton(button, app: item.id, command: "answerCall")
                 return
             }
         }
     }
+    logAction(app: lastIncomingApp ?? "unknown", command: "answerCall", label: "", method: "none", status: "error button-not-found")
 }
 
-func pressActive(_ needlesFor: (AppProfile) -> [String]) {
+func pressActive(_ needlesFor: (AppProfile) -> [String], command: String) {
     let preferred = profile(for: lastActiveApp)
     var scan = profiles
     if let preferred {
         scan = [preferred] + profiles.filter { $0.id != preferred.id }
     }
+    if lastActiveApp == "slack" {
+        _ = pressSlackHuddle(command: command)
+        return
+    }
     for item in scan {
+        if item.id == "slack" {
+            if lastActiveApp == nil, pressSlackHuddle(command: command) { return }
+            continue
+        }
         for root in appRoots(item) {
             if let button = AX.findButton(in: root, matching: needlesFor(item)) {
-                _ = AX.press(button)
+                _ = activateButton(button, app: item.id, command: command)
                 return
             }
         }
     }
+    logAction(app: lastActiveApp ?? "unknown", command: command, label: "", method: "none", status: "error button-not-found")
 }
 
 /// Presses only a button whose label says it turns the camera off, and only in
 /// the app that has the call, so it can never turn a camera on.
 func turnActiveCameraOff() {
-    guard let item = profile(for: lastActiveApp) else { return }
+    guard let item = profile(for: lastActiveApp) else {
+        logAction(app: "unknown", command: "turnCameraOff", label: "", method: "none", status: "error no-active-call")
+        return
+    }
+    if item.id == "slack" {
+        _ = pressSlackHuddle(command: "turnCameraOff")
+        return
+    }
     for root in appRoots(item) {
         if let button = AX.findButton(in: root, matching: turnCameraOffButtons) {
-            _ = AX.press(button)
+            _ = activateButton(button, app: item.id, command: "turnCameraOff")
             return
         }
     }
+    logAction(app: item.id, command: "turnCameraOff", label: "", method: "none", status: "error button-not-found")
 }
 
 /// Presses only a button that mutes the mic, and only in the app that has the
 /// call, so it can never unmute.
 func muteActiveMic() {
-    guard let item = profile(for: lastActiveApp) else { return }
+    guard let item = profile(for: lastActiveApp) else {
+        logAction(app: "unknown", command: "muteMic", label: "", method: "none", status: "error no-active-call")
+        return
+    }
+    if item.id == "slack" {
+        _ = pressSlackHuddle(command: "muteMic")
+        return
+    }
     for root in appRoots(item) {
         var button: AXUIElement?
         AX.walk(root) { element in
@@ -278,10 +360,11 @@ func muteActiveMic() {
             return true
         }
         if let button {
-            _ = AX.press(button)
+            _ = activateButton(button, app: item.id, command: "muteMic")
             return
         }
     }
+    logAction(app: item.id, command: "muteMic", label: "", method: "none", status: "error button-not-found")
 }
 
 func handleCommand(_ command: String) {
@@ -289,15 +372,15 @@ func handleCommand(_ command: String) {
     case "answerCall":
         pressIncoming()
     case "toggleMic":
-        pressActive { $0.muteButtons }
+        pressActive({ $0.muteButtons }, command: "toggleMic")
     case "muteMic":
         muteActiveMic()
     case "toggleCamera":
-        pressActive { $0.cameraButtons }
+        pressActive({ $0.cameraButtons }, command: "toggleCamera")
     case "turnCameraOff":
         turnActiveCameraOff()
     case "leaveCall":
-        pressActive { $0.leaveButtons }
+        pressActive({ $0.leaveButtons }, command: "leaveCall")
     default:
         break
     }

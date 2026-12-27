@@ -77,6 +77,9 @@ export class ProcessNativeWatcher implements NativeWatcher {
   private spawnHelper(): void {
     this.child = spawn(this.helperPath, [], { stdio: ["pipe", "pipe", "pipe"] });
     this.child.stdout.on("data", (chunk) => this.onStdout(String(chunk)));
+    this.child.stderr.on("data", (chunk) => {
+      process.stderr.write(chunk);
+    });
     this.child.on("exit", () => {
       this.child = null;
       this.restartTimer = setTimeout(() => this.spawnHelper(), 1500);
