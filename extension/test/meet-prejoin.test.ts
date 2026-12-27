@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { adapterInCall, adapterInLobby } from "../src/adapters";
-import { isInCall, isMeetPrejoin } from "../src/selectors";
+import { isInCall, isMeetPrejoin, queryJoinButton } from "../src/selectors";
 
 interface FakeElement {
   tag: string;
@@ -114,6 +114,25 @@ describe("Google Meet pre-join detection", () => {
   it("does not treat a lobby with only preview mic and camera buttons as a call", () => {
     const lobby = fakeDocument([el("div", {}, "Camera is off"), mic(true), camera(true)]);
     expect(adapterInCall("meet", lobby)).toBe(false);
+  });
+
+  it("finds the lobby join button and ignores Other ways to join", () => {
+    const joinNow = fakeDocument([
+      mic(true),
+      camera(true),
+      el("button", {}, "Other ways to join"),
+      el("button", {}, "Join now"),
+    ]);
+    expect(queryJoinButton(joinNow)?.textContent).toContain("Join now");
+
+    const ask = fakeDocument([el("button", { "aria-label": "Ask to join" }, "Ask to join")]);
+    expect(queryJoinButton(ask)?.getAttribute("aria-label")).toBe("Ask to join");
+
+    const switched = fakeDocument([el("button", {}, "Switch here")]);
+    expect(queryJoinButton(switched)?.textContent).toContain("Switch here");
+
+    const zoom = fakeDocument([el("button", {}, "Join")]);
+    expect(queryJoinButton(zoom)?.textContent).toBe("Join");
   });
 
   it("treats the meeting as a call once the Leave call button is present", () => {

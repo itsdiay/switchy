@@ -68,12 +68,21 @@ export function callTiles(
     };
   }
   if (call) {
-    return {
-      call: { kind: "leave", app: call.app, detail: leaveNoun(call.app) },
+    const liveControls = {
       mic: { cut: controls.micMuted, detail: controls.micMuted ? "Muted" : "On" },
       camera: controls.cameraAvailable
         ? { cut: controls.cameraOff, available: true, detail: controls.cameraOff ? "Off" : "On" }
         : { cut: false, available: false, detail: "Unavailable" },
+    };
+    if (call.lobby) {
+      return {
+        call: { kind: "join", app: call.app, detail: leaveNoun(call.app) },
+        ...liveControls,
+      };
+    }
+    return {
+      call: { kind: "leave", app: call.app, detail: leaveNoun(call.app) },
+      ...liveControls,
     };
   }
   const app = settings.defaultCallApp ?? "meet";

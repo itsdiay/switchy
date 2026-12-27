@@ -1,8 +1,16 @@
 import type { WebCallApp } from "@switchy/protocol";
 import { adapterForUrl, adapterInCall, adapterInLobby, adapterTitle, readAdapterMuted, selectorsFor } from "./adapters";
-import { queryFirst } from "./selectors";
+import { queryFirst, queryJoinButton } from "./selectors";
 
-type CallCommand = "toggleMic" | "muteMic" | "toggleCamera" | "turnCameraOff" | "leaveCall";
+type CallCommand =
+  | "toggleMic"
+  | "muteMic"
+  | "unmuteMic"
+  | "toggleCamera"
+  | "turnCameraOff"
+  | "turnCameraOn"
+  | "join"
+  | "leaveCall";
 
 interface CallDomState {
   app: WebCallApp;
@@ -60,13 +68,36 @@ function runCommand(command: CallCommand): boolean {
     const mic = queryFirst(selectors.mic);
     return readAdapterMuted(mic) === false && click(mic);
   }
+  if (command === "unmuteMic") {
+    const mic = queryFirst(selectors.mic);
+    return readAdapterMuted(mic) === true && click(mic);
+  }
   if (command === "turnCameraOff") {
     // Only press the button when it clearly says the camera is on.
     const camera = queryFirst(selectors.camera);
     return readAdapterMuted(camera) === false && click(camera);
   }
+  if (command === "turnCameraOn") {
+    const camera = queryFirst(selectors.camera);
+    return readAdapterMuted(camera) === true && click(camera);
+  }
+  if (command === "join") return click(queryJoinButton());
   if (command === "leaveCall") return click(queryFirst(selectors.leave));
   return false;
+}
+
+/** Reloading the extension leaves this page's old content script running with a dead runtime. */
+export function extensionContextValid(): boolean {
+  try {
+    return Boolean(chrome.runtime?.id);
+  } catch {
+    return false;
+  }
+}
+
+function isInvalidatedContext(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? "");
+  return /extension context invalidated/i.test(message) || !extensionContextValid();
 }
 
 /** Starts the call observer, replacing any earlier instance in this page. */
@@ -76,18 +107,54 @@ export function startContentScript(): void {
 
   let stopped = false;
   let lastPayload = "";
+  let timer: ReturnType<typeof setInterval> | undefined;
+  let observer: MutationObserver | undefined;
+
+  const runtime: ContentRuntime = {
+    stop() {
+      if (stopped) return;
+      stopped = true;
+      observer?.disconnect();
+      if (timer !== undefined) clearInterval(timer);
+      try {
+        chrome.runtime.onMessage.removeListener(onMessage);
+      } catch {
+        // The runtime is already gone after an extension reload.
+      }
+      if (world[RUNTIME_KEY] === runtime) delete world[RUNTIME_KEY];
+    },
+  };
+
+  function stopIfInvalidated(): boolean {
+    if (extensionContextValid()) return false;
+    runtime.stop();
+    return true;
+  }
 
   function publish(): void {
     if (stopped) return;
+    if (stopIfInvalidated()) return;
     const state = readState();
     if (!state) return;
     const payload = JSON.stringify(state);
     if (payload === lastPayload) return;
     lastPayload = payload;
-    void chrome.runtime.sendMessage({ type: "meet.dom", state });
+    try {
+      const pending = chrome.runtime.sendMessage({ type: "meet.dom", state }) as Promise<unknown> | void;
+      if (pending && typeof pending.then === "function") {
+        void pending.catch((error: unknown) => {
+          if (isInvalidatedContext(error)) runtime.stop();
+        });
+      }
+      if (chrome.runtime.lastError && isInvalidatedContext(chrome.runtime.lastError.message)) {
+        runtime.stop();
+      }
+    } catch (error) {
+      if (isInvalidatedContext(error)) runtime.stop();
+    }
   }
 
-  const observer = new MutationObserver(() => publish());
+  observer = new MutationObserver(() => publish());
   observer.observe(document.documentElement, {
     subtree: true,
     childList: true,
@@ -95,15 +162,16 @@ export function startContentScript(): void {
     attributeFilter: ["data-is-muted", "aria-label", "aria-pressed", "data-tid", "title"],
   });
 
-  const timer = setInterval(publish, 1000);
+  timer = setInterval(publish, 1000);
   publish();
 
-  const onMessage = (
+  function onMessage(
     message: { type?: string; command?: CallCommand },
     _sender: chrome.runtime.MessageSender,
     sendResponse: (response?: unknown) => void,
-  ): boolean => {
+  ): boolean {
     if (stopped) return false;
+    if (stopIfInvalidated()) return false;
     if (message?.type === "meet.command") {
       const ok = runCommand(message.command as CallCommand);
       setTimeout(publish, 150);
@@ -115,19 +183,15 @@ export function startContentScript(): void {
       return true;
     }
     return false;
-  };
+  }
 
-  chrome.runtime.onMessage.addListener(onMessage);
+  try {
+    chrome.runtime.onMessage.addListener(onMessage);
+  } catch (error) {
+    if (isInvalidatedContext(error)) runtime.stop();
+  }
 
-  world[RUNTIME_KEY] = {
-    stop() {
-      if (stopped) return;
-      stopped = true;
-      observer.disconnect();
-      clearInterval(timer);
-      chrome.runtime.onMessage.removeListener(onMessage);
-    },
-  };
+  if (!stopped) world[RUNTIME_KEY] = runtime;
 }
 
 startContentScript();

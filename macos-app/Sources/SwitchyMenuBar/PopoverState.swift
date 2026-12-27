@@ -131,7 +131,7 @@ struct PopoverState: Equatable {
         let cameraOff = camera == "off"
         if camera == "idle" {
             cameraDetail = "Unavailable"
-        } else if snapshot.status == "in-call" {
+        } else if snapshot.status == "in-call" || snapshot.micMode == "call" {
             cameraDetail = cameraOff ? "Off" : "On"
         } else {
             cameraDetail = cameraOff ? "Starts off" : "Starts on"

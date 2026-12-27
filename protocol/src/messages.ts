@@ -105,7 +105,17 @@ const COMMANDS: CommandName[] = [
   "setPreview",
   "focusTab",
 ];
-const MEET_COMMANDS: MeetCommandName[] = ["toggleMic", "muteMic", "toggleCamera", "turnCameraOff", "leaveCall", "focusTab"];
+const MEET_COMMANDS: MeetCommandName[] = [
+  "toggleMic",
+  "muteMic",
+  "unmuteMic",
+  "toggleCamera",
+  "turnCameraOff",
+  "turnCameraOn",
+  "join",
+  "leaveCall",
+  "focusTab",
+];
 const NATIVE_COMMANDS: NativeCommandName[] = [
   "toggleMic",
   "muteMic",
@@ -131,6 +141,7 @@ export function isMeetCallState(value: unknown): value is MeetCallState {
     typeof value.url === "string" &&
     typeof value.title === "string" &&
     typeof value.inCall === "boolean" &&
+    (value.lobby === undefined || typeof value.lobby === "boolean") &&
     typeof value.micMuted === "boolean" &&
     typeof value.cameraOff === "boolean" &&
     isFiniteNumber(value.updatedAt)

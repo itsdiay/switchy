@@ -162,6 +162,10 @@ describe("extension background popup messages", () => {
             if (message.command === "toggleMic") state.micMuted = !state.micMuted;
             if (message.command === "leaveCall") state.inCall = false;
             if (message.command === "toggleCamera") state.cameraOff = !state.cameraOff;
+            if (message.command === "join") {
+              state.lobby = false;
+              state.inCall = true;
+            }
             return { ok: true };
           }
           return null;
@@ -405,6 +409,50 @@ describe("extension background popup messages", () => {
     expect(socket()).not.toBe(previous);
     await authenticate();
     expect((await again)?.state.connection).toBe("connected");
+  });
+
+  it("controls mic, camera, and join from a Meet lobby without treating it as a call", async () => {
+    states.get(2).inCall = false;
+    states.get(3).lobby = true;
+    states.get(3).micMuted = true;
+    states.get(3).cameraOff = true;
+    await authenticate();
+    snapshot();
+
+    const state = (await request({ type: "popup.state" }))?.state;
+    expect(state?.call).toMatchObject({ app: "meet", tabId: 3, lobby: true, startedAt: null, incoming: false });
+    expect(state?.tiles).toEqual({
+      call: { kind: "join", app: "meet", detail: "meeting" },
+      mic: { cut: true, detail: "Muted" },
+      camera: { cut: true, available: true, detail: "Off" },
+    });
+    expect(chromeMock.action.setTitle).toHaveBeenLastCalledWith({ title: "Switchy, connected" });
+    expect(socket().sent.filter((message) => message.type === "meet.state").at(-1).state).toMatchObject({
+      tabId: 3,
+      inCall: false,
+      lobby: true,
+      micMuted: true,
+      cameraOff: true,
+    });
+
+    const mic = request(press("mic", "join", 3));
+    await vi.advanceTimersByTimeAsync(200);
+    expect((await mic)?.state.tiles?.mic.cut).toBe(false);
+    expect(states.get(3).micMuted).toBe(false);
+    expect(commands()).toEqual([]);
+
+    const camera = request(press("camera", "join", 3));
+    await vi.advanceTimersByTimeAsync(200);
+    expect((await camera)?.state.tiles?.camera.cut).toBe(false);
+    expect(states.get(3).cameraOff).toBe(false);
+
+    const join = request(press("call", "join", 3));
+    await vi.advanceTimersByTimeAsync(200);
+    expect(chromeMock.tabs.sendMessage).toHaveBeenCalledWith(3, { type: "meet.command", command: "join" });
+    expect((await join)?.state.call).toMatchObject({ tabId: 3 });
+    expect((await join)?.state.call?.lobby).toBeUndefined();
+    expect((await join)?.state.tiles?.call.kind).toBe("leave");
+    expect(states.get(3).inCall).toBe(true);
   });
 
   it("reports every call tab with its status, also one it cannot read", async () => {

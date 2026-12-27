@@ -289,6 +289,35 @@ describe("state aggregator / priority resolver", () => {
     expect(snapshot.keys.camera).toBe("off");
   });
 
+  it("reads lobby mic and camera without treating the tab as an active call", () => {
+    const snapshot = resolveState(
+      baseInput({
+        meet: {
+          tabId: 7,
+          url: "https://meet.google.com/abc-defg-hij",
+          title: "Standup",
+          inCall: false,
+          lobby: true,
+          micMuted: true,
+          cameraOff: true,
+          updatedAt: 20,
+        },
+        tabs: [{ tabId: 7, app: "meet", title: "Standup", status: "lobby" }],
+      }),
+    );
+    expect(snapshot.status).toBe("idle");
+    expect(snapshot.startedAt).toBeNull();
+    expect(snapshot.durationMs).toBeNull();
+    expect(snapshot.micMode).toBe("call");
+    expect(snapshot.micMuted).toBe(true);
+    expect(snapshot.cameraOff).toBe(true);
+    expect(snapshot.cameraAvailable).toBe(true);
+    expect(snapshot.keys.mic).toBe("muted");
+    expect(snapshot.keys.camera).toBe("off");
+    expect(snapshot.keys.smartCall).toBe("join");
+    expect(snapshot.source).toBe("meet");
+  });
+
   it("falls back cleanly when the Meet extension disconnects", () => {
     const snapshot = resolveState(
       baseInput({
