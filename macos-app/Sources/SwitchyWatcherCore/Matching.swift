@@ -139,6 +139,47 @@ public enum CallMatching {
         }
     }
 
+    /// Exact Slack huddle control names. Broad needles such as "video" must
+    /// never match main-window actions like "Record video clip".
+    public static let slackHuddleMicToggleNames: Set<String> = [
+        "mute microphone", "unmute microphone", "mute", "unmute",
+    ]
+    public static let slackHuddleMicMuteNames: Set<String> = [
+        "mute microphone", "mute",
+    ]
+    public static let slackHuddleCameraToggleNames: Set<String> = [
+        "turn on camera", "turn off camera",
+    ]
+    public static let slackHuddleCameraOffNames: Set<String> = [
+        "turn off camera",
+    ]
+    public static let slackHuddleLeaveNames: Set<String> = [
+        "leave", "leave huddle",
+    ]
+    public static let slackHuddleSurfaceNames: Set<String> = [
+        "mute microphone", "unmute microphone",
+        "turn on camera", "turn off camera",
+        "leave huddle",
+    ]
+
+    public static func slackLabel(_ raw: String, matches names: Set<String>) -> Bool {
+        names.contains(controlName(raw))
+    }
+
+    public static func slackLabels(_ labels: [String], match names: Set<String>) -> Bool {
+        labels.contains { slackLabel($0, matches: names) }
+    }
+
+    /// True when a Slack window is the huddle mini-window or the main window
+    /// while a huddle is docked in it. Window title alone is not enough: Slack
+    /// huddle mini-windows are often titled just "Slack", and a channel named
+    /// "huddle-test" is idle.
+    public static func isSlackHuddleSurface(buttonLabels: [String]) -> Bool {
+        if slackLabels(buttonLabels, match: slackHuddleSurfaceNames) { return true }
+        return slackLabels(buttonLabels, match: slackHuddleLeaveNames)
+            && slackLabels(buttonLabels, match: slackHuddleMicToggleNames)
+    }
+
     /// Decide whether an app is in a call from its button and tree labels.
     public static func looksInCall(buttonLabels: [String], treeLabels: [String], profile: AppProfile) -> Bool {
         let hangup = buttonLabels.contains(where: isHangupLabel)

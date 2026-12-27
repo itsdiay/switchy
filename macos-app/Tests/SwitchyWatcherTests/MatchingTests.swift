@@ -122,6 +122,56 @@ final class MatchingTests: XCTestCase {
     func testActiveSlackHuddle() {
         let buttons = ["Leave", "Mute"]
         XCTAssertTrue(inCall("slack", buttons: buttons, tree: ["Huddle"] + buttons))
+
+        let modern = ["Leave huddle", "Mute microphone", "Turn off camera"]
+        XCTAssertTrue(inCall("slack", buttons: modern, tree: ["Slack"] + modern))
+        XCTAssertFalse(CallMatching.looksMuted(modern))
+        XCTAssertFalse(CallMatching.looksCameraOff(modern))
+
+        let muted = ["Leave", "Unmute microphone", "Turn on camera"]
+        XCTAssertTrue(CallMatching.looksMuted(muted))
+        XCTAssertTrue(CallMatching.looksCameraOff(muted))
+    }
+
+    func testSlackHuddleButtonsUseExactLabels() {
+        XCTAssertTrue(CallMatching.slackLabel("Mute microphone", matches: CallMatching.slackHuddleMicMuteNames))
+        XCTAssertTrue(CallMatching.slackLabel("Mute microphone (⌘⇧Space)", matches: CallMatching.slackHuddleMicMuteNames))
+        XCTAssertFalse(CallMatching.slackLabel("Unmute microphone", matches: CallMatching.slackHuddleMicMuteNames))
+        XCTAssertTrue(CallMatching.slackLabel("Unmute microphone", matches: CallMatching.slackHuddleMicToggleNames))
+        XCTAssertTrue(CallMatching.slackLabel("Turn on camera", matches: CallMatching.slackHuddleCameraToggleNames))
+        XCTAssertTrue(CallMatching.slackLabel("Turn off camera", matches: CallMatching.slackHuddleCameraOffNames))
+        XCTAssertFalse(CallMatching.slackLabel("Turn on camera", matches: CallMatching.slackHuddleCameraOffNames))
+        XCTAssertFalse(CallMatching.slackLabel("Record video clip", matches: CallMatching.slackHuddleCameraToggleNames))
+        XCTAssertFalse(CallMatching.slackLabel("Record video clip", matches: CallMatching.slackHuddleCameraOffNames))
+        XCTAssertTrue(CallMatching.slackLabel("Leave", matches: CallMatching.slackHuddleLeaveNames))
+        XCTAssertTrue(CallMatching.slackLabel("Leave huddle", matches: CallMatching.slackHuddleLeaveNames))
+        XCTAssertFalse(CallMatching.slackLabel("Leave channel", matches: CallMatching.slackHuddleLeaveNames))
+        XCTAssertFalse(CallMatching.label("Record video clip", matches: "turn on camera"))
+        XCTAssertTrue(CallMatching.label("Record video clip", matches: "video"))
+    }
+
+    func testSlackHuddleSurfaceDetection() {
+        XCTAssertTrue(
+            CallMatching.isSlackHuddleSurface(
+                buttonLabels: ["Mute microphone", "Turn on camera", "Leave"]
+            )
+        )
+        XCTAssertTrue(
+            CallMatching.isSlackHuddleSurface(buttonLabels: ["Leave", "Mute"])
+        )
+        XCTAssertFalse(
+            CallMatching.isSlackHuddleSurface(
+                buttonLabels: ["Record video clip", "Leave channel", "Mute channel"]
+            )
+        )
+        XCTAssertFalse(
+            CallMatching.isSlackHuddleSurface(
+                buttonLabels: ["Record video clip", "Leave channel"]
+            )
+        )
+        XCTAssertTrue(
+            CallMatching.isSlackHuddleSurface(buttonLabels: ["Leave", "Mute microphone"])
+        )
     }
 
     func testFaceTimeEndButton() {
