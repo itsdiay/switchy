@@ -16,8 +16,8 @@ final class AppModel: ObservableObject {
     private lazy var callBanner = CallBanner(client: client) { [weak self] in self?.openPopover() }
     private var wizard: SetupWizard?
     private var window: NSWindow?
+    private var windowDelegate: SetupWindowDelegate?
     private var windowResized: AnyCancellable?
-    private var windowClosed: AnyCancellable?
     private var pollTimer: Timer?
     private var started = false
     private var connectedSince: Date?
@@ -71,9 +71,13 @@ final class AppModel: ObservableObject {
             launchDecisionPending = false
             showLaunchWindow()
         }
-        if let wizard, running || stopped {
-            wizard.refresh(facts(), running: running)
-            if running, wizard.flow.item == .access, wizard.flow.phase == .waiting { checkWatcher() }
+        if let wizard {
+            if running || stopped {
+                wizard.refresh(facts(), running: running)
+                if running, wizard.flow.item == .access, wizard.flow.phase == .waiting { checkWatcher() }
+            } else {
+                wizard.syncHint()
+            }
         }
     }
 
@@ -133,6 +137,7 @@ final class AppModel: ObservableObject {
 
     func finishSetup() {
         finishedWith = facts().working.map(\.rawValue)
+        closeSetup()
         window?.close()
     }
 
@@ -169,9 +174,15 @@ final class AppModel: ObservableObject {
     private func showSetup(_ start: SetupFlow) {
         var flow = start
         flow.browser = .suggested(for: client.snapshot?.settings.browserApp)
+        closeSetup()
         wizard = SetupWizard(model: self, flow: flow)
         show(.setup)
         refresh()
+    }
+
+    private func closeSetup() {
+        wizard?.close()
+        wizard = nil
     }
 
     // MARK: Window
@@ -201,8 +212,7 @@ final class AppModel: ObservableObject {
             window.title = "Set up Switchy"
             host(SetupView(wizard: wizard), in: window)
         } else {
-            wizard?.close()
-            wizard = nil
+            closeSetup()
             window.title = "Switchy"
             host(MainWindowView(model: self), in: window)
         }
@@ -220,13 +230,9 @@ final class AppModel: ObservableObject {
         window.isReleasedWhenClosed = false
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
-        windowClosed = NotificationCenter.default.publisher(for: NSWindow.willCloseNotification, object: window)
-            .sink { [weak self] _ in
-                Task { @MainActor in
-                    self?.wizard?.close()
-                    self?.wizard = nil
-                }
-            }
+        let delegate = SetupWindowDelegate { [weak self] in self?.closeSetup() }
+        windowDelegate = delegate
+        window.delegate = delegate
         windowResized = NotificationCenter.default.publisher(for: NSWindow.didResizeNotification, object: window)
             .sink { [weak window] _ in
                 Task { @MainActor in
@@ -252,5 +258,19 @@ final class AppModel: ObservableObject {
         window.contentViewController = hosting
         // The window only takes the view's size later, which would leave a new window off center.
         window.setContentSize(hosting.view.fittingSize)
+    }
+}
+
+/// Closes the setup hint as soon as the setup window goes away, including the red close button.
+@MainActor
+private final class SetupWindowDelegate: NSObject, NSWindowDelegate {
+    private let onClose: () -> Void
+
+    init(onClose: @escaping () -> Void) {
+        self.onClose = onClose
+    }
+
+    nonisolated func windowWillClose(_ notification: Notification) {
+        MainActor.assumeIsolated { onClose() }
     }
 }
