@@ -98,10 +98,16 @@ final class SetupFlowTests: XCTestCase {
         calendar.update(.init(working: [.calendar]))
         XCTAssertNil(SetupWizard.settingsHintItem(flow: calendar, asked: true))
 
-        var done = SetupFlow(at: .item(.access), facts: .init(working: [.access]))
-        done.phase = .ok
-        done.move(1)
-        XCTAssertNil(SetupWizard.settingsHintItem(flow: done, asked: true))
+        var next = SetupFlow(at: .item(.access), facts: .init(working: [.access]))
+        next.phase = .ok
+        next.move(1)
+        XCTAssertEqual(next.step, .item(.calendar))
+        XCTAssertNil(SetupWizard.settingsHintItem(flow: next, asked: false))
+        next.move(1)
+        next.move(1)
+        next.move(1)
+        XCTAssertEqual(next.step, .done)
+        XCTAssertNil(SetupWizard.settingsHintItem(flow: next, asked: true))
 
         let review = SetupFlow(at: .review)
         XCTAssertNil(SetupWizard.settingsHintItem(flow: review, asked: true))
