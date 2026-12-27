@@ -407,6 +407,30 @@ describe("extension background popup messages", () => {
     expect((await again)?.state.connection).toBe("connected");
   });
 
+  it("reports every call tab with its status, also one it cannot read", async () => {
+    states.get(3).lobby = true;
+    tabs.push({ id: 4, windowId: 2, active: false, url: "https://teams.microsoft.com/v2/", title: "Chat | Microsoft Teams" });
+    states.set(4, null);
+    await authenticate();
+    expect(socket().sent.filter((message) => message.type === "meet.state").at(-1).tabs).toEqual([
+      { tabId: 2, app: "zoom", title: fixtures.calls.zoomWeb.title, status: "in-call" },
+      { tabId: 3, app: "meet", title: fixtures.calls.meet.title, status: "lobby" },
+      { tabId: 4, app: "teams", title: "Chat | Microsoft Teams", status: "idle" },
+    ]);
+  });
+
+  it("brings a call tab to front for the Mac app, and no other tab", async () => {
+    await authenticate();
+    socket().receive({ type: "meet.command", command: "focusTab", app: "meet", tabId: 3 });
+    await flush();
+    expect(chromeMock.tabs.update).toHaveBeenCalledWith(3, { active: true });
+    expect(chromeMock.windows.update).toHaveBeenCalledWith(2, { focused: true });
+    socket().receive({ type: "meet.command", command: "focusTab", app: "meet", tabId: 1 });
+    socket().receive({ type: "meet.command", command: "focusTab", app: "meet", tabId: 99 });
+    await flush();
+    expect(chromeMock.tabs.update).toHaveBeenCalledOnce();
+  });
+
   it("returns to disconnected when authentication times out", async () => {
     socket().open();
     await vi.advanceTimersByTimeAsync(5000);

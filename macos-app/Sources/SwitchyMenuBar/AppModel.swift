@@ -16,6 +16,7 @@ final class AppModel: ObservableObject {
     private lazy var callBanner = CallBanner(client: client) { [weak self] in self?.openPopover() }
     private var wizard: SetupWizard?
     private var window: NSWindow?
+    private var windowResized: AnyCancellable?
     private var windowClosed: AnyCancellable?
     private var pollTimer: Timer?
     private var started = false
@@ -52,6 +53,7 @@ final class AppModel: ObservableObject {
         if running {
             lastConnected = Date()
             connectedSince = connectedSince ?? Date()
+            rememberWhatWorks()
         } else {
             connectedSince = nil
         }
@@ -81,6 +83,16 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// The extension picks the tab and its window. macOS lets only the app in use raise another one, so the browser is raised here.
+    func bringToFront(_ row: PopoverState.DetectedRow) {
+        guard let tabId = row.tabId else { return }
+        client.send(command: "focusTab", tabId: tabId)
+        let name = client.snapshot?.settings.browserApp
+        let browser = NSWorkspace.shared.runningApplications.first { $0.localizedName == name && $0.activationPolicy == .regular }
+        guard let url = browser?.bundleURL else { return }
+        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+    }
+
     // MARK: Setup
 
     private func facts() -> SetupFlow.Facts {
@@ -95,10 +107,22 @@ final class AppModel: ObservableObject {
         return facts
     }
 
-    /// Permissions that worked when setup was last finished. Losing one brings setup back.
+    /// What worked when setup was last finished, or has worked since. Losing a permission in it brings setup back.
     private var finishedWith: [String]? {
         get { UserDefaults.standard.stringArray(forKey: "setupFinishedWith") }
         set { UserDefaults.standard.set(newValue, forKey: "setupFinishedWith") }
+    }
+
+    /// Steps left out of a finished setup that have not worked since. The main screen does not ask for them.
+    var skipped: Set<SetupItem> {
+        guard let finishedWith else { return [] }
+        return Set(SetupItem.allCases).subtracting(finishedWith.compactMap(SetupItem.init))
+    }
+
+    private func rememberWhatWorks() {
+        guard let before = finishedWith else { return }
+        let added = facts().working.map(\.rawValue).filter { !before.contains($0) }
+        if !added.isEmpty { finishedWith = before + added }
     }
 
     func finishSetup() {
@@ -197,7 +221,21 @@ final class AppModel: ObservableObject {
                     self?.wizard = nil
                 }
             }
+        windowResized = NotificationCenter.default.publisher(for: NSWindow.didResizeNotification, object: window)
+            .sink { [weak window] _ in
+                Task { @MainActor in
+                    guard let window, let screen = window.screen else { return }
+                    let origin = Self.origin(of: window.frame, keptIn: screen.visibleFrame)
+                    if origin != window.frame.origin { window.setFrameOrigin(origin) }
+                }
+            }
         return window
+    }
+
+    /// A window grows downwards. This lifts it when its bottom would leave the screen.
+    static func origin(of frame: NSRect, keptIn visible: NSRect) -> NSPoint {
+        let highest = visible.maxY - frame.height
+        return NSPoint(x: frame.minX, y: max(frame.minY, min(visible.minY, highest)))
     }
 
     private func host(_ view: some View, in window: NSWindow) {

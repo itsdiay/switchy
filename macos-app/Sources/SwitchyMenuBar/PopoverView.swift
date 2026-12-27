@@ -3,28 +3,40 @@ import SwiftUI
 struct PopoverView: View {
     @ObservedObject var model: AppModel
     @ObservedObject private var client: BridgeClient
-    @State private var showsSettings: Bool
+    @State private var page: Page
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    enum Page { case main, settings, detected }
 
     private let inWindow: Bool
 
-    init(model: AppModel, inWindow: Bool = false, showsSettings: Bool = false) {
+    init(model: AppModel, inWindow: Bool = false, page: Page = .main) {
         self.model = model
         client = model.client
         self.inWindow = inWindow
-        _showsSettings = State(initialValue: showsSettings)
+        _page = State(initialValue: page)
+    }
+
+    private var screenHeight: CGFloat {
+        model.screenHeight() - (inWindow ? MainWindowView.titleBarHeight : 0)
     }
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { _ in
             let state = PopoverState(snapshot: client.snapshot, connected: client.connected, now: model.clock())
             ZStack(alignment: .top) {
-                if showsSettings {
-                    PopoverSettingsView(client: client, state: state, screenHeight: model.screenHeight(),
-                                        openSetup: inWindow ? { model.showSetup() } : nil) { show(settings: false) }
+                switch page {
+                case .settings:
+                    PopoverSettingsView(client: client, state: state, screenHeight: screenHeight,
+                                        fix: { model.showSetup(for: $0) },
+                                        openSetup: inWindow ? { model.showSetup() } : nil) { show(.main) }
                         .transition(slide(from: .trailing))
-                } else {
-                    PopoverMainView(client: client, state: state, fix: { model.showSetup(for: $0) }) { show(settings: true) }
+                case .detected:
+                    DetectedView(state: state, screenHeight: screenHeight, bringToFront: model.bringToFront) { show(.main) }
+                        .transition(slide(from: .trailing))
+                case .main:
+                    PopoverMainView(client: client, state: state, problems: state.problems(without: model.skipped),
+                                    fix: { model.showSetup(for: $0) }, open: show)
                         .transition(slide(from: .leading))
                 }
             }
@@ -41,7 +53,7 @@ struct PopoverView: View {
         }
         .background(WindowHiddenReader {
             endKeyTest()
-            showsSettings = false
+            page = .main
         })
         .preferredColorScheme(.dark)
         .onAppear {
@@ -49,9 +61,9 @@ struct PopoverView: View {
         }
     }
 
-    private func show(settings: Bool) {
-        if !settings { endKeyTest() }
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { showsSettings = settings }
+    private func show(_ next: Page) {
+        if next != .settings { endKeyTest() }
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { page = next }
     }
 
     private func slide(from edge: Edge) -> AnyTransition {
@@ -68,8 +80,9 @@ struct PopoverView: View {
 struct PopoverMainView: View {
     var client: BridgeClient
     var state: PopoverState
+    var problems: [PopoverState.HealthRow]
     var fix: (SetupItem) -> Void
-    var openSettings: () -> Void
+    var open: (PopoverView.Page) -> Void
 
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -94,15 +107,22 @@ struct PopoverMainView: View {
             .padding(.horizontal, 8)
             .padding(.top, 2)
             .accessibilityElement(children: .combine)
-            Rectangle()
-                .fill(Palette.label(contrast == .increased ? 0.4 : 0.13))
-                .frame(height: 1)
-                .padding(.horizontal, 8)
-            VStack(spacing: 0) {
-                ForEach(state.health) { healthRow($0) }
+            VStack(spacing: 6) {
+                hairline
+                VStack(spacing: 0) {
+                    appsRow
+                    if !problems.isEmpty {
+                        hairline.padding(.vertical, 4)
+                        VStack(spacing: 0) {
+                            ForEach(problems) { HealthRowView(row: $0, fix: fix) }
+                        }
+                        .padding(.horizontal, 8)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityLabel("Needs attention")
+                        .accessibilityIdentifier("needs-attention")
+                    }
+                }
             }
-            .padding(.horizontal, 8)
-            .padding(.bottom, 2)
         }
     }
 
@@ -111,7 +131,7 @@ struct PopoverMainView: View {
             Image(nsImage: Art.mark(off: dead, size: 22)).accessibilityHidden(true)
             Text("Switchy").font(.system(size: 15, weight: .semibold))
             Spacer()
-            RoundButton(glyph: .sliders, glyphSize: 18, size: 32, label: "Settings", action: openSettings)
+            RoundButton(glyph: .sliders, glyphSize: 18, size: 32, label: "Settings") { open(.settings) }
                 .accessibilityIdentifier("open-settings")
         }
         .padding(.leading, 8)
@@ -141,6 +161,42 @@ struct PopoverMainView: View {
         .background(Color.white.opacity(0.08), in: Capsule())
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("call-status")
+    }
+
+    private var hairline: some View {
+        Rectangle()
+            .fill(Palette.label(contrast == .increased ? 0.4 : 0.13))
+            .frame(height: 1)
+            .padding(.horizontal, 8)
+    }
+
+    private var appsRow: some View {
+        Button {
+            open(.detected)
+        } label: {
+            HStack(spacing: 10) {
+                GlyphView(glyph: .windows, size: 18).foregroundStyle(Palette.label(0.75))
+                Text("Apps").foregroundStyle(dead ? Palette.disabledInk : .white)
+                Spacer(minLength: 0)
+                if let text = state.openAppsText {
+                    Text(text).foregroundStyle(secondary)
+                } else {
+                    HStack(spacing: 8) {
+                        ForEach(state.openApps) { app in
+                            Image(nsImage: Art.plainLogo(app, size: 16))
+                                .opacity(state.isBusy(app) ? 0.95 : contrast == .increased ? 0.8 : 0.55)
+                        }
+                    }
+                    .padding(.trailing, 4)
+                }
+                GlyphView(glyph: .chevron, size: 16).foregroundStyle(secondary).padding(.leading, -6)
+            }
+        }
+        .buttonStyle(RowStyle())
+        .disabled(dead)
+        .accessibilityLabel("Apps")
+        .accessibilityValue(state.openAppsText ?? state.openApps.map(\.title).formatted() + " open")
+        .accessibilityIdentifier("open-detected")
     }
 
     // MARK: Controls
@@ -260,47 +316,6 @@ struct PopoverMainView: View {
                     .background { Circle().fill(Color(hex: 0x2B3138)).padding(-2.5) }
                     .offset(x: 9, y: 2)
             }
-    }
-
-    // MARK: Health
-
-    private func healthRow(_ row: PopoverState.HealthRow) -> some View {
-        HStack(spacing: 10) {
-            GlyphView(glyph: row.glyph, size: 18).foregroundStyle(Palette.label(0.75))
-            Text(row.name)
-            Spacer(minLength: 0)
-            if let item = row.fix {
-                Button {
-                    fix(item)
-                } label: {
-                    Text(row.text)
-                        .font(.system(size: 12, weight: .medium))
-                        .padding(.horizontal, 10)
-                        .frame(height: 24)
-                        .background(Color.white.opacity(0.16), in: Capsule())
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(PressStyle())
-                .accessibilityLabel("\(row.name) needs permission")
-                .accessibilityHint("Opens setup")
-                .accessibilityIdentifier("fix-\(item == .access ? "accessibility" : item.rawValue)")
-            } else {
-                Text(row.text).foregroundStyle(secondary)
-            }
-            Circle().fill(dotColor(row.dot)).frame(width: 8, height: 8).accessibilityHidden(true)
-        }
-        .lineLimit(1)
-        .frame(height: 32)
-        .accessibilityElement(children: row.fix == nil ? .combine : .contain)
-    }
-
-    private func dotColor(_ dot: PopoverState.Dot) -> Color {
-        switch dot {
-        case .good: return Palette.good
-        case .waiting: return Palette.systemMuted
-        case .problem: return Palette.problem
-        case .unknown: return Palette.unknown
-        }
     }
 }
 

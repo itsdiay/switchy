@@ -18,6 +18,26 @@ enum BoardFixtures {
             return nil
         case "free":
             break
+        case "ready":
+            snapshot.nextMeeting = MeetingState(
+                id: "1", title: "Design review", startMs: at(14, 30), endMs: at(15, 0),
+                calendar: "Work", url: "", provider: "meet"
+            )
+            snapshot.keys.smartCall = "join"
+            snapshot.detected = detected(tab: ("meet", "Design review", "lobby"))
+        case "noext":
+            snapshot.health.extensionConnected = false
+            snapshot.detected?.tabs = []
+        case "none":
+            snapshot.detected = DetectedState(apps: [], tabs: [])
+        case "four":
+            snapshot.detected?.apps = ["slack", "zoom", "whatsapp"].map { .init(app: $0, status: "idle") }
+            snapshot.detected?.tabs.append(.init(tabId: 2, app: "zoom", title: "Zoom", status: "idle"))
+        case "many":
+            snapshot.detected = DetectedState(
+                apps: ["facetime", "slack", "zoom", "discord", "telegram", "whatsapp", "teams"].map { .init(app: $0, status: "idle") },
+                tabs: (1...14).map { .init(tabId: $0, app: "meet", title: "A weekly sync with quite a long name, number \($0)", status: "idle") }
+            )
         case "free-zoom":
             snapshot.settings.defaultCallApp = "zoom"
         case "setup":
@@ -67,8 +87,14 @@ enum BoardFixtures {
                 sources: .allEnabled, calendarLookaheadMinutes: 15, browserApp: "Dia",
                 defaultCallApp: "meet", previewKeyStates: false, previewScene: "idle"
             ),
-            preview: false, updatedAt: 0
+            detected: detected(tab: ("meet", "Google Meet", "idle")), preview: false, updatedAt: 0
         )
+    }
+
+    private static func detected(ringing: String? = nil, tab: (app: String, title: String, status: String)) -> DetectedState {
+        var apps = ["slack", "whatsapp"].map { DetectedState.App(app: $0, status: "idle") }
+        if let ringing { apps.insert(.init(app: ringing, status: "incoming"), at: 0) }
+        return DetectedState(apps: apps, tabs: [.init(tabId: 1, app: tab.app, title: tab.title, status: tab.status)])
     }
 
     private static func call(_ snapshot: inout Snapshot, app: String, title: String, seconds: Double, web: Bool) {
@@ -76,6 +102,7 @@ enum BoardFixtures {
         snapshot.source = app
         snapshot.callTitle = title
         snapshot.callLocation = web ? "web" : "desktop"
+        if web { snapshot.detected = detected(tab: (app, title, "in-call")) }
         snapshot.durationMs = seconds * 1000
         snapshot.cameraAvailable = true
         snapshot.keys = KeyStates(mic: "unmuted", camera: "on", smartCall: "leave")
@@ -86,6 +113,7 @@ enum BoardFixtures {
         snapshot.source = app
         snapshot.callTitle = "Maya Chen"
         snapshot.incoming = IncomingState(app: app, label: app)
+        snapshot.detected = detected(ringing: app, tab: ("meet", "Design review", "lobby"))
         snapshot.keys.smartCall = "answer"
     }
 }

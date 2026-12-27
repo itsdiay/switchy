@@ -82,6 +82,7 @@ function snapshot(overrides: Partial<AggregatedState> = {}): AggregatedState {
       defaultCallApp: fixtures.settings.defaultCallApp,
     },
     nextMeeting: null,
+    detected: { apps: [], tabs: [] },
     preview: false,
     updatedAt: 0,
     ...overrides,

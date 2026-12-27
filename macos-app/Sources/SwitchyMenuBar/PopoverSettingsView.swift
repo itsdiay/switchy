@@ -5,12 +5,13 @@ struct PopoverSettingsView: View {
     @ObservedObject var client: BridgeClient
     var state: PopoverState
     var screenHeight: CGFloat
+    var fix: (SetupItem) -> Void
     /// Only in the main window. The popover follows its design board, which has no such row.
     var openSetup: (() -> Void)?
     var close: () -> Void
 
     /// The board's height, used until the real one is measured.
-    @State private var contentHeight: CGFloat = 632
+    @State private var contentHeight: CGFloat = 716
 
     private var settings: SettingsState? { client.snapshot?.settings }
     private var sources: SourceToggles { settings?.sources ?? .allEnabled }
@@ -26,6 +27,7 @@ struct PopoverSettingsView: View {
             }
             ScrollView {
                 VStack(spacing: 12) {
+                    StatusSection(state: state, fix: fix)
                     sourceList
                     defaultAppPicker
                     joinWindow

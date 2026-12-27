@@ -7,12 +7,36 @@ struct PopoverState: Equatable {
     enum Dot: Equatable { case good, waiting, problem, unknown }
 
     struct HealthRow: Equatable, Identifiable {
+        var item: SetupItem
         var glyph: Glyph
         var name: String
         var text: String
         var dot: Dot
         var fix: SetupItem?
         var id: String { name }
+    }
+
+    enum DetectedStatus: String {
+        case idle, lobby, incoming
+        case inCall = "in-call"
+
+        var title: String {
+            switch self {
+            case .idle: return "Idle"
+            case .lobby: return "Lobby"
+            case .incoming: return "Incoming"
+            case .inCall: return "In call"
+            }
+        }
+    }
+
+    struct DetectedRow: Equatable, Identifiable {
+        var id: String
+        var app: CallApp
+        var title: String
+        var detail: String?
+        var status: DetectedStatus
+        var tabId: Int?
     }
 
     var phase: Phase
@@ -31,6 +55,49 @@ struct PopoverState: Equatable {
     var context: String
     var contextDetail = ""
     var health: [HealthRow]
+    var apps: [DetectedRow] = []
+    var tabs: [DetectedRow] = []
+    /// Said under the lists, or on its own when nothing is open.
+    var detectedNote: String?
+
+    var attention: Int { problems().count }
+
+    /// The parts that need attention, without those the person chose to go without.
+    func problems(without skipped: Set<SetupItem> = []) -> [HealthRow] {
+        health.filter { $0.dot == .problem && !skipped.contains($0.item) }
+    }
+
+    var summary: String {
+        if phase == .notRunning { return "Status unavailable" }
+        switch attention {
+        case 0: return "All systems ready"
+        case 1: return "1 item needs attention"
+        default: return "\(attention) items need attention"
+        }
+    }
+
+    var summaryDot: Dot { phase == .notRunning ? .unknown : attention > 0 ? .waiting : .good }
+
+    /// Every app that is open on the Mac or in a browser tab, once. Those in a call or ringing come first.
+    var openApps: [CallApp] {
+        var seen: Set<CallApp> = []
+        let open = (apps + tabs).map(\.app).filter { seen.insert($0).inserted }
+        return open.filter(isBusy) + open.filter { !isBusy($0) }
+    }
+
+    func isBusy(_ app: CallApp) -> Bool {
+        (apps + tabs).contains { $0.app == app && ($0.status == .inCall || $0.status == .incoming) }
+    }
+
+    /// Said in place of the icons when there are none, or too many to show.
+    var openAppsText: String? {
+        if phase == .notRunning { return "Unknown" }
+        switch openApps.count {
+        case 0: return "None open"
+        case 1...4: return nil
+        default: return "\(openApps.count) apps open"
+        }
+    }
 
     init(snapshot: Snapshot?, connected: Bool, now: Date) {
         guard connected, let snapshot else {
@@ -44,11 +111,12 @@ struct PopoverState: Equatable {
             cameraDetail = "Offline"
             context = "Trying to reconnect"
             health = [
-                HealthRow(glyph: .streamDeck, name: "Stream Deck plugin", text: "Unknown", dot: .unknown),
-                HealthRow(glyph: .extensionPiece, name: "Browser extension", text: "Unknown", dot: .unknown),
-                HealthRow(glyph: .calendarLine, name: "Calendar", text: "Unknown", dot: .unknown),
-                HealthRow(glyph: .accessibility, name: "Accessibility", text: "Unknown", dot: .unknown),
+                HealthRow(item: .deck, glyph: .streamDeck, name: "Stream Deck plugin", text: "Unknown", dot: .unknown),
+                HealthRow(item: .browser, glyph: .extensionPiece, name: "Browser extension", text: "Unknown", dot: .unknown),
+                HealthRow(item: .calendar, glyph: .calendarLine, name: "Calendar", text: "Unknown", dot: .unknown),
+                HealthRow(item: .access, glyph: .accessibility, name: "Accessibility", text: "Unknown", dot: .unknown),
             ]
+            detectedNote = "Switchy isn’t running"
             return
         }
 
@@ -123,16 +191,39 @@ struct PopoverState: Equatable {
         }
         let checks = snapshot.health
         health = [
-            HealthRow(glyph: .streamDeck, name: "Stream Deck plugin",
+            HealthRow(item: .deck, glyph: .streamDeck, name: "Stream Deck plugin",
                       text: checks.plugin ? "Connected" : "Disconnected", dot: checks.plugin ? .good : .problem),
-            HealthRow(glyph: .extensionPiece, name: "Browser extension",
+            HealthRow(item: .browser, glyph: .extensionPiece, name: "Browser extension",
                       text: tab ?? (checks.extensionConnected ? "Installed" : "Not connected"),
                       dot: tab != nil || checks.extensionConnected ? .good : .problem),
-            HealthRow(glyph: .calendarLine, name: "Calendar", text: checks.calendar ? "Granted" : "Needs permission",
+            HealthRow(item: .calendar, glyph: .calendarLine, name: "Calendar", text: checks.calendar ? "Granted" : "Needs permission",
                       dot: checks.calendar ? .good : .problem, fix: checks.calendar ? nil : .calendar),
-            HealthRow(glyph: .accessibility, name: "Accessibility", text: checks.accessibility ? "Granted" : "Needs permission",
+            HealthRow(item: .access, glyph: .accessibility, name: "Accessibility", text: checks.accessibility ? "Granted" : "Needs permission",
                       dot: checks.accessibility ? .good : .problem, fix: checks.accessibility ? nil : .access),
         ]
+
+        apps = (snapshot.detected?.apps ?? []).compactMap { item in
+            guard let app = CallApp(rawValue: item.app) else { return nil }
+            return DetectedRow(
+                id: "app-\(app.rawValue)", app: app, title: app == .teams ? "Teams" : app.title,
+                status: DetectedStatus(rawValue: item.status) ?? .idle
+            )
+        }
+        var seen: Set<CallApp> = []
+        tabs = (snapshot.detected?.tabs ?? []).compactMap { item in
+            guard let app = CallApp(rawValue: item.app) else { return nil }
+            let first = seen.insert(app).inserted
+            return DetectedRow(
+                id: "tab-\(app.rawValue)" + (first ? "" : "-\(item.tabId)"), app: app, title: item.title,
+                detail: app == .zoom ? "Zoom Web" : app == .teams ? "Teams Web" : app.title,
+                status: DetectedStatus(rawValue: item.status) ?? .idle, tabId: item.tabId
+            )
+        }
+        if !checks.extensionConnected {
+            detectedNote = "Connect the browser extension to see call tabs."
+        } else if apps.isEmpty && tabs.isEmpty {
+            detectedNote = "No call apps or tabs detected"
+        }
     }
 
     private static func clock(_ snapshot: Snapshot, now: Date) -> String {

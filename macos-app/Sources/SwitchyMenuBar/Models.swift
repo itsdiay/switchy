@@ -146,6 +146,23 @@ struct MeetingState: Codable {
     var provider: String
 }
 
+struct DetectedState: Codable {
+    struct App: Codable {
+        var app: String
+        var status: String
+    }
+
+    struct Tab: Codable {
+        var tabId: Int
+        var app: String
+        var title: String
+        var status: String
+    }
+
+    var apps: [App]
+    var tabs: [Tab]
+}
+
 struct Snapshot: Codable {
     var status: String
     var source: String
@@ -166,6 +183,8 @@ struct Snapshot: Codable {
     var health: HealthState
     var settings: SettingsState
     var nextMeeting: MeetingState?
+    /// Missing when the background service is older than the app.
+    var detected: DetectedState?
     var preview: Bool
     var updatedAt: Double
 }

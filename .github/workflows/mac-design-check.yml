@@ -95,6 +95,8 @@ jobs:
             };
             // Drawn without a design beside them.
             const appOnly = {
+              PopoverStates: "The app only. The design is the PopoverStates board on the canvas, and is not in the repo yet.",
+              IncomingByApp: "The app only.",
               MainWindow: "The app only. The window has no board; it holds the popover's content. macOS adds the window buttons.",
               Setup: "The app only. The design is on the canvas and not in the repo yet. macOS adds the window buttons.",
               CallBanner: "The app only. The design is on the canvas and not in the repo yet. The last one is pointed at, which shows its close button.",
@@ -107,7 +109,7 @@ jobs:
                 const url = `https://github.com/${owner}/${repo}/blob/${process.env.SHA}/mac-design/pr-${pull_number}/${name}.png`;
                 const title = titles[name] ?? name;
                 return `<details${index === 0 ? " open" : ""}>\n<summary>${title}</summary>\n\n`
-                  + `${appOnly[name] ?? "Each pair shows the design on the left and the app on the right."}\n\n![${title}](${url}?raw=true)\n[GitHub](${url})\n\n</details>`;
+                  + `${appOnly[name] ?? "Each pair shows the design on the left and the app on the right. The status card and the banner switch are newer than this design."}\n\n![${title}](${url}?raw=true)\n[GitHub](${url})\n\n</details>`;
               });
             const section = `${START}\n## Design and app, side by side\n\n`
               + `Drawn on a Mac from ${context.payload.pull_request.head.sha.slice(0, 7)} with sample data.\n\n${pictures.join("\n\n")}\n${END}`;

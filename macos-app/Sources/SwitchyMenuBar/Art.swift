@@ -21,6 +21,9 @@ enum Glyph: String {
     case folder
     case grip
     case chevronRight
+    case chevron
+    case windows
+    case toFront
     case chevronDown
     case check
     case arrowUp
@@ -46,7 +49,7 @@ enum Glyph: String {
         case .sliders:
             return Self.stroke("M13.75 7h-10m10 0c0-1.796 1.45-3.25 3.25-3.25S20.25 5.204 20.25 7 18.8 10.25 17 10.25 13.75 8.796 13.75 7m6.5 10h-8m0 0c0 1.796-1.45 3.25-3.25 3.25S5.75 18.796 5.75 17m6.5 0c0-1.796-1.45-3.25-3.25-3.25S5.75 15.204 5.75 17m0 0h-2", 1.5)
         case .chevronLeft:
-            return "<g transform=\"translate(24 0) scale(-1 1)\">" + Self.stroke("m10 15.992 3.292-3.291a.997 .997 0 0 0 0 -1.414L10 7.996", 1.8) + "</g>"
+            return "<g transform=\"translate(24 0) scale(-1 1)\">" + Glyph.chevron.shapes + "</g>"
         case .chevronUpDown:
             return Self.stroke("m8 8.992 3.294-3.29a.993 .993 0 0 1 1.414 0L16 8.991m0 6.003-3.293 3.291a.993 .993 0 0 1 -1.414 0L8 14.996", 1.8)
         case .streamDeck:
@@ -65,6 +68,12 @@ enum Glyph: String {
                 + Self.stroke("M13.001 4.75c0 .55 -.45 1.002 -1.002 1.002a1.002 1.002 0 0 1 0 -2.003c.553 0 1.002 .452 1.002 1.002m0 7.24c0 .549 -.45 1.001 -1.002 1.001a1.002 1.002 0 0 1 0 -2.003c.553 0 1.002 .452 1.002 1.002m0 7.27c0 .55 -.45 1.003 -1.002 1.003s-.998 -.453 -.998 -1.002a.98 .98 0 0 1 .998 -1.002 .985 .985 0 0 1 1.002 1.002M20.25 4.75c0 .55 -.45 1.002 -.999 1.002a1.005 1.005 0 0 1 -1.002 -1.001c0 -.55 .45 -1.002 1.002 -1.002 .55 0 .999 .452 .999 1.002m0 7.24c0 .549 -.45 1.001 -.999 1.001a1.005 1.005 0 0 1 -1.002 -1.001c0 -.55 .45 -1.002 1.002 -1.002 .55 0 .999 .452 .999 1.002m0 7.27c0 .55 -.45 1.003 -.999 1.003a1.005 1.005 0 0 1 -1.002 -1.002 .985 .985 0 0 1 1.002 -1.002c.55 0 .999 .42 .999 1.002m-14.5 -7.27c0 .549 -.447 1.001 -1 1.001a1.005 1.005 0 0 1 -1 -1.003c0 -.55 .449 -1.002 1.002 -1.002s.998 .452 .998 1.002m0 7.27c0 .55 -.447 1.003 -1 1.003a1.005 1.005 0 0 1 -1 -1.003 .985 .985 0 0 1 1.002 -1.002c.552 0 .998 .42 .998 1.002m0 -14.51c0 .55 -.447 1.002 -1 1.002a1.005 1.005 0 0 1 -1 -1.001c0 -.55 .449 -1.002 1.002 -1.002s.998 .452 .998 1.002", 1.5)
         case .chevronRight:
             return Self.stroke("m9 4 6.586 6.585a2 2 0 0 1 0 2.83L9 19.998", 1.5)
+        case .chevron:
+            return Self.stroke("m10 15.992 3.292-3.291a.997 .997 0 0 0 0 -1.414L10 7.996", 1.8)
+        case .windows:
+            return Self.stroke("M7.75 7.756V5.752c0-1.098 .895-2.003 2-2.003h8.5c1.105 0 2 .905 2 2.003v8.5a2.007 2.007 0 0 1 -2 2.003h-2.001M3.749 9.76v8.499c0 1.099 .895 2.004 2 2.004h8.5c1.105 0 2-.905 2-2.004v-8.5a1.986 1.986 0 0 0 -2 -2.003h-8.5c-1.105 0-2 .873-2 2.004", 1.5)
+        case .toFront:
+            return Self.stroke("M3.75 10.26v-4.5c0-1.114 .896-2.003 2-2.003h13.5c1.104 0 2 .889 2 2.004v7.5a1.995 1.995 0 0 1 -2 1.99h-4.5m-.5-7.499h3v3m0-3L14 11.004M9.25 21.252h-4.5c-1.104 0-2-.89-2-1.992v-3.504c0-1.102 .896-2.004 2-2.004h4.5c1.105 0 2 .902 2 2.004v3.504a1.994 1.994 0 0 1 -2 1.992", 1.8)
         case .chevronDown:
             return Self.stroke("m8 10.012 3.294 3.291a.993 .993 0 0 0 1.414 0L16 10.013", 1.5)
         case .check:
@@ -108,6 +117,13 @@ enum Art {
         let shapes = "<rect width=\"68\" height=\"68\" rx=\"16\" fill=\"#F4F4F6\"/>"
             + "<g transform=\"\(place)\"><path d=\"\(path)\" fill=\"\(color)\" fill-rule=\"evenodd\"/></g>"
         return svg(shapes, box: 68, size: size, template: false)
+    }
+
+    /// The logo's shape alone, without its tile or color.
+    static func plainLogo(_ app: CallApp, size: CGFloat) -> NSImage {
+        let (_, place, path) = logoArt(app)
+        let shape = "<g transform=\"translate(-7 -7)\"><g transform=\"\(place)\"><path fill=\"#000000\" fill-rule=\"evenodd\" d=\"\(path)\"/></g></g>"
+        return svg(shape, box: 54, size: size, template: true)
     }
 
     private static func svg(_ shapes: String, box: Int, size: CGFloat, template: Bool) -> NSImage {
