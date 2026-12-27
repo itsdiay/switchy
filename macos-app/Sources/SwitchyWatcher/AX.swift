@@ -12,10 +12,8 @@ struct AXActivation {
 }
 
 enum AX {
-    static func trusted(prompt: Bool) -> Bool {
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: prompt] as CFDictionary
-        return AXIsProcessTrustedWithOptions(options)
-    }
+    /// Never asks. macOS lists SwitchyWatcher under Accessibility, turned off, the first time this runs.
+    static var trusted: Bool { AXIsProcessTrusted() }
 
     static func copyAttribute(_ element: AXUIElement, _ attribute: String) -> AnyObject? {
         var value: AnyObject?

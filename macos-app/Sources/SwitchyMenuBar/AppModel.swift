@@ -30,6 +30,7 @@ final class AppModel: ObservableObject {
         guard !started else { return }
         started = true
         lastConnected = Date()
+        SetupPaths.removeLeftoverPrompt()
         callBanner.start()
         client.start()
         CalendarSync.shared.start()
@@ -39,9 +40,14 @@ final class AppModel: ObservableObject {
         refresh()
     }
 
+    /// The check is enough for macOS to list SwitchyWatcher, so its own message, which would cover the list, is not needed.
     func askForAccess() {
         restartedForAccess = false
-        SetupPaths.promptWatcherAccessibility()
+        lastWatcherCheck = Date()
+        Task {
+            _ = await Task.detached { SetupPaths.watcherAccessibilityTrusted() }.value
+            SetupPaths.openSystemSettings("Privacy_Accessibility")
+        }
     }
 
     func askForCalendar() {
