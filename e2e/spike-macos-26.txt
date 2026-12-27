@@ -1,0 +1,17 @@
+[03:53:51] installed, nothing clicked | windows: [] | row: SwitchyWatcher|0  | job: 0 | health: False
+[03:53:55] installed, nothing clicked | windows: [] | row: SwitchyWatcher|0  | job: 0 | health: False
+[03:53:58] installed, nothing clicked | windows: [] | row: SwitchyWatcher|0  | job: 0 | health: False
+setup-primary -25204
+[03:54:04] on the Accessibility step | windows: [] | row: SwitchyWatcher|0  | job: 0 | health: False
+setup-primary 0
+[03:54:09] clicked Allow | windows: ["Accessibility Access 181"] | row: SwitchyWatcher|0  | job: 1 | health: False
+[03:54:13] clicked Allow | windows: ["Accessibility Access 181"] | row: SwitchyWatcher|0  | job: 1 | health: False
+[03:54:17] clicked Allow | windows: ["Accessibility Access 181"] | row: SwitchyWatcher|0  | job: 1 | health: False
+closed the alert
+[03:54:22] later | windows: [] | row: SwitchyWatcher|0  | job: 1 | health: False
+[03:54:26] later | windows: ["Accessibility Access 181"] | row: SwitchyWatcher|0  | job: 1 | health: False
+[03:54:31] later | windows: ["Accessibility Access 181"] | row: SwitchyWatcher|0  | job: 1 | health: False
+[03:54:35] switched on | windows: ["Accessibility Access 181"] | row: SwitchyWatcher|2  | job: 1 | health: True
+[03:54:40] switched on | windows: ["Accessibility Access 181"] | row: SwitchyWatcher|2  | job: 1 | health: True
+[03:54:44] switched on | windows: ["Accessibility Access 181"] | row: SwitchyWatcher|2  | job: 1 | health: True
+[03:54:48] switched on | windows: ["Accessibility Access 181"] | row: SwitchyWatcher|2  | job: 1 | health: True
