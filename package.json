@@ -14,7 +14,7 @@
     "test": "turbo run test",
     "start": "pnpm --filter @switchy/core start",
     "typecheck": "turbo run typecheck",
-    "lint": "node scripts/check-css.mjs",
+    "lint": "node scripts/check-css.mjs && node scripts/check-macos-app-icon.mjs",
     "verify": "pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build"
   },
   "devDependencies": {
